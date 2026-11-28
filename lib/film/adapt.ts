@@ -160,6 +160,7 @@ const KEPT: FilmStepName[] = [
     'screenplay',
     'cast',
     'lookBrief',
+    'shotLook',
     'characterLooks',
     'characterDescriptions',
     'locationLooks',

@@ -36,6 +36,7 @@ export const STAGE_STEPS: Record<ProjectKind, Record<PlanStage, string[]>> = {
     cast: ['cast', 'props', 'singing'],
     look: [
       'lookBrief',
+      'shotLook',
       'characterLooks',
       'characterLookVariants',
       'characterDescriptionVariants',
@@ -50,7 +51,7 @@ export const STAGE_STEPS: Record<ProjectKind, Record<PlanStage, string[]>> = {
   film: {
     story: ['brief', 'outline', 'screenplay', 'scriptNotes', 'scriptFixes'],
     cast: ['cast', 'summary'],
-    look: ['lookBrief', 'characterLooks', 'characterDescriptions', 'locationLooks', 'locationDescriptions', 'locationViews', 'props'],
+    look: ['lookBrief', 'shotLook', 'characterLooks', 'characterDescriptions', 'locationLooks', 'locationDescriptions', 'locationViews', 'props'],
     plan: ['coverage'],
   },
 }

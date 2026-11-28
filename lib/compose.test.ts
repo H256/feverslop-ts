@@ -244,6 +244,16 @@ describe('the background of the place', () => {
         expect(clip.prompt).toContain('Behind them: the tall pines and the fire pit.')
         expect(clip.prompt).not.toContain('still visible behind them')
     })
+    // #1215: the look of every shot opens the description; a project planned before the step keeps the brief's first sentence
+    test('the look of every shot opens the description, in place of the first sentence of the brief', () => {
+        const brief = 'Live action on 35mm film. The world is a forest of crystal trees.'
+        const of = (shotLook?: string) => buildClipRequests({...input(undefined, [beat]), lookBrief: brief, shotLook})[0]!.prompt
+        expect(of('Live action on 35mm film, amber afternoon light, 50mm lens, fine grain.')).toContain(
+            'detailed_description:\nLive action on 35mm film, amber afternoon light, 50mm lens, fine grain.',
+        )
+        expect(of(undefined)).toContain('detailed_description:\nLive action on 35mm film.\n')
+        expect(of(undefined)).not.toContain('crystal')
+    })
     test('no phrase: no background sentence, and no piece of the description', () => {
         const clip = buildClipRequests(input(undefined, [beat]))[0]!
         expect(clip.prompt).not.toContain('Behind them')

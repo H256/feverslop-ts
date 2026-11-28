@@ -11,6 +11,7 @@ import {
     type Performer,
     locationLookPrompt,
     lookBriefPrompt,
+    shotLookPrompt,
     propInUsePrompt,
 } from '../prompts.ts'
 import {pictureProp, propMissing} from '../prop-check.ts'
@@ -85,6 +86,9 @@ export async function planLook(run: LookRun) {
         () => project.step('lookBrief', '6 · DESIGNING THE FILM LOOK', () => ask(lookBriefPrompt(style, storySummary))),
         look => log.box('Look brief', look),
     )
+
+    // what every clip prompt says of the look (#1215): before it, only the brief's first sentence got there - palette, light and lens were lost
+    const shotLook = await project.step('shotLook', '6b · THE LOOK OF EVERY SHOT', () => ask(shotLookPrompt(lookBrief)))
 
     ////////// CRAFTING CHARACTER LOOKS
     // The video model keeps the pose of the reference picture: a prop the picture shows at rest is never used in a clip, whatever
@@ -235,7 +239,7 @@ export async function planLook(run: LookRun) {
             )
     }
     for (const [id, {layout, views}] of Object.entries(locationLayouts)) log.box(`${id} · layout`, [layout, ...views.map((v, n) => `${n}: ${v}`)].join('\n'))
-    return {lookBrief, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationAnchors, locationLayouts}
+    return {lookBrief, shotLook, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationAnchors, locationLayouts}
 }
 
 /**

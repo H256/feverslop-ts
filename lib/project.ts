@@ -217,6 +217,8 @@ export type Project = {
     props?: Record<string, Prop>
     singing?: Singing
     lookBrief?: string
+    // the part of the look every clip prompt repeats: medium and style, light, palette, lens, texture - no place (#1215)
+    shotLook?: string
     characterLooks?: Record<string, string>
     // group characters only (Character.isGroup with more than one member visible at once, see computeMemberCounts):
     // one look prompt per member, index 0 is always the same text as characterLooks[id]
@@ -270,6 +272,7 @@ const dependsOn: Record<StepName, StepName[]> = {
     props: ['cast'],
     singing: ['cast', 'summary'],
     lookBrief: ['summary'],
+    shotLook: ['lookBrief'],
     characterLooks: ['cast', 'lookBrief'],
     characterLookVariants: ['characterLooks', 'beats'],
     characterDescriptionVariants: ['characterLookVariants', 'characterDescriptions'],

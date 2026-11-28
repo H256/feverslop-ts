@@ -140,6 +140,7 @@ export type FilmProject = {
     cast?: FilmCast
     summary?: string
     lookBrief?: string
+    shotLook?: string // the part of the look every clip prompt repeats: medium, light, palette, lens, texture - no place (#1215)
     characterLooks?: Record<string, string> // Krea 2 prompt of the reference picture, per character id (never a voice-only one)
     characterDescriptions?: Record<string, string> // the look without the picture's pose, background and light - for the clip prompts
     locationLooks?: Record<string, string>

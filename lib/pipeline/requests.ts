@@ -61,6 +61,7 @@ export type RequestsRun = {
     singing: Singing | undefined
     cast: {characters: Character[]; locations: Location[]}
     lookBrief: string
+    shotLook: string
     characterDescriptions: Record<string, string>
     locationDescriptions: Record<string, string>
     locationAnchors: Record<string, string>
@@ -92,6 +93,7 @@ export async function buildRequests(run: RequestsRun) {
         singing,
         cast,
         lookBrief,
+        shotLook,
         characterDescriptions,
         locationDescriptions,
         locationAnchors,
@@ -131,6 +133,7 @@ export async function buildRequests(run: RequestsRun) {
         locationAnchors,
         locationLayouts,
         lookBrief,
+        shotLook,
         music,
         language,
         singing,

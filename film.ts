@@ -74,7 +74,7 @@ import type {Brief, FilmMode, LocationView, Outline} from './lib/film/types.ts'
 import {ask, configureLlm} from './lib/llm.ts'
 import {jsonOutput, keepLogIn, log, styles} from './lib/log.ts'
 import type {DryRun} from './shared/workspace.ts'
-import {characterDescriptionPrompt, characterLookPrompt, locationDescriptionPrompt, locationLookPrompt, lookBriefPrompt} from './lib/prompts.ts'
+import {characterDescriptionPrompt, characterLookPrompt, locationDescriptionPrompt, locationLookPrompt, lookBriefPrompt, shotLookPrompt} from './lib/prompts.ts'
 import {validProjectId} from './lib/project-setup.ts'
 
 import {loadSettings} from './lib/settings.ts'
@@ -475,6 +475,8 @@ const lookBrief = await reviewed(
         film.step('lookBrief', '6 · DESIGNING THE FILM LOOK', () => ask(lookBriefPrompt(style, `${brief.genre}, ${brief.tone}, ${brief.setting}. ${summary}`))),
     value => log.box('Look brief', value),
 )
+// what every clip prompt says of the look (#1215): before it, only the brief's first sentence got there
+const shotLook = await film.step('shotLook', '6b · THE LOOK OF EVERY SHOT', () => ask(shotLookPrompt(lookBrief)))
 
 /////////// 7 · CHARACTER LOOKS - a reference picture for everyone who is seen (a narrator's voice has none)
 const seen = cast.characters.filter(c => !c.voiceOnly)
@@ -668,6 +670,7 @@ async function planClips() {
         locationDescriptions,
         locationViews: allViews,
         lookBrief,
+        shotLook,
         props,
         pinStartFrame: filmRenderConfig(config).pinStartFrame, // the film renders with the defaults of the render config
     })

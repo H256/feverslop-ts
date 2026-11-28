@@ -40,7 +40,7 @@ export const commandHelp: Record<string, Help> = {
             ['Story', 'story, summary, cast, props (propPictures), singing, beats'],
             [
                 'Look',
-                'lookBrief, characterLooks, characterDescriptions, characterLookVariants, characterDescriptionVariants, locationLooks, locationDescriptions, locationAnchors, locationLayouts',
+                'lookBrief, shotLook (the look every clip prompt repeats), characterLooks, characterDescriptions, characterLookVariants, characterDescriptionVariants, locationLooks, locationDescriptions, locationAnchors, locationLayouts',
             ],
             ['Cut', 'timeline, mapping'],
             ['Shot planning', 'blocking (floor plan per beat), shotMoments (the shots, keeps the blocking), shotViews'],
@@ -57,7 +57,7 @@ export const commandHelp: Record<string, Help> = {
         steps: [
             ['Script', 'brief, outline, screenplay, scriptNotes, scriptFixes, subtitles'],
             ['Cast', 'cast, summary, props'],
-            ['Look', 'lookBrief, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationViews'],
+            ['Look', 'lookBrief, shotLook, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationViews'],
             ['Shot planning', 'coverage'],
         ],
         notes: [

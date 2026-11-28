@@ -555,7 +555,7 @@ if (singing) {
 stopAfter(until, 'cast', project.file, `bun index.ts ${projectId}`)
 
 // the look of the whole, of the cast and of the places (lib/pipeline/look.ts)
-const {lookBrief, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationAnchors, locationLayouts} = await planLook({
+const {lookBrief, shotLook, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationAnchors, locationLayouts} = await planLook({
     project,
     args,
     style,
@@ -703,6 +703,7 @@ const {clips, outputDir, pictures} = await buildRequests({
     singing,
     cast,
     lookBrief,
+    shotLook,
     characterDescriptions,
     locationDescriptions,
     locationAnchors,

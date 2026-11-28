@@ -67,6 +67,7 @@ export type FilmInput = {
     locationDescriptions: Record<string, string>
     locationViews?: Record<string, {name: string; shows: string; file?: string}[]> // the views of the location sheet, when it has them
     lookBrief: string
+    shotLook?: string // the look every clip repeats (step shotLook, #1215) - none: the brief's first sentence
     // config.pinStartFrame: a continuing clip's first frame is pinned by the render itself - then it is not a reference
     // picture as well, and the prompt has no `<Picture N>` for it (the same image twice was blended in a second time, shifted)
     pinStartFrame?: boolean
@@ -116,6 +117,7 @@ function buildClip(
         stagings,
         voices,
         lookBrief,
+        shotLook,
         pinStartFrame,
         props = [],
         overrides = {},
@@ -369,7 +371,7 @@ function buildClip(
             : []),
         '',
         'detailed_description:',
-        styleOpening(lookBrief),
+        shotLook ?? styleOpening(lookBrief),
         ...(locationSubject
             ? [`The place stays as it is in ${locationSubject.label}: its features and props keep their place and shape, unless the action below changes them.`]
             : []),

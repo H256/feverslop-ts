@@ -19,6 +19,7 @@ const dependsOn: Record<FilmStepName, FilmStepName[]> = {
     cast: ['screenplay'],
     summary: ['screenplay', 'cast'],
     lookBrief: ['summary'],
+    shotLook: ['lookBrief'],
     characterLooks: ['cast', 'lookBrief'],
     characterDescriptions: ['characterLooks'],
     locationLooks: ['cast', 'lookBrief', 'summary'],
@@ -42,7 +43,7 @@ const fields = (value: unknown, required: string[]) => record(value) && required
 /** Returns a path-specific problem for one cached film step, or undefined when its stored shape is usable. */
 export function filmStepProblem(name: FilmStepName, value: unknown): string | undefined {
     const fail = (path: string) => `expected ${path} to have the saved ${name} shape`
-    if (['summary', 'lookBrief'].includes(name)) return typeof value === 'string' ? undefined : fail('a string')
+    if (['summary', 'lookBrief', 'shotLook'].includes(name)) return typeof value === 'string' ? undefined : fail('a string')
     if (['characterLooks', 'characterDescriptions', 'locationLooks', 'locationDescriptions', 'scriptNotes', 'subtitles'].includes(name)) {
         const valid = name === 'scriptNotes' ? strings(value) : stringRecord(value)
         return valid ? undefined : fail(name === 'scriptNotes' ? 'an array of strings' : 'an object of strings')

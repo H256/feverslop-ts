@@ -278,6 +278,26 @@ ${storySummary}`,
     }
 }
 
+// The part of the look that every clip prompt repeats (#1215). Only the brief's first sentence got there before: its second describes
+// the world, and the video model drew a place described there into every place - so the world stays out, by rule, not by position
+export function shotLookPrompt(lookBrief: string): AskOptions {
+    return {
+        maxTokens: 4096,
+        reasoning: 'none',
+        input: `Below is the visual look of a film. Every shot of the film is generated on its own by a video model, from a prompt that describes its own place, people and action. Write the part of the look that every one of those prompts repeats, so that all shots share one look.
+
+- Start with the medium and the style exactly as the look names them, with every reference it names (artists, films, techniques, eras).
+- Then the light, the palette, the lens and camera language, and the texture (grain, softness, effects over the image).
+- Leave out the world: no place, building, room, landscape, object, prop, person or costume, nothing that is somewhere. Each shot describes its own place, and whatever is described here is drawn into every place.
+- Where the look changes during the film (day and night, a part with a look of its own), keep each version and say when it holds.
+- Two to four sentences of plain prose. No heading, no list, no quotation marks.
+---
+look:
+${lookBrief}`,
+        instructions: 'You are a cinematographer who writes the look of a film for AI video models like MiniMax H3.',
+    }
+}
+
 // What a character picture must not leave to the video model: a part of the body that is not described is drawn
 // from nothing (bare legs under a vest), and a prop that is not in the picture is redrawn as the most familiar object.
 // The prop is shown the way it is held while used, whatever it is: a rule written for weapons ("its head or blade and its

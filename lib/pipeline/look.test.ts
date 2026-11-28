@@ -49,8 +49,8 @@ test('a place from the library keeps its texts and is not asked; the others are 
     expect(look.locationLayouts.hall).toEqual({layout: 'the library plan', views: ['a', 'b']})
     expect(look.locationLayouts.street?.layout).toBe('a long room')
     expect(look.characterDescriptions).toEqual({ann: 'asked text'})
-    // the brief, ann's look and description, street's look, description and anchors
-    expect(asked).toHaveLength(6)
+    // the brief, the look of every shot, ann's look and description, street's look, description and anchors
+    expect(asked).toHaveLength(7)
 })
 
 test('a library text that changed since replaces the one a kept step has', async () => {

@@ -137,6 +137,8 @@ export type Input = {
     // per place its floor plan without people (step locationLayouts): the layout of a clip that does not open its beat
     locationLayouts?: Record<string, {layout: string; set?: LocationSet}>
     lookBrief: string
+    // the look every clip repeats (step shotLook, #1215) - none (planned before the step): the brief's first sentence
+    shotLook?: string
     music: MusicMap
     language: string // for <d>[...], e.g. "English"
     singing?: Singing // performance mode
@@ -654,6 +656,7 @@ export function buildClipRequests(input: Input): ClipRequest[] {
             locationAnchors,
             locationLayouts,
             lookBrief,
+            shotLook,
             language,
             singing,
             propActivity,
@@ -1513,7 +1516,7 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                 ...tracks.map(trackRetention),
                 '',
                 'detailed_description:',
-                styleOpening(lookBrief),
+                shotLook ?? styleOpening(lookBrief),
                 ...(locationSubject
                     ? [
                           `The place stays as it is in ${locationSubject.label}: its features and props keep their place and shape, unless the action below changes them.`,
