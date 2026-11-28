@@ -14,6 +14,7 @@ export async function planWan2gpPrompts(project: ProjectStore, config: ProjectCo
     if (config.renderEngine !== 'wan2gp') return
     log.section('12b · SHORT PROMPTS FOR WAN2GP')
     let missing = 0
+    const found: Record<string, string> = {}
     for (const clip of clips) {
         const input = {prompt: clip.prompt, pictures: clip.assets.pictures.map(p => [p.kind, p.name]), rules: WAN2GP_PROMPT_RULES}
         const prompt = await project.eachFound('wan2gpPrompts', clip.id, input, async () => {
@@ -29,8 +30,13 @@ export async function planWan2gpPrompts(project: ProjectStore, config: ProjectCo
             continue
         }
         clip.wan2gpPrompt = prompt
+        found[clip.id] = prompt
         await Bun.write(join(clipRequestsIn(outputDir), `${clip.id}.json`), JSON.stringify(clip, null, 2))
     }
+    // done once every clip was asked: without the step's result the status asked for it forever; the per-clip answers stay in
+    // the partials, so a rerun still asks only for changed clips and those without an answer
+    project.data.wan2gpPrompts = found
+    await project.save()
     log.step(
         'wan2gp',
         `${clips.length - missing} of ${clips.length} clips with a short prompt${missing ? styles.muted(` · ${missing} without, asked again next run`) : ''}`,
