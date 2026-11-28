@@ -86,6 +86,9 @@ export function stepUsed(step: StepName, dir: string, data: Project, config: Pro
         // made only when the shots are planned: shots planned before the step existed stay without it
         case 'blocking':
             return data.blocking !== undefined || data.shotMoments === undefined
+        // asked only for a wan2gp project (lib/pipeline/wan2gp-prompts.ts): on ComfyUI it is never made, so it never counts as missing
+        case 'wan2gpPrompts':
+            return config.renderEngine === 'wan2gp'
         case 'characterLookVariants':
         case 'characterDescriptionVariants':
             return (data.cast?.characters ?? []).some(c => c.isGroup && !c.alike)

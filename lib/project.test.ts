@@ -66,6 +66,12 @@ describe('the blocking, a step of its own before the shots', () => {
         const steps = project.changedInputs({continuity: inputs.continuity!}).flatMap(c => c.steps)
         expect(project.redoneBy(steps)).toEqual(['blocking', 'shotMoments', 'shotViews'])
     })
+    // a ComfyUI project never makes the short wan2gp prompts: counted as missing, the status asked for the step forever (#1222)
+    test('the wan2gp prompts are a step of wan2gp projects only', () => {
+        expect(stepUsed('wan2gpPrompts', 'zz-not-on-disk', {}, {renderEngine: 'comfy'} as ProjectConfig)).toBe(false)
+        expect(stepUsed('wan2gpPrompts', 'zz-not-on-disk', {}, {} as ProjectConfig)).toBe(false)
+        expect(stepUsed('wan2gpPrompts', 'zz-not-on-disk', {}, {renderEngine: 'wan2gp'} as ProjectConfig)).toBe(true)
+    })
     test('a project planned before the step keeps its shots: the blocking is made when they are planned again', async () => {
         const {blocking: _none, ...before} = planned
         const config = {} as ProjectConfig
