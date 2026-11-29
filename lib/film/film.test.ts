@@ -1134,7 +1134,7 @@ describe('held shots', () => {
 
 describe('film config workflows', () => {
     const load = async (config: object) => {
-        const {mkdtempSync, writeFileSync, rmSync} = await import('node:fs')
+        const {mkdtempSync, writeFileSync} = await import('node:fs')
         const {tmpdir} = await import('node:os')
         const {join} = await import('node:path')
         const {loadFilmConfig} = await import('./config.ts')
