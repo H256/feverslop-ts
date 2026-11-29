@@ -88,7 +88,11 @@ test('project overview filters, expands takes, paginates and restores URL state'
   await expect(page.getByText('Film 1', {exact: true})).toBeVisible()
   await expect(page.getByText('Film 26', {exact: true})).toHaveCount(0)
   await page.getByRole('group', {name: 'Project state'}).getByRole('button', {name: 'Unfinished'}).click()
-  await expect(page.getByText('Nothing fits.')).toBeVisible()
+  await page.getByRole('button', {name: 'Show all projects'}).click()
+  await expect(page.getByLabel('Find a project')).toHaveValue('')
+  await expect(page.getByText('Song newest', {exact: true})).toBeVisible()
+  await page.goBack()
+  await expect(page.getByText('No projects match these filters.')).toBeVisible()
   await page.goBack()
   await expect(page.getByText('Film 1', {exact: true})).toBeVisible()
 })
@@ -106,7 +110,7 @@ test('library shows details, filters, recovers from a failed request and asks be
     usedBy: [{kind: 'film', id: 'demo', role: 'lead'}],
   }
   await page.route('**/api/library/assets', route =>
-    fail ? route.fulfill({status: 503, json: {error: 'Library unavailable'}}) : route.fulfill({json: {dir: '/fixture', assets: [asset]}}),
+    fail ? route.fulfill({status: 503, json: {error: 'Library unavailable'}}) : route.fulfill({json: {dir: '/fixture', assets: [asset], songs: [{id: 'demo', name: 'Demo song', stems: 0, lines: 0, byHand: 0, usedBy: []}]}}),
   )
   await page.route('**/api/library/create', route => {
     posts.push(route.request().url())
@@ -121,10 +125,16 @@ test('library shows details, filters, recovers from a failed request and asks be
   await expect(page.getByText(asset.description, {exact: true})).toBeVisible()
   await expect(page.getByRole('link', {name: 'demo'})).toHaveAttribute('href', '/p/film/demo/casting')
   await page.getByRole('group', {name: 'Asset kind'}).getByRole('button', {name: 'Places'}).click()
-  await expect(page.getByText('Nothing fits.')).toBeVisible()
-  await page.getByRole('group', {name: 'Asset kind'}).getByRole('button', {name: 'All'}).click()
+  await expect(page.getByRole('heading', {name: 'Ann'})).toHaveCount(0)
+  await page.getByRole('button', {name: 'Show all assets'}).click()
+  await expect(page.getByRole('heading', {name: 'Ann'})).toBeVisible()
   await page.getByLabel('Find an asset').fill('missing')
-  await expect(page.getByText('Nothing fits.')).toBeVisible()
+  await expect(page.getByText('No assets match these filters.')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Ann'})).toHaveCount(0)
+  await page.getByRole('button', {name: 'Songs', exact: true}).click()
+  await expect(page.getByText('No songs match your search.')).toBeVisible()
+  await page.getByRole('button', {name: 'Show all songs'}).click()
+  await expect(page.getByRole('button', {name: /Demo song/})).toBeVisible()
   await page.getByRole('button', {name: 'New asset from a picture'}).click()
   await expect(page.getByRole('dialog', {name: 'New asset from a picture'})).toBeVisible()
   await page.getByLabel('Library id').fill('kael')
