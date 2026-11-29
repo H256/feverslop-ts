@@ -124,7 +124,10 @@ function change(next: Partial<ListFilter>, replace = false) {
     <template v-if="data">
       <div class="cards">
         <ProjectCard v-for="entry in shown" :key="projectRoot(entry.project)" :project="entry.project" :more="entry.others.length" :status="statusOf(entry.project)" @expand="expanded.add(entry.project.group)" />
-        <div v-if="!shown.length && projects.length" class="empty">Nothing fits.</div>
+        <div v-if="!shown.length && projects.length" class="empty">
+          <p>No projects match these filters.</p>
+          <button class="btn" @click="change({text: '', kind: 'all', state: 'all'})">Show all projects</button>
+        </div>
         <div v-if="!projects.length" class="empty pp-first">
           <b>No projects here yet.</b>
           <ol>
