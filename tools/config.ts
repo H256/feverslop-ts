@@ -58,10 +58,10 @@ if (args.set?.length || args.unset?.length) {
     if (!impact.changed.length) {
         log.success('the settings are the same - nothing changed')
     } else {
+        for (const note of impact.notes) log.warn(note)
         const result = await writeConfig(t, change)
         const now = new Map((await readConfig(t)).settings.map(s => [s.key, s.value]))
         for (const key of result.changed) log.step(key, `${show(before.get(key))} ${styles.muted('→')} ${show(now.get(key))}`)
-        for (const note of result.notes) log.warn(note)
         const {clips, pictures} = result.stale
         if (clips.length || pictures.length) {
             log.step(

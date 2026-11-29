@@ -507,6 +507,7 @@ export class ProjectStore {
         // each input fingerprinted once - one of them is the whole song
         const current = fingerprintsOf(inputs)
         for (const {name, steps} of this.changedInputs(inputs, current)) {
+            if (!steps.length) continue
             log.step('Changed', `${styles.name(name)} ${styles.muted(`- redoing ${steps.join(', ')}`)}`)
             for (const step of steps) this.invalidate(step)
         }

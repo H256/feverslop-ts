@@ -102,7 +102,7 @@ export async function planShots(run: ShotRun) {
         : (() => {
               const before = project.data.shotMoments
               if (!before || beats.every(b => before[b.id] !== undefined)) return undefined
-              return Object.fromEntries(Object.entries(before).filter(([, plan]) => !Array.isArray(plan))) as Record<string, BeatShots>
+              return Object.fromEntries(Object.entries(before).map(([id, plan]) => [id, asBeatShots(plan)]))
           })()
     // the views of the place per shot of the beats that stay planned: step 11c asks only for the others
     let viewsKept: Record<string, number[]> | undefined
@@ -184,25 +184,30 @@ export async function planShots(run: ShotRun) {
                       const prev = beats[i - 1]
                       const before =
                           prev && blockings[prev.id] ? {beatId: prev.id, staging: blockings[prev.id]!.staging, ends: blockings[prev.id]!.ends} : undefined
-                      log.step(`Blocking ${i + 1}/${beats.length}`, styles.name(beat.id))
-                      for (let attempt = 1; attempt <= 2 && !blockings[beat.id]; attempt++) {
-                          const answer = parseShotLines(await ask({...blockingPrompt(planContext, beat, before, beats[i + 1]), label: `${beat.id} · blocking`}))
-                          const texts = [answer.staging ?? '', ...Object.values(answer.starts), ...Object.values(answer.ends)]
-                          const {texts: fixed} = await resolveUnknownTokens(texts, cast.characters)
-                          let next = 0
-                          const blocking: Blocking = {
-                              staging: fixed[next++]!,
-                              starts: Object.fromEntries(Object.keys(answer.starts).map(who => [who, fixed[next++]!])),
-                              ends: Object.fromEntries(Object.keys(answer.ends).map(who => [who, fixed[next++]!])),
+                      const options = blockingPrompt(planContext, beat, before, beats[i + 1])
+                      const blocking = await project.eachFound('blocking', beat.id, options, async (): Promise<Blocking | null | undefined> => {
+                          log.step(`Blocking ${i + 1}/${beats.length}`, styles.name(beat.id))
+                          for (let attempt = 1; attempt <= 2; attempt++) {
+                              const answer = parseShotLines(await ask({...options, label: `${beat.id} · blocking`}))
+                              const texts = [answer.staging ?? '', ...Object.values(answer.starts), ...Object.values(answer.ends)]
+                              const {texts: fixed} = await resolveUnknownTokens(texts, cast.characters)
+                              let next = 0
+                              const blocking: Blocking = {
+                                  staging: fixed[next++]!,
+                                  starts: Object.fromEntries(Object.keys(answer.starts).map(who => [who, fixed[next++]!])),
+                                  ends: Object.fromEntries(Object.keys(answer.ends).map(who => [who, fixed[next++]!])),
+                              }
+                              // a beat without people (a place alone) has nobody to start or end anywhere
+                              const complete = blocking.staging && (!beat.characterIds.length || Object.keys(blocking.ends).length)
+                              if (complete) return blocking
+                              else
+                                  log.warn(
+                                      `${beat.id}: the blocking has no ${blocking.staging ? 'ends' : 'staging'}${attempt < 2 ? ' - asking again' : ' - the shot planning writes them itself'}`,
+                                  )
                           }
-                          // a beat without people (a place alone) has nobody to start or end anywhere
-                          const complete = blocking.staging && (!beat.characterIds.length || Object.keys(blocking.ends).length)
-                          if (complete) blockings[beat.id] = blocking
-                          else
-                              log.warn(
-                                  `${beat.id}: the blocking has no ${blocking.staging ? 'ends' : 'staging'}${attempt < 2 ? ' - asking again' : ' - the shot planning writes them itself'}`,
-                              )
-                      }
+                          return undefined
+                      })
+                      if (blocking) blockings[beat.id] = blocking
                   }
                   return blockings
               })

@@ -1,7 +1,7 @@
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {loadProjectConfig, type ProjectConfig} from './config.ts'
-import {lostStems, projectInputs, songFileOf, stepUsed} from './inputs.ts'
+import {continuityImpact, lostStems, projectInputs, songFileOf, stepUsed} from './inputs.ts'
 import {clipEstimate, pictureEstimate, type RenderState, renderState} from './render-state.ts'
 import {styles} from './log.ts'
 import {ProjectStore, STEP_NAMES, unplannedBeats} from './project.ts'
@@ -158,11 +158,12 @@ export async function projectStatus(id: string, run?: EndOfRun<ProjectStore, Pro
     const data = project.data
 
     // what the next run will redo: changed inputs and settings, and stems whose files are gone - along the dependencies
-    const changed = run ? [] : project.changedInputs(await projectInputs(project.dir, config))
+    const changed = run ? [] : project.changedInputs(await projectInputs(project.dir, config)).filter(({steps}) => steps.length)
     const lost = lostStems(project)
-    const redo = new Set(project.redoneBy([...changed.flatMap(c => c.steps), ...lost]))
-    // beats without a shot plan among planned ones: the next run plans just those
-    const unplanned = unplannedBeats(data)
+    const continuity = run ? {recut: false, beats: []} : continuityImpact(data, config)
+    const redo = new Set(project.redoneBy([...changed.flatMap(c => c.steps), ...lost, ...(continuity.recut ? ['timeline' as const] : [])]))
+    if (continuity.beats.length) redo.add('blocking')
+    const unplanned = [...new Set([...unplannedBeats(data), ...continuity.beats])]
     if (unplanned.length) redo.add('shotMoments')
     const steps = STEP_NAMES.map(step => ({
         step,

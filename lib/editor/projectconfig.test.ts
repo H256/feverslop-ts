@@ -44,6 +44,29 @@ beforeAll(async () => {
 })
 afterAll(() => removeHeld(root))
 
+test('settings preview reports whether the next run keeps the cut or replans every beat', async () => {
+    const target: EditorTarget = {id: 'continuity', kind: 'music', dir: join(root, 'projects', 'continuity')}
+    write(join(target.dir, 'config.json'), {continuity: 'auto', contextFrames: 22})
+    write(join(target.dir, 'project.json'), {
+        beats: [{id: 'b1', continuous: true}],
+        mapping: [
+            {slotId: 'a', beatId: 'b1'},
+            {slotId: 'b', beatId: 'b1'},
+        ],
+        timeline: {
+            maxClipSec: 8.25,
+            slots: [
+                {id: 'a', start: 0, end: 8},
+                {id: 'b', start: 8, end: 16},
+            ],
+        },
+    })
+    expect((await previewConfig(target, {continuity: 'never'})).notes).toContain('The next run keeps the cut and replans the blocking and shots of 1 beat.')
+    expect((await previewConfig(target, {contextFrames: 39})).notes).toContain(
+        'The next run cuts the song again and replans every beat because a clip exceeds the new limit.',
+    )
+})
+
 describe('what the project has', () => {
     test('every setting with its value, its default, and whether config.json has it; other keys are not offered', async () => {
         const {settings} = await readConfig(music())

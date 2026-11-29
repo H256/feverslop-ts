@@ -1,7 +1,11 @@
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import type {ProjectConfig} from './config.ts'
-import type {Project, StepName, TrackedInput} from './project.ts'
+import {dropBeatPlans, fingerprintOf, type Project, type StepName, type TrackedInput} from './project.ts'
+import {keepAsPartials} from './partials.ts'
+import {MAX_CLIP_SEC, maxClipFor} from './frames.ts'
+import {isContinuous} from './compose.ts'
+import {splitFightSlots} from './music.ts'
 
 // The inputs of a project whose change redoes steps - the files in input/ and the settings of config.json that steps are
 // built on, each with the steps it redoes. One place for index.ts (which redoes them) and bun run status (which only says so).
@@ -38,7 +42,7 @@ export async function projectInputs(dir: string, config: ProjectConfig): Promise
         lyricsLanguage: {value: config.lyricsLanguage, steps: ['transcript'], assumed: 'en'},
         // which beats run on without a cut changes what their shots have to tell
         // assumed: what a project recorded before the default became "never" ran with - so it is not redone by the new default alone
-        continuity: {value: config.continuity, steps: ['blocking'], assumed: 'auto'},
+        continuity: {value: config.continuity, steps: [], assumed: 'auto'},
         // the choice of views is made again when the mode changes - it is only made at all with "auto"
         locationView: {value: String(config.sequenceSheets ? config.locationView : -1), steps: ['shotViews'], assumed: '-1'},
         // fight beats cut into one-bar pieces change how many shots a beat has
@@ -50,6 +54,42 @@ export async function projectInputs(dir: string, config: ProjectConfig): Promise
         // before has it off
         propPictures: {value: String(config.propPictures), steps: ['props', 'characterLooks', 'locationLooks'], assumed: 'false'},
     }
+}
+
+/** Reuse the cut if it still fits, and compare continuation only where there is a following clip in the same beat. */
+export function continuityImpact(data: Project, config: Pick<ProjectConfig, 'continuity' | 'contextFrames' | 'fightClips'>) {
+    const {timeline, mapping, beats, music, cast} = data
+    const limit = maxClipFor(MAX_CLIP_SEC, config.contextFrames, config.continuity)
+    const recut = !!timeline && timeline.maxClipSec > limit && timeline.slots.some(slot => slot.end - slot.start > limit + 1e-6)
+    if (recut || !timeline || !mapping || !beats) return {recut, beats: [] as string[]}
+    const recorded = data.inputs?.continuity ?? fingerprintOf('auto')
+    const previous = (['auto', 'never', 'always'] as const).find(mode => fingerprintOf(mode) === recorded)
+    if (previous === config.continuity) return {recut, beats: [] as string[]}
+    const clips = config.fightClips && music && cast ? splitFightSlots(timeline.slots, mapping, beats, cast.characters, music).mapping : mapping
+    const counts = new Map<string, number>()
+    for (const {beatId} of clips) counts.set(beatId, (counts.get(beatId) ?? 0) + 1)
+    return {
+        recut,
+        beats: beats
+            .filter(beat => (counts.get(beat.id) ?? 0) > 1 && isContinuous(beat, previous) !== isContinuous(beat, config.continuity))
+            .map(beat => beat.id),
+    }
+}
+
+export function prepareContinuityReplan(data: Project, beats: string[]) {
+    const changed = new Set(beats)
+    if (data.blocking || data.shotMoments) {
+        const unaffected = (data.beats ?? []).filter(beat => !changed.has(beat.id))
+        const pending = data.partials?.blocking
+        keepAsPartials(data, 'blocking', Object.fromEntries(unaffected.map(({id}) => [id, data.blocking?.[id] ?? pending?.[id]?.value ?? null])))
+        delete data.blocking
+    }
+    for (const id of beats) {
+        delete data.partials?.blocking?.[id]
+        delete data.shotViews?.[id]
+        delete data.partials?.shotViews?.[id]
+    }
+    return dropBeatPlans(data, beats)
 }
 
 /** The stems whose files are not all there any more - they are separated again. The run, the dry run and the status ask this (#1150). */

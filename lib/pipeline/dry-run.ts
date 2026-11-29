@@ -1,7 +1,7 @@
 import {type DryRun} from '../../shared/workspace.ts'
 import {formatSlotRanges} from '../assemble.ts'
 import {onlyClips} from '../batch.ts'
-import {lostStems, projectInputs, stepUsed} from '../inputs.ts'
+import {continuityImpact, lostStems, projectInputs, stepUsed} from '../inputs.ts'
 import {jsonOutput, log, styles} from '../log.ts'
 import {projectLyricSections} from '../music.ts'
 import {type Project, STEP_NAMES, type StepName, unplannedBeats} from '../project.ts'
@@ -53,10 +53,10 @@ export async function redoReasons(run: ReasonsRun): Promise<[string, StepName[]]
     )
     return [
         ...(redoWhole.length ? [['--redo', redoWhole] as [string, StepName[]]] : []),
-        ...changed.map(c => [`${c.name} changed`, c.steps] as [string, StepName[]]),
+        ...changed.filter(c => c.steps.length).map(c => [`${c.name} changed`, c.steps] as [string, StepName[]]),
         ...lostStems(project).map(step => [`a file of ${step} is gone`, [step]] as [string, StepName[]]),
         ...(sectionsChanged(project.data.music, sections) ? [['the lyrics sections changed', ['music']] as [string, StepName[]]] : []),
-        ...(timelineOutdated ? [['the longest clip changed', ['timeline']] as [string, StepName[]]] : []),
+        ...(timelineOutdated ? [['an existing clip exceeds the new limit', ['timeline']] as [string, StepName[]]] : []),
     ]
 }
 
@@ -67,7 +67,8 @@ export async function dryRun(run: DryRunRun) {
     // whether a step is used is read from the project as it is once the redone steps are gone (the blocking is made when the shots are planned again)
     const after = Object.fromEntries(Object.entries(project.data).filter(([step]) => !(redone as string[]).includes(step)))
     const missing = STEP_NAMES.filter(step => project.data[step] === undefined && !redone.includes(step) && stepUsed(step, project.dir, after, config))
-    const unplanned = redone.includes('shotMoments') ? [] : [...new Set([...replanBeats, ...unplannedBeats(project.data)])]
+    const continuityBeats = continuityImpact(project.data, config).beats
+    const unplanned = redone.includes('shotMoments') ? [] : [...new Set([...replanBeats, ...continuityBeats, ...unplannedBeats(project.data)])]
     const staleAfter = (project.data.mapping ?? []).filter(m => unplanned.includes(m.beatId)).map(m => m.slotId)
     // the same as data, for the workspace's question before a plan run (--json, #836)
     const found: DryRun = {
@@ -83,8 +84,12 @@ export async function dryRun(run: DryRunRun) {
     for (const [why, steps] of reasons) log.step(why, styles.muted(`redoes ${steps.join(', ')}`))
     log.step('Redone', redone.length ? redone.map(styles.name).join(', ') : styles.muted('nothing - every step is taken from project.json'))
     if (unplanned.length) {
-        const why = replanBeats.length ? '- named by --beats or without a shot plan yet' : '- no shot plan yet'
-        log.step('Planned again', `${unplanned.map(styles.name).join(', ')} ${styles.muted(`${why}, the other beats stay`)}`)
+        const why = [
+            replanBeats.length && 'requested beats',
+            continuityBeats.length && 'changed continuity',
+            unplannedBeats(project.data).length && 'missing shot plans',
+        ].filter(Boolean)
+        log.step('Planned again', `${unplanned.map(styles.name).join(', ')} ${styles.muted(`- ${why.join(', ')}, the other beats stay`)}`)
         if (staleAfter.length)
             log.step('Stale after', `${formatSlotRanges(staleAfter)} ${styles.muted('- render them again with --render=videos --refresh=clips')}`)
     }
