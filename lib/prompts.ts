@@ -289,7 +289,7 @@ export function shotLookPrompt(lookBrief: string): AskOptions {
 - Start with the medium and the style exactly as the look names them, with every reference it names (artists, films, techniques, eras).
 - Then the light, the palette, the lens and camera language, and the texture (grain, softness, effects over the image).
 - Leave out the world: no place, building, room, landscape, object, prop, person or costume, nothing that is somewhere. Each shot describes its own place, and whatever is described here is drawn into every place.
-- Where the look changes during the film (day and night, a part with a look of its own), keep each version and say when it holds.
+- Only what holds for the whole film. Where the look changes during the film (day and night, a part with a look of its own), leave the changing parts out: name neither version and no time of day. Each shot says when it happens, and a version written here is drawn into every shot.
 - Two to four sentences of plain prose. No heading, no list, no quotation marks.
 ---
 look:
