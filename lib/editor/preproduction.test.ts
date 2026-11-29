@@ -110,6 +110,19 @@ describe('a plan run from the page', () => {
         expect(() => runCommand(film, {type: 'look-pictures'})).toThrow('a film has its pictures')
     })
 
+    // #1228: the pictures drawn again in the look, and the check that finds the ones not in it
+    test('pictures drawn again in the look, and the style check', () => {
+        expect(runCommand(music, {type: 'pictures', ids: ['mara', 'hall'], again: true, restyle: true}).args).toEqual([
+            'demo',
+            '--render=images',
+            '--only=mara,hall',
+            '--again',
+            '--restyle',
+        ])
+        expect(runCommand(music, {type: 'check-style'})).toEqual({script: 'tools/check-style.ts', args: ['demo']})
+        expect(runCommand(film, {type: 'check-style'})).toEqual({script: 'tools/check-style.ts', args: ['demo', '--film']})
+    })
+
     test('only steps of that pipeline and known stages', () => {
         expect(() => runCommand(music, {type: 'plan', redo: ['locationViews']})).toThrow('no such steps')
         expect(() => runCommand(music, {type: 'plan', redo: ['story --render=all']})).toThrow('no such steps')

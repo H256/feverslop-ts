@@ -10,7 +10,7 @@ import {type RenderConfig, workflowPath} from './config.ts'
 import {type ClipRequest, CONTEXT_SETTLE} from './compose.ts'
 import type {AudioPrints, LipsyncClip} from './lipsync.ts'
 import {type RetakeAsk, type RetakePlan} from './retake.ts'
-import {isOwnFile, isUserFile, recordedEditedPrompt, recordedPrompt} from './provenance.ts'
+import {isOwnFile, isRestyled, isUserFile, recordedEditedPrompt, recordedPrompt} from './provenance.ts'
 import {anchorSpec, clipSpec, lookAnchorSpec, pictureSpec, type RenderSpec, sequenceSpec, specId} from './render-spec.ts'
 import {archiveFiles, pictureFiles, versionStamp} from './archive.ts'
 import {
@@ -19,6 +19,7 @@ import {
     expressionOf,
     locationSequencePrompt,
     LOOK_SEQUENCE_FRAMES,
+    RESTYLED_BACKDROP,
     SEQUENCE_FRAMES,
     sequenceSheetDir,
     sheetAnchor,
@@ -138,7 +139,7 @@ export function sheetPlan(picture: PictureJob, projectDir: string, config: Sheet
     const {prompt: sequencePrompt, beatTimes} = look
         ? characterLookSequencePrompt(look.change, LOOK_SEQUENCE_FRAMES, expression)
         : picture.kind === 'character'
-          ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression)
+          ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression, isRestyled(anchorTarget) ? RESTYLED_BACKDROP : undefined)
           : locationSequencePrompt(picture.description, SEQUENCE_FRAMES, picture.views)
     const anchor = look ? lookAnchorSpec(picture.id, baseAnchorTarget!, look.change) : anchorSpec(picture, config, anchorIsUsers ? anchorTarget : undefined)
     const anchorFingerprint = specId(anchor)

@@ -73,10 +73,18 @@ const checkStyle = toasts.guard(() => start({type: 'check-style'}))
         <button class="btn" @click="redraw(offStyle, 'restyle')">Redraw in the look</button>
       </CalloutBox>
       <div v-if="references.length" class="refs-look">
-        <button class="btn" title="The pictures not made from their prompts (library, imported, your own) checked against the look by the vision model - bun run check-style" @click="checkStyle()">
+        <button
+          class="btn"
+          title="The pictures not made from their prompts (library, imported, your own) checked against the look by the vision model - bun run check-style"
+          @click="checkStyle()"
+        >
           Check the look
         </button>
-        <button class="btn" title="Every picture drawn again in the look of the project by the image edit model - the same people and places" @click="redraw(references, 'restyle')">
+        <button
+          class="btn"
+          title="Every picture drawn again in the look of the project by the image edit model - the same people and places"
+          @click="redraw(references, 'restyle')"
+        >
           Redraw all in the look
         </button>
       </div>

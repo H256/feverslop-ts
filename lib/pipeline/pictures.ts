@@ -6,7 +6,8 @@ import {pictureSeed} from '../film/pictures.ts'
 import {log, styles} from '../log.ts'
 import {hasOwnAnchor, installOwnPicture, ownPictureTarget} from '../own-picture.ts'
 import {renameHeld} from '../previous-output.ts'
-import {restylePrompt} from '../prompts.ts'
+import {askJson} from '../llm.ts'
+import {pictureStyleLine, pictureStylePrompt, restylePrompt} from '../prompts.ts'
 import {pinnedSidecar} from '../provenance.ts'
 import {namedPictures, type PictureJob, pinEditedPicture, putAwayPicture, type Renderer} from '../render.ts'
 import {pictureEstimate} from '../render-state.ts'
@@ -32,6 +33,8 @@ export type PictureRun = {
     args: PictureAsk
     // the look brief: what --restyle draws the pictures in
     look?: string
+    // the style the pictures are drawn again in, from the look (an LLM call; a test answers it)
+    pictureStyle?: (look: string) => Promise<string>
 }
 
 /** A picture with `baseId` is another look of that character: drawn after it, with its seed - that keeps the face. */
@@ -47,6 +50,8 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
     const restyled = new Map<string, string>()
     if (args.restyle) {
         if (!look) throw new Error('--restyle needs the look of the project - plan up to the look first')
+        const style = (await (run.pictureStyle ?? (async (l: string) => pictureStyleLine(await askJson(pictureStylePrompt(l)))))(look)).trim()
+        log.step('Style', styles.muted(style))
         for (const picture of chosen) {
             const anchor = join(dir, ownPictureTarget(picture, config.sequenceSheets))
             if (!existsSync(anchor)) {
@@ -54,7 +59,7 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
                 continue
             }
             const target = `${anchor}.restyled.png`
-            await renderer.restylePicture(picture, anchor, restylePrompt(picture.kind, look), target)
+            await renderer.restylePicture(picture, anchor, restylePrompt(picture.kind, style), target)
             restyled.set(picture.id, target)
         }
     }
@@ -63,7 +68,10 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
         warnFixedSeed(config.seed)
         // a new anchor for an edited prompt - but the user's own anchor stays, its prompt is a note (lib/own-picture.ts)
         const newAnchor = (picture: PictureJob) =>
-            args['new-anchor'] || !!args['picture-anchor'] || restyled.has(picture.id) || (edited !== undefined && !hasOwnAnchor(picture, dir, config.sequenceSheets))
+            args['new-anchor'] ||
+            !!args['picture-anchor'] ||
+            restyled.has(picture.id) ||
+            (edited !== undefined && !hasOwnAnchor(picture, dir, config.sequenceSheets))
         for (const picture of chosen)
             log.step('Again', `${picture.id} ${styles.muted(`- the old one is in ${putAwayPicture(picture, dir, config, newAnchor(picture))}`)}`)
     }
@@ -78,7 +86,10 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
         const anchor = join(dir, ownPictureTarget(picture, config.sequenceSheets))
         renameHeld(drawn, anchor)
         // kept as it is from then on, like the user's own: its prompt is a note, the look is what it was drawn in
-        await Bun.write(`${anchor}.json`, JSON.stringify({...pinnedSidecar(`drawn again in the project's look from the picture before`), restyledIn: look}, null, 2))
+        await Bun.write(
+            `${anchor}.json`,
+            JSON.stringify({...pinnedSidecar(`drawn again in the project's look from the picture before`), restyledIn: look}, null, 2),
+        )
         log.step('Restyled', `${picture.id} ${styles.muted(`- ${basename(anchor)} drawn again in the look, its sheet next`)}`)
     }
     const todo = chosen.filter(p => !existsSync(join(dir, p.file)))

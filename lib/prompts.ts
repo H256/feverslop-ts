@@ -228,19 +228,52 @@ The look is applied to every shot of the film, so it holds only what every shot 
 Answer only with the look description.`
 
 // A reference picture drawn again in the film's look (#1228), for an image edit model: the clips take their look from the pictures,
-// not from words in their prompts (#1215). The person or the place stays - only how it is shot, drawn or lit changes.
-export function restylePrompt(kind: 'character' | 'location' | 'prop', lookBrief: string): string {
+// not from words in their prompts (#1215). The person or the place stays - only how it is shot, drawn or lit changes. `style` is
+// the picture style (pictureStylePrompt), not the look brief: the brief's world came into the picture as a scene, crowd and all.
+export function restylePrompt(kind: 'character' | 'location' | 'prop', style: string): string {
     const keep = {
         character: 'the same person: the same face, age, build, hair, skin and outfit, in the same pose, seen whole',
         location: 'the same place: the same layout, architecture, materials and objects, seen from the same position',
         prop: 'the same object: the same shape, size, parts, colours and material, seen from the same side',
     }[kind]
-    const background = kind === 'location' ? '' : ' On a simple plain background in that look - no scene, no other people or objects.'
-    return `Redraw <Picture 1> in the look of this film:
-${lookBrief}
+    const background = kind === 'location' ? '' : ' On a simple plain background in that style - no scene, no other people or objects, no text.'
+    return `Redraw <Picture 1> in this style: ${style}
 
-Only the medium, style, light, palette and texture change: it is ${keep} as in <Picture 1>.${background} Ignore the places the look describes. Sharp and clean: no film grain, noise, scan lines or blur.`
+Only the medium, style, light and palette change: it is ${keep} as in <Picture 1>.${background} Sharp and clean: no film grain, noise, scan lines, timecode or blur.`
 }
+
+/**
+ * The look of the film said as the style of one reference picture: medium, light and palette, each a field of its own. Asked as one
+ * sentence, the model wrote the look's world back in ("a muddy valley at night, a stage, a crowd of forty thousand") and the edit
+ * put the person into that crowd - three fields leave no room for a place.
+ */
+export function pictureStylePrompt(lookBrief: string): AskOptions {
+    const field = (description: string) => ({type: 'string', description})
+    return {
+        maxTokens: 2048,
+        reasoning: 'none',
+        input: `Below is the visual look of a film. Its reference pictures each show one person, place or thing alone, sharp and clean. Say the style they are drawn in, in three short fields:
+- medium: the medium and style exactly as the look names them, with every artist, film, technique or era it names (e.g. "live action photograph, 1990s camcorder colour", "2D cel animation like a 90s Saturday-morning cartoon")
+- light: the kind of light only, never what makes it - no fire, flames, sparks, lamps or stage lights in the picture (e.g. "low-key warm directional light from one side, hard highlights, deep shadows")
+- palette: the colours only (e.g. "deep blacks, amber and cool blue-white")
+Never a place, landscape, building, stage, crowd, person, costume, object or event, and no grain, noise, scan lines or timecode.
+Answer only with JSON: {"medium": "...", "light": "...", "palette": "..."}
+---
+look:
+${lookBrief}`,
+        schema: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['medium', 'light', 'palette'],
+            properties: {medium: field('medium and style'), light: field('the kind of light'), palette: field('the colours')},
+        },
+        instructions: 'You are a cinematographer who writes the style of reference pictures for an image model. Answer only with the JSON.',
+    }
+}
+
+/** The style of the pictures as one line for the edit prompt. */
+export const pictureStyleLine = (style: {medium: string; light: string; palette: string}) =>
+    `${style.medium.replace(/[.s]+$/, '')}; ${style.light.replace(/[.s]+$/, '')}; colours: ${style.palette.replace(/[.s]+$/, '')}.`
 
 export function lookBriefPrompt(style: string, storySummary: string): AskOptions {
     return {

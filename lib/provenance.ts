@@ -89,6 +89,9 @@ export const isUserFile = (file: string) => {
     return sidecar?.source === 'user' || sidecar?.pinned === true
 }
 
+/** Was the picture drawn again in the project's look (--restyle, #1228)? */
+export const isRestyled = (file: string) => typeof readSidecar(file)?.restyledIn === 'string'
+
 /** Is it a picture of the user's own (tools/replace-character, an upload) - not one rendered here from an edited prompt? */
 export const isOwnFile = (file: string) => readSidecar(file)?.source === 'user'
 

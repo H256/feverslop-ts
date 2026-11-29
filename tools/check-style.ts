@@ -39,4 +39,7 @@ for (const {id: picture, check, kept} of results)
     log.step(check.matches ? 'In the look' : 'Off-style', `${styles.name(picture)} ${styles.muted(`- ${check.why}${kept ? ' (asked before)' : ''}`)}`)
 const off = results.filter(r => !r.check.matches).map(r => r.id)
 if (off.length)
-    log.step('Next', `bun ${film ? 'film.ts' : 'index.ts'} ${id} --render=images --only=${off.join(',')} --again --restyle ${styles.muted('- draws them again in the look')}`)
+    log.step(
+        'Next',
+        `bun ${film ? 'film.ts' : 'index.ts'} ${id} --render=images --only=${off.join(',')} --again --restyle ${styles.muted('- draws them again in the look')}`,
+    )

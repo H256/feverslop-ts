@@ -348,7 +348,11 @@ export async function restylePicture(r: Renderer, picture: PictureJob, source: s
         r.config.renderEngine === 'wan2gp'
             ? async () => {
                   const seed = resolveSeed(r.config.seed) % WAN2GP_SEEDS
-                  return {settings: {template: RESTYLE_TEMPLATE_WAN2GP, prompt, seed, image_refs: [source], prompt_enhancer: ''}, meta: {seed}, engine: `wan2gp:${RESTYLE_TEMPLATE_WAN2GP}`}
+                  return {
+                      settings: {template: RESTYLE_TEMPLATE_WAN2GP, prompt, seed, image_refs: [source], prompt_enhancer: ''},
+                      meta: {seed},
+                      engine: `wan2gp:${RESTYLE_TEMPLATE_WAN2GP}`,
+                  }
               }
             : undefined,
     )
