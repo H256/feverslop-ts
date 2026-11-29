@@ -446,30 +446,6 @@ ${screenplayToText(screenplay)}`,
     }
 }
 
-// The one style that fits the film: genre, tone, setting and audience decide. No draw and no forced variety - the look has to carry the tone of the film.
-export function styleChoicePrompt(brief: Brief, summary: string, styleList: {id: string; name: string}[]): AskOptions {
-    return {
-        maxTokens: 2048,
-        input: `Choose the film style from the list that suits this short film best, for a film generated with AI image and video models.
-The look has to carry the tone of the film: genre, tone, setting and audience decide, and the style that fits is the one to choose - even if it is the obvious one, not the most unusual.
-Answer only with JSON: {"style": "<style id>", "reason": "<one short sentence>"}
-
-styles:
-${styleList.map(s => `- ${s.id}: ${s.name}`).join('\n')}
----
-film: ${brief.title} - ${brief.logline}
-Genre: ${brief.genre} · Tone: ${brief.tone} · Setting: ${brief.setting}
-summary: ${summary}`,
-        instructions: 'You are a film director choosing the visual style of a short film. Answer only with the JSON.',
-        // the shape of the answer, every field named (#995): the server keeps the answer to it
-        schema: {
-            type: 'object',
-            required: ['style', 'reason'],
-            properties: {style: styleList.length ? {enum: styleList.map(x => x.id)} : {type: 'string'}, reason: {type: 'string'}},
-        },
-    }
-}
-
 // One scene at a time: its shots. The dialogue is numbered so that the answer can be checked against it - every line
 // in exactly one shot, in order - and the shots are what the clips are packed from (lib/film/coverage.ts).
 /**
