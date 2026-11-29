@@ -44,10 +44,9 @@ export function characterSequencePrompt(
     description: string,
     frames = SEQUENCE_FRAMES,
     expression = expressionFor(description),
-    backdrop = SHEET_BACKDROP,
 ): {prompt: string; beatTimes: number[]} {
     const beatTimes = beatTimestamps(6, frames)
-    const prompt = `Six distinct locked-off views joined by hard cuts. ${characterViews(description, beatTimes, 1, expression)} ${backdrop} Clothing, hair, colours, proportions and every visible detail remain identical across every shot.`
+    const prompt = `Six distinct locked-off views joined by hard cuts. ${characterViews(description, beatTimes, 1, expression)} ${SHEET_BACKDROP} Clothing, hair, colours, proportions and every visible detail remain identical across every shot.`
     return {prompt, beatTimes}
 }
 
@@ -78,9 +77,7 @@ export const LOOK_SEQUENCE_FRAMES = 141
 /** The frames of a look's sheet video that make its sheet: every beat but the lead-in. */
 export const lookSheetFrames = (beatTimes: number[], totalFrames: number) => selectFrameIndices(beatTimes, totalFrames).slice(1)
 
-const SHEET_BACKDROP = 'Plain seamless neutral grey studio backdrop, even neutral lighting from every side, no props and no cast shadows.'
-// an anchor drawn again in the project's look (#1228): its light is the look - the grey studio of SHEET_BACKDROP took it back out
-export const RESTYLED_BACKDROP = 'The plain backdrop, the light and the palette of the first frame stay the same in every shot, no props.'
+const SHEET_BACKDROP = 'The plain backdrop, the light and the palette of the first frame stay the same in every shot, no props.'
 
 /**
  * The expression of a sheet's last view, from the words it is drawn from: the same character gets the same one in every run,

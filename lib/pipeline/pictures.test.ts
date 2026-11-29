@@ -2,6 +2,7 @@ import {expect, test} from 'bun:test'
 import {mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {restorePictureVersion} from '../archive.ts'
 import type {PictureJob, Renderer} from '../render.ts'
 import {renderPictures, type PictureRun} from './pictures.ts'
 
@@ -80,7 +81,11 @@ test('--restyle draws the picture again in the look and keeps it, the old one pu
     expect(asked).toEqual([{id: 'mira', source: file, prompt: expect.stringContaining('flat 90s cel animation, bright palette')}])
     expect(readFileSync(file, 'utf8')).toBe('drawn again')
     expect(JSON.parse(readFileSync(`${file}.json`, 'utf8'))).toMatchObject({source: 'user', pinned: true, restyledIn: 'a 90s cartoon'})
-    expect(readdirSync(join(dir, 'old', 'attempts')).some(d => d.startsWith('mira-'))).toBe(true)
+    const attempts = join(dir, 'old', 'attempts')
+    const [version] = readdirSync(attempts)
+    restorePictureVersion(dir, job('mira'), `old/attempts/${version}`)
+    expect(readFileSync(file, 'utf8')).toBe('the old picture')
+    expect(JSON.parse(readFileSync(`${file}.json`, 'utf8'))).toEqual({source: 'user', pinned: true})
     expect(rendered).toEqual([{id: 'mira'}])
 })
 

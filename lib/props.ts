@@ -1,6 +1,6 @@
 import type {Character} from './project.ts'
 import {toSlug} from './slug.ts'
-import {pictureAsset} from './compose.ts'
+import {pictureAsset, styleOpening} from './compose.ts'
 import type {PictureJob} from './render.ts'
 
 // A prop as a thing of its own (#944): a name, the words it is drawn from, and an id - the id names its picture,
@@ -9,19 +9,24 @@ import type {PictureJob} from './render.ts'
 export type Prop = {id: string; name: string; description: string}
 
 /**
- * The picture of a prop: the thing alone on the grey backdrop of the character pictures - a plain picture, no sheet. Nobody holds it
+ * The picture of a prop: the thing alone on a plain backdrop in the project look - a plain picture, no sheet. Nobody holds it
  * and nothing else is in it: a hand or a place in it would be drawn into every clip that has the prop.
  */
-export const propPicturePrompt = (prop: Prop) =>
-    `A studio product photograph of ${withArticle(prop.description.replace(/[.]+$/, ''))}. The ${prop.name} alone, whole and centred, on a plain seamless neutral grey backdrop, even soft light from every side, sharp focus. Nothing else in the picture: no hands, no people, no other objects, no text.`
+export function propPicturePrompt(prop: Prop, lookBrief = '') {
+    const style = styleOpening(lookBrief)
+    const description = withArticle(prop.description.replace(/[.]+$/, ''))
+    const subject = style ? `${style} A reference picture of ${description}` : `A studio product photograph of ${description}`
+    const backdrop = style ? 'a plain backdrop in that style' : 'a plain seamless neutral grey backdrop, even soft light from every side'
+    return `${subject}. The ${prop.name} alone, whole and centred, on ${backdrop}, sharp focus. Nothing else in the picture: no hands, no people, no other objects, no text.`
+}
 
 /** The picture job of a prop: one plain picture (assets/props/<id>.png), never a sheet - a prop has no sides worth a turnaround. */
-export const propPictureJob = (prop: Prop): PictureJob => ({
+export const propPictureJob = (prop: Prop, lookBrief = ''): PictureJob => ({
     kind: 'prop',
     id: prop.id,
     file: pictureAsset('prop', prop.id),
     name: prop.name,
-    prompt: propPicturePrompt(prop),
+    prompt: propPicturePrompt(prop, lookBrief),
     description: prop.description,
 })
 

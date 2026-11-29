@@ -584,7 +584,7 @@ for (const [id, views] of Object.entries(locationViews)) log.step(id, styles.mut
 const props = await film.step('props', '8d · FINDING THE PROPS', async () => toProps((await askJson<{props?: unknown}>(propsPrompt(screenplay, cast))).props))
 for (const prop of props) log.step(prop.id, styles.muted(prop.description))
 
-const pictures = filmPictures(cast, {characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationViews, props})
+const pictures = filmPictures(cast, {lookBrief, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationViews, props})
 await Bun.write(join(film.dir, 'assets.json'), JSON.stringify(pictures, null, 2))
 stopAfter(until, 'look', film.file, `bun film.ts ${filmId}`)
 

@@ -578,7 +578,7 @@ function pictureJobs(
             })
         }),
         // config.propPictures: one plain picture per prop, no sheet (#944)
-        ...Object.values(props).map(propPictureJob),
+        ...Object.values(props).map(prop => propPictureJob(prop, lookBrief)),
     ]
 }
 

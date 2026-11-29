@@ -1,3 +1,4 @@
+import {pictureStyleLine} from './prompts.ts'
 import {afterAll, expect, test} from 'bun:test'
 import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -50,4 +51,8 @@ test('a picture changed since its answer is not off-style any more until it is j
     await checkStyles(dir, pictures, 'a 90s cartoon', false, async () => ({matches: false, why: 'a photo'}))
     writeFileSync(join(dir, 'assets', 'characters', 'own.png'), 'drawn again in the look')
     expect(offStyle(dir, pictures, 'a 90s cartoon', false)).toEqual(new Set())
+})
+
+test('the redraw keeps the style words intact when joining the medium, light and colours', () => {
+    expect(pictureStyleLine({medium: 'coloured inks. ', light: 'deep shadows', palette: 'warm reds.'})).toBe('coloured inks; deep shadows; colours: warm reds.')
 })
