@@ -471,7 +471,7 @@ export class ProjectStore {
         delete this.data[name]
         dropPartials(this.data, name)
         for (const [step, deps] of Object.entries(dependsOn) as [StepName, StepName[]][]) {
-            if (deps.includes(name) && this.data[step] !== undefined) this.invalidate(step)
+            if (deps.includes(name) && (this.data[step] !== undefined || this.data.partials?.[step])) this.invalidate(step)
         }
     }
 

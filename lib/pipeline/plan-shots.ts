@@ -22,7 +22,7 @@ import type {ProjectConfig} from '../config.ts'
 import type {Character, Location, LocationLayout, LyricsTiming, MusicMap, ProjectStore, PropStem, Singing, StoryBeat, Timeline} from '../project.ts'
 import {energyBar} from './energy-bar.ts'
 import {messageOf} from '../text.ts'
-import {keepAsPartials} from '../partials.ts'
+import {KEPT_BY_HAND, keepAsPartials} from '../partials.ts'
 
 // The shot planning of a music video (index.ts steps 11-11c, #841): the story matched to the clips of the song, the beats blocked one
 // after the other, the shots of every beat planned from its blocking, the director's edits kept, and the view of the place per shot.
@@ -101,8 +101,10 @@ export async function planShots(run: ShotRun) {
         ? undefined
         : (() => {
               const before = project.data.shotMoments
-              if (!before || beats.every(b => before[b.id] !== undefined)) return undefined
-              return Object.fromEntries(Object.entries(before).map(([id, plan]) => [id, asBeatShots(plan)]))
+              if (before && beats.every(b => before[b.id] !== undefined)) return undefined
+              if (before) return Object.fromEntries(Object.entries(before).map(([id, plan]) => [id, asBeatShots(plan)]))
+              const kept = Object.entries(project.data.partials?.shotMoments ?? {}).filter(([, part]) => part.fingerprint === KEPT_BY_HAND)
+              return kept.length ? Object.fromEntries(kept.map(([id, part]) => [id, asBeatShots(part.value as BeatShots | string[])])) : undefined
           })()
     // the views of the place per shot of the beats that stay planned: step 11c asks only for the others
     let viewsKept: Record<string, number[]> | undefined
@@ -443,9 +445,7 @@ export async function planShots(run: ShotRun) {
               // the model keeps writing a blank oval for a photograph's missing face or a "blade-shaped object" for a name, whatever
               // the prompt says - those moments get one rewrite
               // the planner flags them itself ("risky") - no word list decides what counts
-              const risky = Object.entries(result).flatMap(([beatId, plan]) =>
-                  plan.shots.flatMap((shot, j) => (shot.risky ? [{beatId, j, moment: shot.action}] : [])),
-              )
+              const risky = plannedNow.flatMap(beatId => result[beatId]!.shots.flatMap((shot, j) => (shot.risky ? [{beatId, j, moment: shot.action}] : [])))
               if (risky.length) {
                   log.warn(`${risky.length} shot moment(s) the planner flagged (blank face, stand-in object, readable text) - rewriting them`)
                   const rewritten = await askJson<{moments: string[]}>({

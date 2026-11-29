@@ -60,6 +60,20 @@ describe('the blocking, a step of its own before the shots', () => {
         expect(store(planned).redoneBy(['blocking'])).toEqual(['blocking', 'shotMoments', 'shotViews'])
         expect(store(planned).redoneBy(['locationLayouts'])).toEqual(['blocking', 'shotMoments', 'shotViews'])
     })
+    test('recutting also drops pending blocking and shot plans from an interrupted selective replan', () => {
+        const project = store({
+            ...planned,
+            blocking: undefined,
+            shotMoments: undefined,
+            partials: {
+                blocking: {kept: {fingerprint: 'kept by hand', value: {}}},
+                shotMoments: {kept: {fingerprint: 'kept by hand', value: {}}},
+            },
+        })
+        project.invalidate('timeline')
+        expect(project.data.partials?.blocking).toBeUndefined()
+        expect(project.data.partials?.shotMoments).toBeUndefined()
+    })
     test('a changed continuity is tracked without invalidating the whole blocking step', async () => {
         const inputs = await projectInputs('zz-not-on-disk', {continuity: 'never', fightClips: false} as ProjectConfig)
         const project = store({...planned, inputs: {continuity: Bun.hash('auto').toString(16)}})
