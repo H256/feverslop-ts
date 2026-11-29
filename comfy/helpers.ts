@@ -59,6 +59,15 @@ export type ImageWorkflowOptions = {
 }
 export type ImageWorkflow = (opts: ImageWorkflowOptions) => WorkflowResult
 
+// A picture drawn again from another (#1228): image is the ComfyUI input name of the picture to edit, <Picture 1> in the prompt
+export type ImageEditWorkflowOptions = {
+    prompt: string
+    image: string
+    seed: number
+    filenamePrefix: string
+}
+export type ImageEditWorkflow = (opts: ImageEditWorkflowOptions) => WorkflowResult
+
 export type AudioWorkflowOptions = {
     style: string // musical style/genre/instrumentation caption
     lyrics: string // full lyrics with [Section] tags, sung words only

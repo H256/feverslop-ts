@@ -1,7 +1,7 @@
 import {copyFileSync, existsSync, mkdirSync, readdirSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {log, styles} from '../log.ts'
-import {type ImageWorkflow, pixelSize, resolveSeed, type SequenceWorkflow} from '../../comfy/helpers.ts'
+import {type ImageEditWorkflow, type ImageWorkflow, pixelSize, resolveSeed, type SequenceWorkflow} from '../../comfy/helpers.ts'
 import {WAN2GP_SEEDS} from '../wan2gp-clip.ts'
 import {extractFrame, probeVideo} from '../assemble.ts'
 import {freshness, incompleteClip, recordedFingerprint} from '../provenance.ts'
@@ -326,3 +326,33 @@ export async function renderExtraView(r: Renderer, locationId: string, n: number
     log.step('Saved', `${picture} ${styles.muted(r.took(join(r.projectDir, video)))}`)
     return picture
 }
+
+/**
+ * A picture drawn again from another in the project's look (#1228): `source` is edited by the image edit model (on ComfyUI
+ * MiniMax H3 Image, on a wan2gp server its edit_image template) and the result written to `target`. What it is made from is
+ * the source's content and the prompt - the same picture asked again is not edited twice.
+ */
+export async function restylePicture(r: Renderer, picture: PictureJob, source: string, prompt: string, target: string) {
+    const upload = `${r.remoteDir}/restyle/${picture.id}.png`
+    const spec: RenderSpec = {kind: 'anchor', id: picture.id, parts: ['restyle', prompt, fileFingerprint(source)]}
+    await r.render(
+        {label: `${picture.kind} ${picture.id} restyle`, spec, kind: 'picture', workflow: RESTYLE_WORKFLOW},
+        target,
+        '.png',
+        async () => {
+            const seed = resolveSeed(r.config.seed)
+            const {default: editWorkflow} = await loadWorkflow<{default: ImageEditWorkflow}>(RESTYLE_WORKFLOW)
+            const result = editWorkflow({prompt, image: upload, seed, filenamePrefix: `${r.remoteDir}/restyle/${picture.id}`})
+            return {result, uploads: [{from: source, to: upload}], meta: {seed}}
+        },
+        r.config.renderEngine === 'wan2gp'
+            ? async () => {
+                  const seed = resolveSeed(r.config.seed) % WAN2GP_SEEDS
+                  return {settings: {template: RESTYLE_TEMPLATE_WAN2GP, prompt, seed, image_refs: [source], prompt_enhancer: ''}, meta: {seed}, engine: `wan2gp:${RESTYLE_TEMPLATE_WAN2GP}`}
+              }
+            : undefined,
+    )
+}
+// shortcut: one edit model per engine, no config key - add imageEditWorkflow(Wan2gp) when another model (Flux Klein) is wanted
+const RESTYLE_WORKFLOW = 'h3-image-edit'
+const RESTYLE_TEMPLATE_WAN2GP = 'edit_image/H3-Image Pruned 6 Steps'

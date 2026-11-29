@@ -177,3 +177,37 @@ export function useRenderStale() {
     if (yes) await start({type: 'pictures', ids: stale.map(r => r.id), again: true})
   }
 }
+
+/**
+ * Pictures drawn again for the project's look (#1228), asked first: `restyle` draws each anchor again in the look with the image
+ * edit model - the same person or place, the only way for your own and the library's pictures - `prompt` makes a new anchor from
+ * the plan's prompt (not for one played by the library). bun index.ts <id> --render=images --only=<ids> --again --restyle | --new-anchor
+ */
+export function useRedrawPictures() {
+  const ask = useAsk()
+  const {api, start} = useProject()
+  return async function redraw(references: EditorReference[], mode: 'restyle' | 'prompt') {
+    const chosen = mode === 'prompt' ? references.filter(r => !r.library) : references
+    if (!chosen.length) return
+    const asked = await api.estimatePictures(chosen.length).catch(() => undefined)
+    const clips = new Set(chosen.flatMap(r => r.clips))
+    const yes = await ask({
+      title: mode === 'restyle' ? `Draw ${plural(chosen.length, 'picture')} again in the look?` : `New ${plural(chosen.length, 'picture')} from the prompt?`,
+      lines: [
+        chosen.map(r => r.name).join(', '),
+        mode === 'restyle'
+          ? 'Each anchor is drawn again in the look of the project by the image edit model - the same person or place - and a new sheet is drawn from it.'
+          : 'Each gets a new anchor and sheet from the prompt the plan has now - another person or place, in the look.',
+        asked?.estimate,
+      ],
+      warnings: [
+        'What is there now is put away as an older version, never deleted.',
+        mode === 'prompt' && references.length > chosen.length && 'The ones played by the library are left out: they have no prompt here.',
+        clips.size > 0 && `${plural(clips.size, 'clip')} made from these pictures will go stale. They are not rendered on their own.`,
+      ],
+      confirm: mode === 'restyle' ? 'Draw them again' : 'Render them',
+      render: true,
+    })
+    if (yes) await start({type: 'pictures', ids: chosen.map(r => r.id), again: true, ...(mode === 'restyle' ? {restyle: true} : {newAnchor: true})})
+  }
+}

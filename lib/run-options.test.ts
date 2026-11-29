@@ -9,6 +9,7 @@ const none: RunOptionValues = {
     preview: false,
     retake: '',
     'new-anchor': false,
+    restyle: false,
     'picture-prompt': '',
     'picture-anchor': '',
     'picture-description': '',

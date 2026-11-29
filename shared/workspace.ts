@@ -274,7 +274,8 @@ export type PostworkView = {
     problem?: string // what is wrong with the settings when they cannot be read: the steps take their defaults then, and the form says it
 }
 // previews: a music video's previews, as the clips - "pinned" for one whose record does not say what it was made from (#1117)
-export type EditorFreshness = {clips: Record<string, Freshness>; pictures: Record<string, Freshness>; previews?: Record<string, Freshness>}
+// offStyle: the pictures the style check (bun run check-style, #1228) found not in the look, for the picture and the look as they are now
+export type EditorFreshness = {clips: Record<string, Freshness>; pictures: Record<string, Freshness>; previews?: Record<string, Freshness>; offStyle?: string[]}
 /** What `bun run status` says of a project, as far as the page shows it. */
 export type ProjectStatus = {
     /** every step with where it stands: done, redone by the next run, not generated yet, not used by this project */
@@ -581,7 +582,9 @@ export type RunRequest =
     | {type: 'look-pictures'}
     // pictures rendered again from the plan's prompts - a new sheet from the same anchor, or a new anchor. An edited prompt or an
     // uploaded anchor comes through a route of its own (references/:id/...), never as a path from the page
-    | {type: 'pictures'; ids: string[]; again?: boolean; newAnchor?: boolean}
+    // restyle: each anchor drawn again in the project's look (image edit) - the same person or place (#1228)
+    | {type: 'pictures'; ids: string[]; again?: boolean; newAnchor?: boolean; restyle?: boolean}
+    | {type: 'check-style'} // the pictures not made from their prompts, against the look (#1228): bun run check-style
     | {type: 'adapt-story'; add?: {name: string; role: string}[]; remove?: string[]} // add, remove: a film's roles (#589)
     | {type: 'final'; preview?: boolean}
     | {type: 'plan'; until?: string; redo?: string[]; beats?: string[]; scenes?: string[]; fixScript?: boolean} // beats: a music video's beats whose shots are planned again (#762); scenes: a film's (#836)

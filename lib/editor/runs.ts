@@ -41,6 +41,7 @@ export type RunAction =
           ids: string[]
           again?: boolean
           newAnchor?: boolean
+          restyle?: boolean
           promptFile?: string
           look?: boolean
           anchorFile?: string
@@ -94,6 +95,7 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
                 `--only=${checked(action.ids, PICTURE_ID, 'pictures')}`,
                 ...(action.again ? ['--again'] : []),
                 ...(action.newAnchor ? ['--new-anchor'] : []),
+                ...(action.restyle ? ['--restyle'] : []),
                 ...(action.promptFile ? [`--picture-prompt=${action.promptFile}`] : []),
                 ...(action.anchorFile ? [`--picture-anchor=${action.anchorFile}`] : []),
                 ...(action.descriptionFile ? [`--picture-description=${action.descriptionFile}`] : []),
@@ -186,6 +188,8 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
             return {script: 'tools/leak-scan.ts', args: [id, ...KINDS[kind].flag]}
         case 'texture-chains':
             return {script: 'tools/texture-chains.ts', args: [id, ...KINDS[kind].flag]}
+        case 'check-style':
+            return {script: 'tools/check-style.ts', args: [id, ...KINDS[kind].flag]}
         case 'check-joins':
             if (kind !== 'film') throw new Error('the cuts within a scene are checked in a film')
             return {script: 'tools/film-check-joins.ts', args: [id]}

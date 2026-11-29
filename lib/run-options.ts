@@ -13,6 +13,7 @@ export type RunOptionValues = {
     preview: boolean
     retake: string
     'new-anchor': boolean
+    restyle: boolean
     'picture-prompt': string
     'picture-anchor': string
     'picture-description': string
@@ -73,8 +74,10 @@ export function readRunOptions(args: RunOptionValues, renderable: Renderable, in
         )
     if (args.retake && render.size) throw new Error('--retake is a run of its own: it renders one part of one clip')
     const retake = args.retake ? parseRetake(args.retake) : undefined
-    if ((args['new-anchor'] || args['picture-prompt'] || args['picture-anchor']) && !(args.again && render.has('images')))
-        throw new Error('--new-anchor, --picture-prompt and --picture-anchor go with --render=images --only=... --again')
+    if ((args['new-anchor'] || args['picture-prompt'] || args['picture-anchor'] || args.restyle) && !(args.again && render.has('images')))
+        throw new Error('--new-anchor, --picture-prompt, --picture-anchor and --restyle go with --render=images --only=... --again')
+    if (args.restyle && (args['new-anchor'] || args['picture-prompt'] || args['picture-anchor']))
+        throw new Error('--restyle draws the anchor there is again in the look - not with --new-anchor, --picture-prompt or --picture-anchor')
     if ((args['picture-description'] || args['describe-picture']) && !args['picture-anchor'])
         throw new Error('--picture-description and --describe-picture go with --picture-anchor: they describe your own picture')
     if (args['picture-description'] && args['describe-picture'])

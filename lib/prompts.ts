@@ -227,6 +227,21 @@ Describe visible things, not moods - avoid empty words like "cinematic" or "epic
 The look is applied to every shot of the film, so it holds only what every shot shares. Leave out the people (no characters, their hair, clothes or colors), the props and devices they carry or use, vehicles and things that only appear in some scenes, and anything that happens or arrives in the story - the cast and the scenes bring those.
 Answer only with the look description.`
 
+// A reference picture drawn again in the film's look (#1228), for an image edit model: the clips take their look from the pictures,
+// not from words in their prompts (#1215). The person or the place stays - only how it is shot, drawn or lit changes.
+export function restylePrompt(kind: 'character' | 'location' | 'prop', lookBrief: string): string {
+    const keep = {
+        character: 'the same person: the same face, age, build, hair, skin and outfit, in the same pose, seen whole',
+        location: 'the same place: the same layout, architecture, materials and objects, seen from the same position',
+        prop: 'the same object: the same shape, size, parts, colours and material, seen from the same side',
+    }[kind]
+    const background = kind === 'location' ? '' : ' On a simple plain background in that look - no scene, no other people or objects.'
+    return `Redraw <Picture 1> in the look of this film:
+${lookBrief}
+
+Only the medium, style, light, palette and texture change: it is ${keep} as in <Picture 1>.${background} Ignore the places the look describes. Sharp and clean: no film grain, noise, scan lines or blur.`
+}
+
 export function lookBriefPrompt(style: string, storySummary: string): AskOptions {
     return {
         // measured (#820): 5 of 25 calls were cut off at 4096 - the answers that fit took up to 5630 tokens with their thinking

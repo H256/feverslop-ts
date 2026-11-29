@@ -19,6 +19,7 @@ const runOptions = (clip: string, render: {shown: string; help: string}, json: s
         only: text(`${clip},…`, 'Only these clips or pictures (with --render=videos, final or images); try one before all - every clip is GPU time'),
         again: flag('Render the clips or pictures in --only once more with a new seed; the old version is kept. Needs --render=videos or images'),
         'new-anchor': flag('With --render=images --again: a reference sheet gets a new anchor too - another person or place, not only other views'),
+        restyle: flag("With --render=images --only=... --again: draw each picture's anchor again in the project's look (image edit) - the same person or place - and its sheet from it; the old one is kept"),
         'picture-prompt': text('FILE', 'With --render=images --only=ID --again: render this one picture from the words in FILE and keep it (pinned)'),
         'picture-anchor': text(
             'FILE',

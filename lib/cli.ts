@@ -129,6 +129,10 @@ const commands: Record<string, CommandSpec> = {
         args: '<project-id> [asset-id] [--from=project[:id]|library:id] [--description=source|vision|keep] [--dry-run] | <project-id> prop <library-id> --for=<character-id> [--dry-run]',
         description: "Import a character or location into a project - asked, or all given as options; or a prop of the library for a character's prop.",
     },
+    'check-style': {
+        args: '<project-id> [--film]',
+        description: 'Check the reference pictures not made from their prompts (library, imported, your own) against the look; the ones that do not match are drawn again with --restyle.',
+    },
     'export-asset': {args: '<project-id> <asset-id> [--as=library-id] [--film]', description: 'Export a character, location or prop to the shared library.'},
     'export-song': {
         args: '<project-id> [--as=song-id] [--name=name]',

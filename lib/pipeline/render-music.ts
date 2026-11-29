@@ -65,7 +65,7 @@ export async function renderAndAssemble(run: MusicRenderRun) {
         }
 
         // everything at once - the renderer runs one job per server and queues the rest
-        if (render.has('images')) await renderPictures(renderer, pictures, {dir: project.dir, config, servers: serverNames(settings), render, only, args})
+        if (render.has('images')) await renderPictures(renderer, pictures, {dir: project.dir, config, servers: serverNames(settings), render, only, args, look: project.data.lookBrief})
         // clips need all their pictures, so they start after the pictures - free the image model's VRAM first
         if (render.has('videos')) {
             if (render.has('images')) await renderer.freeMemory()

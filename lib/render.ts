@@ -427,6 +427,10 @@ export class Renderer implements Disposable {
         return picturesWork.renderSequenceSheet(this, picture)
     }
 
+    restylePicture(picture: PictureJob, source: string, prompt: string, target: string) {
+        return picturesWork.restylePicture(this, picture, source, prompt, target)
+    }
+
     // Generates input/song.wav with the configured songWorkflow (YuE2 by default). The workflow only saves mp3/flac
     // (no wav), so the download is converted with ffmpeg - the rest of the pipeline only ever sees a wav file,
     // exactly as with a song the user supplied themselves.

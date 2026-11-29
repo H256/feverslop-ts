@@ -1,3 +1,4 @@
+import {offStyle} from '../style-check.ts'
 import {boundedMemo} from './memo.ts'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
 import {isAbsolute, join, relative} from 'node:path'
@@ -583,6 +584,7 @@ export async function readEditorFreshness({dir, kind}: EditorTarget, settings?: 
         const clips = await readClipRequests<FilmClipRequest>(dir)
         const pictures = await readPictureJobs(join(dir, 'assets.json'))
         return {
+            offStyle: [...offStyle(dir, pictures, readJson<{lookBrief?: string}>(join(dir, 'project.json'))?.lookBrief, config.sequenceSheets)],
             clips: Object.fromEntries(clips.filter(c => rendered(`videos/${c.id}.mp4`)).map(c => [c.id, filmClipFreshness(c, dir, config)])),
             pictures: Object.fromEntries(
                 pictures.filter(p => rendered(p.file)).map(p => [p.id, freshness(join(dir, p.file), pictureFingerprint(p, dir, config))]),
@@ -603,6 +605,7 @@ export async function readEditorFreshness({dir, kind}: EditorTarget, settings?: 
                 .map(c => [c.id, freshness(join(dir, 'previews', `${c.id}.mp4`), clipFingerprint(c, dir, config))]),
         ),
         pictures: Object.fromEntries(pictures.filter(p => rendered(p.file)).map(p => [p.id, freshness(join(dir, p.file), pictureFingerprint(p, dir, config))])),
+        offStyle: [...offStyle(dir, pictures, readJson<{lookBrief?: string}>(join(dir, 'project.json'))?.lookBrief, config.sequenceSheets)],
     }
 }
 
