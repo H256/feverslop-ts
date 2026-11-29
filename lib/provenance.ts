@@ -36,7 +36,7 @@ export function eachFileOnce<T>(pass: () => T): T {
     }
 }
 
-function readSidecar(file: string): Record<string, unknown> | undefined {
+export function readSidecar(file: string): Record<string, unknown> | undefined {
     const sidecar = `${file}.json`
     if (!existsSync(sidecar)) return undefined
     try {

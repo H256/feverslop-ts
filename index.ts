@@ -42,7 +42,7 @@ import {loadSettings} from './lib/settings.ts'
 import {listProjects, projectExists, validProjectId} from './lib/project-setup.ts'
 import * as clack from '@clack/prompts'
 import {pictureProp, propMissing} from './lib/prop-check.ts'
-import {lostStems, projectInputs, songFileOf, readInputFile} from './lib/inputs.ts'
+import {continuityImpact, lostStems, prepareContinuityReplan, projectInputs, songFileOf, readInputFile} from './lib/inputs.ts'
 import {reviewed} from './lib/review.ts'
 import {stopAfter} from './lib/stages.ts'
 import {castFromLibrary, copyKey} from './lib/casting.ts'
@@ -173,7 +173,8 @@ log.section(`FEVERSLOP TS · ${project.id}`)
 const config = await loadProjectConfig(project.dir)
 // a continuing clip with context frames is rendered longer at its head - the clips are planned that much shorter (maxClipFor)
 const maxClipSec = maxClipFor(MAX_CLIP_SEC, config.contextFrames, config.continuity)
-const timelineOutdated = project.data.timeline !== undefined && project.data.timeline.maxClipSec !== maxClipSec
+const continuityChange = continuityImpact(project.data, config)
+const timelineOutdated = continuityChange.recut
 // --beats keeps the other beats' shots: a run that plans every shot again anyway (a changed setting or input, --redo of a step
 // before the shots) is stopped before it changes anything, with the reason - it would not do what was asked (#762)
 if (replanBeats.length && project.data.shotMoments) {
@@ -188,7 +189,10 @@ if (replanBeats.length && project.data.shotMoments) {
 }
 if (!args['dry-run']) {
     for (const step of redoWhole) project.invalidate(step)
-    if (timelineOutdated) project.invalidate('timeline')
+    if (timelineOutdated) {
+        log.step('Changed clip limit', styles.muted('an existing clip exceeds the new limit - cutting the song again'))
+        project.invalidate('timeline')
+    }
     if (replanBeats.length && project.data.shotMoments) {
         dropBeatPlans(project.data, replanBeats)
         log.step('Redo', `${styles.name('shotMoments')} ${styles.muted(`of ${replanBeats.join(', ')}`)}`)
@@ -313,7 +317,14 @@ if (render.has('videos') && project.data.shotMoments) {
 }
 
 // an edited input redoes the steps built on it - the inputs and the steps they redo are listed in lib/inputs.ts
-await project.syncInputs(await projectInputs(project.dir, config))
+const trackedInputs = await projectInputs(project.dir, config)
+const changedContinuityBeats = continuityImpact(project.data, config).beats
+const fullReplan = project.redoneBy(project.changedInputs(trackedInputs).flatMap(({steps}) => steps)).includes('shotMoments')
+if (changedContinuityBeats.length && !fullReplan) {
+    prepareContinuityReplan(project.data, changedContinuityBeats)
+    log.step('Changed continuity', styles.muted(`replanning the blocking and shots of ${changedContinuityBeats.join(', ')}`))
+}
+await project.syncInputs(trackedInputs)
 // the sections are named after the lyrics tags; a stem file that is gone is separated again - the same rules as the dry run's
 if (sectionsChanged(project.data.music, lyricSections)) project.invalidate('music')
 for (const step of lostStems(project)) project.invalidate(step)

@@ -5,7 +5,10 @@ import {renameHeld} from '../previous-output.ts'
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {qaRetriesNote, workflowDir} from '../config.ts'
+import {continuityImpact} from '../inputs.ts'
+import {readJson} from './preproduction/base.ts'
+import type {Project} from '../project.ts'
+import {loadProjectConfig, qaRetriesNote, workflowDir} from '../config.ts'
 import {type Finish, finishOf, MILD_FINISH} from '../finish.ts'
 import {withProjectLock} from '../lock.ts'
 import {readEditorFreshness, type EditorTarget} from './project.ts'
@@ -555,7 +558,19 @@ export async function previewConfig(target: EditorTarget, change: ConfigChange):
     }
     const [before, after] = await Promise.all([readEditorFreshness(target), readEditorFreshness(target, config)])
     const goes = (was: Record<string, string>, now: Record<string, string>) => Object.keys(now).filter(id => now[id] === 'stale' && was[id] !== 'stale')
+    let planningNote: string | undefined
+    if (target.kind === 'music' && changed.some(key => key === 'continuity' || key === 'contextFrames') && 'fightClips' in config) {
+        const data = readJson<Project>(join(target.dir, 'project.json')) ?? {}
+        const before = continuityImpact(data, await loadProjectConfig(target.dir))
+        const after = continuityImpact(data, config)
+        if (after.recut && !before.recut) planningNote = 'The next run cuts the song again and replans every beat because a clip exceeds the new limit.'
+        else if (!after.recut && after.beats.length && (before.recut || !same(before.beats, after.beats))) {
+            const count = after.beats.length
+            planningNote = `The next run keeps the cut and replans the blocking and shots of ${count} ${count === 1 ? 'beat' : 'beats'}.`
+        }
+    }
     const notes = [
+        planningNote,
         qaRetriesNote(config.qaRetries),
         config.contextFrames > 0 && config.continuity === 'never'
             ? `contextFrames ${config.contextFrames} does nothing while continuity is "never" - no clip goes on from the one before`

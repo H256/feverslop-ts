@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import {basename, dirname, join} from 'node:path'
 import {clipVersions, pictureVersions, restoreClipVersion, restorePictureVersion} from '../archive.ts'
 import {lockHolder, lockProject, withProjectLock} from '../lock.ts'
-import {namedPictures, putAwayPicture} from '../render.ts'
+import {namedPictures, putAwayPicture, sheetPlan} from '../render.ts'
 import {finalStateOf} from '../render-state.ts'
 import {readCasting, readLibrary, writeCastingEntry} from './library.ts'
 import type {EditorTarget} from './project.ts'
@@ -186,6 +186,30 @@ describe('a sheet made again on the same anchor', () => {
         restorePictureVersion(dir(), picture, `old/attempts/${basename(kept)}`, sheet)
         expect(readFileSync(join(dir(), `${sheet}/anchor.png`), 'utf8')).toBe('the-anchor')
         expect(readFileSync(join(dir(), `${sheet}/sequence.mp4`), 'utf8')).toBe('first-video')
+    })
+    test('restored anchors use the sheet recipe from their restored version', () => {
+        const picture = {
+            kind: 'character' as const,
+            id: 'mira',
+            file: 'assets/characters/mira.png',
+            name: 'Mira',
+            prompt: 'new anchor',
+            description: 'a tall blonde woman',
+        }
+        const sheet = 'assets/sequence/characters/mira'
+        const config = {sequenceSheets: true, imageWorkflow: 'image', imageResolution: '1024x1024', sequenceWorkflow: 'sheet'} as const
+        const recipe = {prompt: 'Six views of a brunette in armour', beatTimes: [0, 0.75, 1.5, 2.25, 3, 3.75]}
+        write(join(dir(), picture.file), 'old sheet')
+        write(join(dir(), picture.file + '.json'), JSON.stringify(recipe))
+        write(join(dir(), sheet, 'anchor.png'), 'old anchor')
+        const version = putAwayPicture(picture, dir(), config, true)
+        write(join(dir(), picture.file), 'new sheet')
+        write(join(dir(), sheet, 'anchor.png'), 'new anchor')
+        restorePictureVersion(dir(), picture, `old/attempts/${basename(version)}`, sheet)
+        putAwayPicture(picture, dir(), config, false)
+        const plan = sheetPlan(picture, dir(), config)
+        expect(plan.sequencePrompt).toBe(recipe.prompt)
+        expect(plan.beatTimes).toEqual(recipe.beatTimes)
     })
     test('an anchor drawn from an edited prompt goes with the version: the plan draws its own again', () => {
         write(join(dir(), picture.file), 'edited-sheet')

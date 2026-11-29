@@ -10,7 +10,7 @@ import {type RenderConfig, workflowPath} from './config.ts'
 import {type ClipRequest, CONTEXT_SETTLE} from './compose.ts'
 import type {AudioPrints, LipsyncClip} from './lipsync.ts'
 import {type RetakeAsk, type RetakePlan} from './retake.ts'
-import {isOwnFile, isUserFile, recordedEditedPrompt, recordedPrompt} from './provenance.ts'
+import {isOwnFile, isUserFile, readSidecar, recordedEditedPrompt, recordedPrompt} from './provenance.ts'
 import {anchorSpec, clipSpec, lookAnchorSpec, pictureSpec, type RenderSpec, sequenceSpec, specId} from './render-spec.ts'
 import {archiveFiles, pictureFiles, versionStamp} from './archive.ts'
 import {
@@ -135,12 +135,20 @@ export function sheetPlan(picture: PictureJob, projectDir: string, config: Sheet
     const sequenceFrames = look ? LOOK_SEQUENCE_FRAMES : SEQUENCE_FRAMES
     // a sheet made before the expression came from its words keeps the one it was drawn with - else it would count as stale
     const expression = expressionOf(recordedPrompt(join(projectDir, picture.file)))
+    const kept = readSidecar(anchorTarget)?.sheet as {prompt?: unknown; beatTimes?: unknown} | undefined
+    const savedRecipe =
+        typeof kept?.prompt === 'string' && Array.isArray(kept.beatTimes) && kept.beatTimes.length > 0 && kept.beatTimes.every(Number.isFinite)
+            ? {prompt: kept.prompt, beatTimes: kept.beatTimes as number[]}
+            : undefined
     const {prompt: sequencePrompt, beatTimes} = look
         ? characterLookSequencePrompt(look.change, LOOK_SEQUENCE_FRAMES, expression)
-        : picture.kind === 'character'
-          ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression)
-          : locationSequencePrompt(picture.description, SEQUENCE_FRAMES, picture.views)
-    const anchor = look ? lookAnchorSpec(picture.id, baseAnchorTarget!, look.change) : anchorSpec(picture, config, anchorIsUsers ? anchorTarget : undefined)
+        : (savedRecipe ??
+          (picture.kind === 'character'
+              ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression)
+              : locationSequencePrompt(picture.description, SEQUENCE_FRAMES, picture.views)))
+    const anchor = look
+        ? lookAnchorSpec(picture.id, baseAnchorTarget!, look.change)
+        : anchorSpec(picture, config, anchorIsUsers || savedRecipe ? anchorTarget : undefined)
     const anchorFingerprint = specId(anchor)
     const sequence = sequenceSpec('sequence', picture.id, anchor, sequencePrompt, config.sequenceWorkflow)
     const sheetFingerprint = specId(sequenceSpec('sheet', picture.id, anchor, sequencePrompt, config.sequenceWorkflow))
@@ -175,6 +183,12 @@ const editedAnchor = (file: string) => recordedEditedPrompt(file) !== undefined 
 export function putAwayPicture(picture: PictureJob, projectDir: string, config: Pick<RenderConfig, 'sequenceSheets'>, newAnchor: boolean) {
     const sheet = config.sequenceSheets && picture.kind !== 'prop' ? sequenceSheetDir(picture.kind, picture.id) : undefined
     const keepAnchor = !newAnchor && !picture.look && !(sheet && editedAnchor(join(projectDir, sheetAnchor(sheet))))
+    if (sheet && keepAnchor) {
+        const anchor = join(projectDir, sheetAnchor(sheet))
+        const recipe = readSidecar(join(projectDir, picture.file))
+        if (existsSync(anchor) && typeof recipe?.prompt === 'string' && Array.isArray(recipe.beatTimes))
+            writeFileSync(`${anchor}.json`, JSON.stringify({...readSidecar(anchor), sheet: {prompt: recipe.prompt, beatTimes: recipe.beatTimes}}, null, 2))
+    }
     const anchorFiles = sheet ? [sheetAnchor(sheet), `${sheetAnchor(sheet)}.json`] : []
     const files = pictureFiles(projectDir, picture, sheet).filter(file => !(keepAnchor && anchorFiles.includes(file)))
     const keep = archiveFiles(projectDir, `${picture.id}-${versionStamp()}`, files)
