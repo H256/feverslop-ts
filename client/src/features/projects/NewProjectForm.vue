@@ -157,10 +157,11 @@ const language = computed(() => languageLabel(props.draft.language))
         </datalist>
       </FormField>
     </div>
+    <h3 class="np-head">Look</h3>
+    <StyleTagsField v-model="draft.style" />
     <DisclosureBox title="More about the video (optional)" quiet>
       <div class="np-form np-more">
         <FormField label="Story idea"><textarea v-model="draft.storyIdea" rows="2" placeholder="What the video shows" /></FormField>
-        <StyleTagsField v-model="draft.style" />
       </div>
     </DisclosureBox>
     <p class="muted np-note">
