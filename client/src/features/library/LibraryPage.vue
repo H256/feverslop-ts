@@ -30,7 +30,7 @@ const toasts = useToasts()
 run.follow({events: workspace.libraryEvents, said: {done: 'The asset is in the library', failed: 'Making the asset failed - see the log'}})
 run.onEnd(() => { void reload() })
 
-const KINDS = [{value: 'all', label: 'All'}, {value: 'character', label: 'Characters'}, {value: 'location', label: 'Places'}, {value: 'song', label: 'Songs'}] as const
+const KINDS = [{value: 'all', label: 'All assets'}, {value: 'character', label: 'Characters'}, {value: 'location', label: 'Places'}, {value: 'song', label: 'Songs'}] as const
 const text = ref('')
 const kind = ref<'all' | AssetKind | 'song'>('all')
 const selectedKey = ref('')
@@ -42,7 +42,7 @@ const songs = computed(() => (data.value?.songs ?? []).filter(song => matchesTex
 const songKey = (song: LibrarySongEntry) => `song/${song.id}`
 const selectedSong = computed(() => songs.value.find(song => songKey(song) === selectedKey.value))
 // the picked one stays picked while it is there - in the list as it is now
-const selected = computed(() => assets.value.find(asset => keyOf(asset) === selectedKey.value))
+const selected = computed(() => shown.value.find(asset => keyOf(asset) === selectedKey.value))
 
 /** A new asset from a picture: the picture becomes the anchor, ComfyUI renders the sheet from it. */
 const createAsset = toasts.guard(async () => {
@@ -85,11 +85,19 @@ const createAsset = toasts.guard(async () => {
           <span class="muted">{{ song.id }}</span>
           <span class="chip">{{ song.usedBy.length ? `In ${plural(song.usedBy.length, 'project')}` : 'Not used yet' }}</span>
         </button>
-        <div v-if="!songs.length" class="empty">No songs in the library. Put one in from a project: bun run export-song &lt;project-id&gt;</div>
+        <div v-if="!songs.length && data.songs?.length" class="empty">
+          <p>No songs match your search.</p>
+          <button class="btn" @click="text = ''">Show all songs</button>
+        </div>
+        <div v-else-if="!songs.length" class="empty">No songs in the library. Put one in from a project: bun run export-song &lt;project-id&gt;</div>
       </div>
       <div v-else-if="data" class="cards">
         <AssetCard v-for="asset in shown" :key="keyOf(asset)" :asset="asset" :selected="selected === asset" @select="selectedKey = keyOf(asset)" />
-        <div v-if="!shown.length" class="empty">{{ assets.length ? 'Nothing fits.' : 'The library is empty. Put an asset in from the References page of a project, or make one from a picture.' }}</div>
+        <div v-if="!shown.length && assets.length" class="empty">
+          <p>No assets match these filters.</p>
+          <button class="btn" @click="kind = 'all'; text = ''">Show all assets</button>
+        </div>
+        <div v-else-if="!shown.length" class="empty">No assets yet. Add one from the References page of a project, or make one from a picture.</div>
       </div>
     <template #side>
       <SongDetail v-if="kind === 'song' && selectedSong" :key="songKey(selectedSong)" :song="selectedSong" @changed="reload" />
