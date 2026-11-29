@@ -110,6 +110,7 @@ export const RENDER_ACTIONS = new Set<RunAction['type']>([
     'leak-scan',
     'texture-chains',
     'check-joins',
+    'check-style',
     'export',
     'export-asset',
     'replace-character',

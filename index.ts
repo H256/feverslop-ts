@@ -604,6 +604,7 @@ if (until === 'look') {
             render,
             only,
             args,
+            look: lookBrief,
         })
     } else
         log.step('Pictures', `${lookPictures.length} ${styles.muted(`- render them before the shots: bun index.ts ${projectId} --until=look --render=images`)}`)

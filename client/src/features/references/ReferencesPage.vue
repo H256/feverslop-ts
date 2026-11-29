@@ -12,10 +12,10 @@ import ReferenceDetail from './ReferenceDetail.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
 import {plural} from '../../lib/format'
 import {useToasts} from '../../services/toasts'
-import {useRenderStale} from './useReferenceActions'
+import {useRedrawPictures, useRenderStale} from './useReferenceActions'
 
 /** The pictures every clip is made from: the characters, places and props of the plan, each with its sheet and versions. */
-const {api, project} = useProject()
+const {api, project, start} = useProject()
 const route = useRoute(),
   router = useRouter()
 const {data, loading, error, reload, refresh} = usePageData(
@@ -43,6 +43,10 @@ const select = (reference: EditorReference) => {
 const stale = computed(() => references.value.filter(r => data.value?.fresh.pictures[r.id] === 'stale' && !r.library))
 const toasts = useToasts()
 const renderStale = toasts.guard(useRenderStale())
+// the pictures not in the project's look, as the style check found them (bun run check-style, #1228)
+const offStyle = computed(() => references.value.filter(r => data.value?.fresh.offStyle?.includes(r.id)))
+const redraw = toasts.guard(useRedrawPictures())
+const checkStyle = toasts.guard(() => start({type: 'check-style'}))
 </script>
 
 <template>
@@ -52,10 +56,38 @@ const renderStale = toasts.guard(useRenderStale())
       <div v-if="!references.length" class="empty">No pictures planned yet - run {{ project.command }}</div>
       <CalloutBox v-if="stale.length" kind="warn" as="div" class="refs-stale">
         <span>{{ plural(stale.length, 'picture') }} stale: made from another prompt than the plan has now.</span>
-        <button class="btn" :title="`New sheets from their anchors: ${stale.map(r => r.name).join(', ')}`" @click="renderStale(stale)">
-          New sheets, same anchors
-        </button>
+        <span class="refs-actions">
+          <button class="btn" :title="`New sheets from their anchors: ${stale.map(r => r.name).join(', ')}`" @click="renderStale(stale)">
+            New sheets, same anchors
+          </button>
+          <button class="btn" :title="`New anchors and sheets from the prompts: ${stale.map(r => r.name).join(', ')}`" @click="redraw(stale, 'prompt')">
+            New from the prompt
+          </button>
+          <button class="btn" :title="`The anchors drawn again in the look: ${stale.map(r => r.name).join(', ')}`" @click="redraw(stale, 'restyle')">
+            Redraw in the look
+          </button>
+        </span>
       </CalloutBox>
+      <CalloutBox v-if="offStyle.length" kind="warn" as="div" class="refs-stale">
+        <span>{{ plural(offStyle.length, 'picture') }} not in the look of the project: {{ offStyle.map(r => r.name).join(', ') }}.</span>
+        <button class="btn" @click="redraw(offStyle, 'restyle')">Redraw in the look</button>
+      </CalloutBox>
+      <div v-if="references.length" class="refs-look">
+        <button
+          class="btn"
+          title="The pictures not made from their prompts (library, imported, your own) checked against the look by the vision model - bun run check-style"
+          @click="checkStyle()"
+        >
+          Check the look
+        </button>
+        <button
+          class="btn"
+          title="Every picture drawn again in the look of the project by the image edit model - the same people and places"
+          @click="redraw(references, 'restyle')"
+        >
+          Redraw all in the look
+        </button>
+      </div>
       <div v-for="group in groups" :key="group.kind" class="section">
         <PageBar :title="group.title" />
         <div class="cards">
@@ -79,6 +111,16 @@ const renderStale = toasts.guard(useRenderStale())
 
 <style scoped>
 /* prefixed: a class of the page must not take rules of workspace.css */
+.refs-actions,
+.refs-look {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.refs-look {
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
 .refs-stale {
   display: flex;
   align-items: center;

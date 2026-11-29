@@ -1,5 +1,5 @@
 import {expect, test} from 'bun:test'
-import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs'
+import {mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import type {PictureJob, Renderer} from '../render.ts'
@@ -50,4 +50,44 @@ test('--only picks the pictures, --picture-prompt goes with one of them', async 
     await expect(
         renderPictures(renderer, [job('mira'), job('ben')], run(dir, {args: {again: false, 'new-anchor': false, 'picture-prompt': join(dir, 'prompt.txt')}})),
     ).rejects.toThrow('--picture-prompt goes with one picture in --only')
+})
+
+// #1228: --restyle draws the anchor there is again in the look, puts the old one away, and keeps the new one as it is
+test('--restyle draws the picture again in the look and keeps it, the old one put away', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pictures-'))
+    mkdirSync(join(dir, 'assets', 'characters'), {recursive: true})
+    const file = join(dir, 'assets', 'characters', 'mira.png')
+    writeFileSync(file, 'the old picture')
+    writeFileSync(`${file}.json`, JSON.stringify({source: 'user', pinned: true}))
+    const asked: {id: string; source: string; prompt: string}[] = []
+    const {rendered, renderer} = fakeRenderer()
+    Object.assign(renderer, {
+        restylePicture: async (p: PictureJob, source: string, prompt: string, target: string) => {
+            asked.push({id: p.id, source, prompt})
+            writeFileSync(target, 'drawn again')
+        },
+    })
+    await renderPictures(
+        renderer,
+        [job('mira'), job('ben')],
+        run(dir, {
+            only: new Set(['mira']),
+            args: {again: true, 'new-anchor': false, restyle: true},
+            look: 'a 90s cartoon',
+            pictureStyle: async () => 'flat 90s cel animation, bright palette',
+        }),
+    )
+    expect(asked).toEqual([{id: 'mira', source: file, prompt: expect.stringContaining('flat 90s cel animation, bright palette')}])
+    expect(readFileSync(file, 'utf8')).toBe('drawn again')
+    expect(JSON.parse(readFileSync(`${file}.json`, 'utf8'))).toMatchObject({source: 'user', pinned: true, restyledIn: 'a 90s cartoon'})
+    expect(readdirSync(join(dir, 'old', 'attempts')).some(d => d.startsWith('mira-'))).toBe(true)
+    expect(rendered).toEqual([{id: 'mira'}])
+})
+
+test('--restyle needs the look', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pictures-'))
+    const {renderer} = fakeRenderer()
+    await expect(
+        renderPictures(renderer, [job('mira')], run(dir, {only: new Set(['mira']), args: {again: true, 'new-anchor': false, restyle: true}})),
+    ).rejects.toThrow('--restyle needs the look')
 })
