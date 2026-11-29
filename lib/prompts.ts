@@ -224,6 +224,7 @@ const lookRules = `Describe in 120-180 words, as plain prose:
 - Texture: film grain, line work, shading or rendering quality.
 
 Describe visible things, not moods - avoid empty words like "cinematic" or "epic" without saying what they look like.
+The look is applied to every shot of the film, so it holds only what every shot shares. Leave out the people (no characters, their hair, clothes or colors), the props and devices they carry or use, vehicles and things that only appear in some scenes, and anything that happens or arrives in the story - the cast and the scenes bring those.
 Answer only with the look description.`
 
 export function lookBriefPrompt(style: string, storySummary: string): AskOptions {
