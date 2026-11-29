@@ -259,6 +259,8 @@ The foot of the page says what runs now: for a render a bar with the clips done 
 
 ## Changing reference pictures
 
+In the music-video and film setup, combine style tags with your own words. The look brief expands this choice into the production look. Check the generated people, places and props together on **References**. To adapt an existing picture, redraw it in the project look, then compare the face, outfit or layout with its earlier version. **Make current** restores the version you choose.
+
 ![The References page with cards and details](images/workspace/references.jpg)
 
 **References** has every person, place and prop. On the right are the prompt, the views, older versions and the clips that use the picture. During a run every picture appears here and on **Look** as soon as it is done, not only at the end of the run.

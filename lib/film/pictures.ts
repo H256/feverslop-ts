@@ -24,7 +24,7 @@ export {propPicturePrompt}
 export function filmPictures(
     cast: FilmCast,
     data: Pick<FilmProject, 'characterLooks' | 'characterDescriptions' | 'locationLooks' | 'locationDescriptions'> &
-        Pick<Partial<FilmProject>, 'locationViews' | 'props'>,
+        Pick<Partial<FilmProject>, 'locationViews' | 'props' | 'lookBrief'>,
 ): FilmPictureJob[] {
     return [
         ...cast.locations.map(l => ({
@@ -61,7 +61,7 @@ export function filmPictures(
                     description: data.characterDescriptions?.[statePictureId(c.id, s.id)] ?? '',
                 })),
             ),
-        ...(data.props ?? []).map(propPictureJob),
+        ...(data.props ?? []).map(prop => propPictureJob(prop, data.lookBrief)),
     ]
 }
 

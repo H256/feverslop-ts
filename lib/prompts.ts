@@ -273,7 +273,7 @@ ${lookBrief}`,
 
 /** The style of the pictures as one line for the edit prompt. */
 export const pictureStyleLine = (style: {medium: string; light: string; palette: string}) =>
-    `${style.medium.replace(/[.s]+$/, '')}; ${style.light.replace(/[.s]+$/, '')}; colours: ${style.palette.replace(/[.s]+$/, '')}.`
+    `${style.medium.replace(/[.\s]+$/, '')}; ${style.light.replace(/[.\s]+$/, '')}; colours: ${style.palette.replace(/[.\s]+$/, '')}.`
 
 export function lookBriefPrompt(style: string, storySummary: string): AskOptions {
     return {
@@ -380,7 +380,7 @@ Rules:
 - Natural language, one paragraph, 50-100 words.
 - Start with the medium and style from the film look (e.g. "35mm film photograph of...", "2D anime illustration of...").
 - Describe exactly ONE character, even if the name is plural.
-- Full body, standing, facing the camera, in front of a plain grey neutral background, so the image can be reused as a reference.
+- Full body, standing, facing the camera, on a plain background in the film look's palette and light, so the image can be reused as a reference.
 - Describe only visible details: face, age, build, skin, hair, clothing, materials, colors, accessories, and how the light falls on them.
 ${bodyRules}${propRule(char)}- Keep the medium/style name itself (e.g. "35mm film photograph"), but never call for film grain, noise, motion blur, chromatic aberration, VHS/scan artifacts or similar degrading texture, even if the film look mentions them - sharp focus and crisp detail throughout.
 - No mood labels without visible evidence, no text or lettering in the image.
@@ -415,7 +415,7 @@ Rules:
 - Natural language, one paragraph, 50-100 words.
 - Start with the medium and style from the film look (e.g. "35mm film photograph of...", "2D anime illustration of...").
 - Describe exactly ONE individual, not the group collectively.
-- Full body, standing, facing the camera, in front of a plain grey neutral background, so the image can be reused as a reference.
+- Full body, standing, facing the camera, on a plain background in the film look's palette and light, so the image can be reused as a reference.
 - Describe only visible details: face, age, build, skin, hair, clothing, materials, colors, accessories, and how the light falls on them.
 ${bodyRules}${propRule(char)}- Keep the medium/style name itself (e.g. "35mm film photograph"), but never call for film grain, noise, motion blur, chromatic aberration, VHS/scan artifacts or similar degrading texture, even if the film look mentions them - sharp focus and crisp detail throughout.
 - No mood labels without visible evidence, no text or lettering in the image.

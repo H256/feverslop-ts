@@ -86,4 +86,4 @@ Differences to the ComfyUI clip:
 - a wan2gp job is not resumed by the next run (the bridge forgets its jobs when wan2gp restarts);
 - the composition varies more from seed to seed: a clip may open on the empty place or leave a person out - render it again.
 
-Compare the two before relying on it: render the same clips on both and look at them (A/B, #1204).
+The clip comparison in #1204 found that a long ComfyUI prompt could leave out a person or open on the empty set. The short single-shot form and soundtrack described above came from those trials. Compare a representative sung clip with sound when choosing an engine for a new project.

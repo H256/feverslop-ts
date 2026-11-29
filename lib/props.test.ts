@@ -59,6 +59,14 @@ describe('the propPictures setting (#944)', () => {
 })
 
 describe('the picture of a prop (#944)', () => {
+    test('a new prop uses the medium of the project and leaves its setting out', () => {
+        const job = propPictureJob({id: 'key', name: 'key', description: 'silver key'}, 'Ink wash on paper. The story takes place in a kitchen.')
+        expect(job.prompt).toStartWith('Ink wash on paper. A reference picture of a silver key.')
+        expect(job.prompt).not.toContain('kitchen')
+        expect(job.prompt).not.toContain('photograph')
+        expect(job.prompt).toContain('no hands, no people, no other objects, no text')
+    })
+
     test('one plain picture in assets/props, drawn alone on the grey backdrop', () => {
         const job = propPictureJob({id: 'electric-guitar', name: 'electric guitar', description: 'an electric guitar'})
         expect(job).toMatchObject({kind: 'prop', id: 'electric-guitar', file: 'assets/props/electric-guitar.png', name: 'electric guitar'})

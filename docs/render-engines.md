@@ -1,7 +1,6 @@
 # Render engines: ComfyUI and wan2gp side by side (design)
 
-Design for #1193, part of #1191. Status: **proposed, not built**. The wan2gp side talks to the bridge plugin of #1192
-(`wan2gp/plugin`, `lib/wan2gp.ts`).
+Historical design for #1193 and #1191. The shipped implementation selects one engine per project. Servers of that engine share its jobs. The bridge, clip comparison and supported job types are documented in [the wan2gp guide](wan2gp.md). Remaining job types are tracked in #1211.
 
 ## Goal
 
