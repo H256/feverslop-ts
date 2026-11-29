@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test'
 import {lookBriefPrompt} from './prompts.ts'
-import {styleLine} from './styles.ts'
+import {styleLine} from '../shared/style-tags.ts'
 
 test('tags and free text join with commas, split on commas only, each once', () => {
     expect(styleLine(['noir', 'cyberpunk'], ' film noir,  rain-soaked 35mm , Noir,')).toBe('noir, cyberpunk, film noir, rain-soaked 35mm')

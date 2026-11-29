@@ -5,7 +5,7 @@ import {existsSync} from 'node:fs'
 import {createInterface} from 'node:readline/promises'
 import type {Resolution} from '../comfy/helpers.ts'
 import {log, styles} from './log.ts'
-import {STYLE_TAGS, styleLine} from './styles.ts'
+import {STYLE_TAGS, styleLine} from '../shared/style-tags.ts'
 
 // cancelled with Ctrl+C / Esc
 export function answer<T>(value: T, cancelMessage = 'Cancelled - nothing written'): Exclude<T, symbol> {

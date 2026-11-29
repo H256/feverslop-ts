@@ -1,5 +1,5 @@
 // Style tags for input/style.txt: a few words the user combines, plus their own. The look brief (lookBriefPrompt in
-// prompts.ts) turns them into the film's look - there is no list of finished styles to pick from (#1225).
+// lib/prompts.ts) turns them into the film's look - there is no list of finished styles to pick from (#1225).
 
 /** The tags the wizards offer - medium, era and material, mood. Any other words go in as free text. */
 export const STYLE_TAGS = ['cinematic', 'epic', 'fantasy', 'cyberpunk', 'noir', 'anime', 'vintage film', 'VHS', 'claymation', 'dreamy']

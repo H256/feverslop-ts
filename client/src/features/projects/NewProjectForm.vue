@@ -4,6 +4,7 @@ import type {LibrarySongEntry} from '../../../../shared/workspace'
 import {workspace} from '../../api/workspace'
 import DisclosureBox from '../../components/DisclosureBox.vue'
 import FormField from '../../components/FormField.vue'
+import StyleTagsField from '../../components/StyleTagsField.vue'
 import {errorText} from '../../lib/format'
 import {idProblem, LANGUAGES, languageLabel, suggestedId, type NewProjectDraft} from './newProject'
 
@@ -159,7 +160,7 @@ const language = computed(() => languageLabel(props.draft.language))
     <DisclosureBox title="More about the video (optional)" quiet>
       <div class="np-form np-more">
         <FormField label="Story idea"><textarea v-model="draft.storyIdea" rows="2" placeholder="What the video shows" /></FormField>
-        <FormField label="Visual style (picked from the examples if empty)"><textarea v-model="draft.style" rows="2" /></FormField>
+        <StyleTagsField v-model="draft.style" />
       </div>
     </DisclosureBox>
     <p class="muted np-note">
