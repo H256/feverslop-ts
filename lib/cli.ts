@@ -60,7 +60,7 @@ const commands: Record<string, CommandSpec> = {
         description: "Replace a film character's picture and description - asked, or all given as options.",
     },
     story: {
-        args: '<project-id> [--film] [--out=story.txt | --set=story.txt | --adapt [--add="Name: role"] [--remove=<id>] | --take | --drop | --rename="Old Name=New Name"]',
+        args: '<project-id> [--film] [--out=story.txt | --set=story.txt | --set-brief=brief.txt | --adapt [--add="Name: role"] [--remove=<id>] | --take | --drop | --rename="Old Name=New Name"]',
         description:
             'Print the story (a film: its screenplay), replace it, or have it told anew for the cast as a proposal (alias: adapt-story) - a film for a role added or taken out. What was planned from it goes.',
     },

@@ -1,6 +1,7 @@
-import {mkdirSync, rmSync, writeFileSync} from 'node:fs'
+import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {copyKey} from '../../casting.ts'
+import {partialOf, replaceWithPartial} from '../../json-file.ts'
 import {withProjectLock} from '../../lock.ts'
 import {builtOn, type Project} from '../../project.ts'
 import {screenplayToText} from '../../film/fountain.ts'
@@ -50,7 +51,8 @@ export function bookView(kind: EditorKind, data: Data): BookView {
 export function readBook(target: EditorTarget): BookView {
     const data = dataOf(target)
     const view = bookView(target.kind, data)
-    if (target.kind === 'music') return {...view, proposal: storyProposal(target.dir, (data as Project).story)}
+    if (target.kind === 'music')
+        return {...view, storyBrief: readText(join(target.dir, STORY_BRIEF)), proposal: storyProposal(target.dir, (data as Project).story)}
     const proposal = screenplayProposal(target.dir, data as FilmProject)
     if (!proposal) return view
     const cast = (data as FilmProject).cast!
@@ -59,6 +61,34 @@ export function readBook(target: EditorTarget): BookView {
         proposal: screenplayToText(proposal.screenplay),
         proposalCast: {added: proposal.added.map(c => c.name), removed: proposal.removed.map(id => cast.characters.find(c => c.id === id)?.name ?? id)},
     }
+}
+
+const STORY_BRIEF = join('input', 'story-idea.txt')
+
+function readText(file: string): string {
+    try {
+        return readFileSync(file, 'utf8').trim()
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return ''
+        throw error
+    }
+}
+
+/** Save the same input the pipeline tracks when planning from Story. */
+export async function writeStoryBrief(target: EditorTarget, value: unknown): Promise<{text: string}> {
+    if (target.kind !== 'music') throw new Error('the story brief is only for a music video')
+    if (typeof value !== 'string') throw new Error('the story brief must be text')
+    const text = value.replace(/\r\n/g, '\n').trim()
+    return withProjectLock(target.dir, target.id, () => {
+        if (!text && !readText(join(target.dir, 'input', 'lyrics.txt'))) throw new Error('add lyrics or keep a story brief for this project')
+        const file = join(target.dir, STORY_BRIEF)
+        if (text !== readText(file)) {
+            mkdirSync(dirname(file), {recursive: true})
+            writeFileSync(partialOf(file), text ? text + '\n' : '')
+            replaceWithPartial(file)
+        }
+        return {text}
+    })
 }
 
 /** A music video's story as written on the page, in place: every step built on the old one goes. */

@@ -370,6 +370,7 @@ export type EditorReference = {
 ////////// THE PREPRODUCTION
 export type BookView = {
     text?: string // the story; a film: its screenplay as a script reads
+    storyBrief?: string // a music video's input/story-idea.txt
     editable: boolean // a music video's story is one text; a film's screenplay is changed in its script or in project.json
     builtOn: string[] // the steps that go when it is changed
     stage?: PlanStage

@@ -15,9 +15,11 @@ import {
     castingRedoOf,
     castView,
     lookView,
+    readBook,
     writeLayers,
     renameInStory,
     writeCast,
+    writeStoryBrief,
 } from './preproduction.ts'
 import {KEPT_BY_HAND, keepEach} from '../partials.ts'
 import {runCommand} from './runs.ts'
@@ -294,6 +296,25 @@ describe('the cast by hand', () => {
 })
 
 describe('the story by hand', () => {
+    test('the story brief is stored as a pipeline input before any story exists', async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'story-brief-'))
+        const target = {...music, dir}
+        try {
+            expect(readBook(target).storyBrief).toBe('')
+            await writeStoryBrief(target, 'A night train.\r\n\r\nThe conductor sings.')
+            expect(readFileSync(join(dir, 'input', 'story-idea.txt'), 'utf8').trim()).toBe('A night train.\n\nThe conductor sings.')
+            expect(readBook(target).storyBrief).toBe('A night train.\n\nThe conductor sings.')
+            await expect(writeStoryBrief(target, '')).rejects.toThrow('lyrics')
+            writeFileSync(join(dir, 'input', 'lyrics.txt'), 'One last train')
+            await writeStoryBrief(target, '')
+            expect(readBook(target).storyBrief).toBe('')
+            expect(readBook({...film, dir}).storyBrief).toBeUndefined()
+            await expect(writeStoryBrief({...film, dir}, 'A screenplay instead')).rejects.toThrow('music video')
+        } finally {
+            removeHeld(dir)
+        }
+    })
+
     test('a changed story: everything built on it goes, the song analysis stays', () => {
         const data = {...lookStage(), music: {} as Project['music']}
         const result = applyStory(data, 'Lena rows out.\r\n')

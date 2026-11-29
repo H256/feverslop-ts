@@ -29,6 +29,7 @@ import {
     storyFingerprint,
     writeScreenplayProposal,
     writeStory,
+    writeStoryBrief,
     writeStoryForCast,
 } from '../lib/editor/preproduction.ts'
 import {askJson} from '../lib/llm.ts'
@@ -37,7 +38,7 @@ import {type AddedRole, parseAddedRole} from '../lib/film/adapt.ts'
 cli('story')
 
 const usage =
-    'usage: bun run story <project-id> [--film] [--out=story.txt | --set=story.txt | --adapt [--add="Name: role"] [--remove=<character id>] | --take | --drop | --rename="Old Name=New Name"]'
+    'usage: bun run story <project-id> [--film] [--out=story.txt | --set=story.txt | --set-brief=brief.txt | --adapt [--add="Name: role"] [--remove=<character id>] | --take | --drop | --rename="Old Name=New Name"]'
 const {values: args, positionals} = (() => {
     try {
         return parseArgs({
@@ -46,6 +47,7 @@ const {values: args, positionals} = (() => {
             options: {
                 film: {type: 'boolean', default: false},
                 set: {type: 'string'},
+                'set-brief': {type: 'string'},
                 adapt: {type: 'boolean', default: false},
                 take: {type: 'boolean', default: false},
                 drop: {type: 'boolean', default: false},
@@ -65,8 +67,8 @@ if (extra) log.usageError(extra, usage)
 const target = commandTarget(positionals[0], args.film)
 if (typeof target === 'string') log.usageError(target, usage)
 const t = target as Exclude<typeof target, string>
-const changes = [args.set !== undefined, args.adapt, args.take, args.drop, !!args.rename?.length].filter(Boolean).length
-if (changes > 1) log.usageError('one of --set, --adapt, --take, --drop and --rename at a time', usage)
+const changes = [args.set !== undefined, args['set-brief'] !== undefined, args.adapt, args.take, args.drop, !!args.rename?.length].filter(Boolean).length
+if (changes > 1) log.usageError('one of --set, --set-brief, --adapt, --take, --drop and --rename at a time', usage)
 if ((args.set !== undefined || args.rename?.length) && t.kind === 'film')
     log.usageError(
         "a film's screenplay is changed in its script (input/) or in project.json (screenplay) - here it is printed, or told anew for a role with --adapt --add/--remove",
@@ -86,7 +88,13 @@ const dropped = (steps: string[]) =>
         ? log.step('Dropped', `${steps.join(', ')} ${styles.muted('- the next plan run makes them again, the language model only')}`)
         : log.step('Dropped', styles.muted('nothing - nothing was planned from it yet'))
 
-if (args.set !== undefined) {
+if (args['set-brief'] !== undefined) {
+    const file = args['set-brief']
+    if (!existsSync(file)) log.usageError(`no file ${file}`, usage)
+    await writeStoryBrief(t, readFileSync(file, 'utf8')).catch((e: unknown) => log.usageError(e instanceof Error ? e.message : String(e), usage))
+    log.next(`bun index.ts ${t.id} --redo=story`)
+    log.success('the story brief is saved')
+} else if (args.set !== undefined) {
     if (!existsSync(args.set)) log.usageError(`no file ${args.set}`, usage)
     const result = await writeStory(t, readFileSync(args.set, 'utf8'))
     if (!result.changed) log.success('the story is the same - nothing changed')

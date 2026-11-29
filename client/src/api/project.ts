@@ -139,6 +139,7 @@ export function projectApi(root: string) {
     storyForCast: (body: StoryForCast) => post<StoryResult>('book/for-cast', body),
     dropStoryProposal: () => post<{dropped: true}>('book/drop-proposal', {}),
     saveStory: (text: string) => post<StoryResult>('book', {text}),
+    saveStoryBrief: (text: string) => post<{text: string}>('book/brief', {text}),
     saveLook: (change: LookChange) => post<LookResult>('look', change),
     previewConfig: (change: ConfigChange) => post<ConfigImpact>('config', {change, dryRun: true}),
     saveConfig: (change: ConfigChange) => post<ConfigResult>('config', {change}),
