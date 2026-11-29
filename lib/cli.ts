@@ -219,7 +219,6 @@ const commands: Record<string, CommandSpec> = {
     },
     'client:build': {args: '', description: 'Build the Vue workspace client and install its static files. Stop the preview editor before updating its build.'},
     typecheck: {args: '', description: 'Check project TypeScript types.'},
-    'styles:doc': {args: '', description: 'Regenerate the style reference document.'},
     'comfy:types': {args: '[--comfy=URL]', description: 'Regenerate typed ComfyUI nodes from the configured server.'},
     'comfy:convert': {
         args: '<workflow-api.json> <name> --kind=image|video|audio|sequence [--force] [--comfy=URL]',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FormField from '../../components/FormField.vue'
+import StyleTagsField from '../../components/StyleTagsField.vue'
 import type {NewFilmDraft} from './newFilm'
 
 /** What a new film is made from, filled into the caller's draft: the options of `bun run film:init` (#831). */
@@ -21,7 +22,7 @@ defineProps<{draft: NewFilmDraft}>()
       "
       ><textarea v-model="draft.text" rows="6"
     /></FormField>
-    <FormField label="Visual style (optional)"><textarea v-model="draft.style" rows="2" /></FormField>
+    <StyleTagsField v-model="draft.style" />
     <div class="nf-pair">
       <FormField :label="draft.from === 'idea' ? 'Length in seconds (empty: the default)' : 'Plan it to a length (empty: as the screenplay needs)'"
         ><input v-model="draft.length" type="text" inputmode="numeric" placeholder="90"
