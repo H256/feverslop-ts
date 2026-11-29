@@ -305,6 +305,9 @@ const propField = ({prop, propCarried, propInHand, propPicture}: PropOf) =>
 // near-identical builds, palettes and wardrobes, which a reference-to-video model then can't tell apart on
 // screen and swaps mid-shot. Forcing a comparison against what already exists is what actually spreads them out;
 // asking each character to be "distinctive" in isolation does not, since every character looks distinctive alone.
+// The difference is in what is easy to tell apart and fits the role - hair, the colour of the main garment, one mark. Asked for a
+// "clearly different build" and "a very different garment shape", pushed "harder" for similar roles, a band of five came out in
+// pooling baggy trousers, boxy puffers, bare feet and war paint, every member shorter, rounder or stockier than the last.
 export function characterLookPrompt(
     lookBrief: string,
     char: {name: string; role: string} & PropOf,
@@ -320,7 +323,8 @@ Consider the character's role in the story when designing the look.
 ${
     otherLooks.length
         ? `
-The rest of the cast is already designed (below). A video model has to tell these characters apart from a distance, in motion, and even when a described prop or accessory isn't in frame - so this character must be silhouette-distinct from every one of them at a glance: a clearly different build or height, a different hair color/length/style, and a different dominant silhouette element (a cloak, a headpiece, a very different garment shape), not just a different color accent or a different hand-held prop. Where this character's role is similar to one already listed (e.g. both are companions or both are guards), push the divergence harder, not softer.`
+The rest of the cast is already designed (below). A video model has to tell these characters apart from a distance, in motion, and even when a described prop or accessory isn't in frame - so this character must be easy to tell from every one of them at a glance: a clearly different hair color and style, a different dominant color of the main garment, and one distinct mark of their own (a jacket, a headpiece, a tattoo, a piece of jewellery), not just a different hand-held prop.
+The clothing, build and age come from the character's role, the story's genre and world, not from the contrast: a rock band dresses like a rock band, a soldier like a soldier, an audience like its audience - real, wearable clothes that look good on them. Never exaggerated garment shapes, odd proportions or a body type picked only to differ.`
         : ''
 }
 
@@ -339,7 +343,7 @@ Character:
 ${JSON.stringify({name: char.name, role: char.role, ...propField(char)})}${
             otherLooks.length
                 ? `
-Already-designed cast (for silhouette contrast only - do not copy or borrow their specific colors/props):
+Already-designed cast (to tell this one apart from - do not copy or borrow their specific colors/props):
 ${otherLooks.map(o => `- ${o.name}: ${o.look}`).join('\n')}`
                 : ''
         }`,
@@ -357,7 +361,7 @@ export function characterVariantLookPrompt(lookBrief: string, char: {name: strin
 Write a Krea 2 image prompt for a character reference sheet of ONE individual member of the group below.
 The image must match the film look below - same medium, style, palette and lighting - but it is a clean reference plate, not a film frame: it must be sharp and clearly readable, so leave out anything that would degrade or obscure the detail.
 
-This group already has ${existingMembers.length} other member(s) designed (below, one per line). This new member must be clearly a different individual at a glance - a different build or height, a different face/skin/hair, and at least one different clothing or gear detail - while still visibly belonging to the same group (same role, same general faction dress/gear language, same film look).
+This group already has ${existingMembers.length} other member(s) designed (below, one per line). This new member must be clearly a different individual at a glance - a different face and hair, a different color of the main garment, and at least one different clothing or gear detail - while still visibly belonging to the same group (same role, same general faction dress/gear language, same film look). Real, wearable clothes that fit the group and look good on them - never exaggerated garment shapes, odd proportions or a body type picked only to differ.
 
 Rules:
 - Natural language, one paragraph, 50-100 words.
