@@ -51,7 +51,6 @@ import {
     scriptFixPrompt,
     scriptNotesPrompt,
     stateLookPrompt,
-    styleChoicePrompt,
     summaryPrompt,
 } from './lib/film/prompts.ts'
 import {timelineEdl} from './lib/film/timeline.ts'
@@ -78,7 +77,6 @@ import {characterDescriptionPrompt, characterLookPrompt, locationDescriptionProm
 import {validProjectId} from './lib/project-setup.ts'
 
 import {loadSettings} from './lib/settings.ts'
-import {shuffledStyles, stylesById} from './lib/styles.ts'
 import {readInputFile} from './lib/inputs.ts'
 import {clipRequestsDir, clipRequestsIn, readRequests} from './lib/previous-output.ts'
 import {messageOf} from './lib/text.ts'
@@ -185,7 +183,7 @@ if (args['dry-run']) {
     process.exit(0)
 }
 
-let style = await readInput('style.txt')
+const style = await readInput('style.txt')
 const idea = await readInput('idea.txt')
 const screenplaySource = await readInput('screenplay.txt')
 if (!idea && !screenplaySource)
@@ -448,25 +446,7 @@ await Bun.write(fountain, screenplayToFountain(screenplay))
 log.step('Screenplay', `${fountain} ${styles.muted('- read it; to change something, edit project.json and run again')}`)
 
 /////////// 6 · FILM LOOK
-// No style.txt on a film that has no look yet: the LLM shortlists a few styles (lib/styles.ts) that fit the story, one of
-// them is drawn at random - so the look neither follows the LLM's favorites nor ignores the story. It is written to
-// input/style.txt once and can be edited or swapped. A film whose look is already cached keeps it.
-if (!style && film.data.lookBrief === undefined) {
-    // the style that fits the film, chosen by the language model - not drawn from a shortlist
-    const choice = await askJson<{style?: string; reason?: string}>(styleChoicePrompt(brief, summary, shuffledStyles()))
-    const picked = stylesById([choice.style])[0]
-    if (!picked)
-        throw new Error(
-            `the language model did not name a style of the list ("${choice.style}") - write one into ${film.input('style.txt')} (docs/style-examples.md has them) and run again`,
-        )
-    style = picked.text
-    await Bun.write(film.input('style.txt'), style)
-    await film.recordInput('style.txt', style)
-    log.step(
-        'Picked style',
-        `${styles.name(picked.name)} ${styles.muted(`- ${choice.reason ?? 'the best fit'} - written to input/style.txt, edit or replace it to change the look`)}`,
-    )
-}
+// No style.txt: the look brief chooses the look from the story, live action unless the story asks otherwise (#1225).
 const lookBrief = await reviewed(
     film,
     args.review,

@@ -216,29 +216,6 @@ ${storyBase}
     }
 }
 
-// Shortlist, not a single pick: the code then draws one at random, so the LLM's favorites can't decide the look alone.
-export function styleShortlistPrompt(storyText: string, styleList: {id: string; name: string; group?: string}[], count: number): AskOptions {
-    return {
-        maxTokens: 2048,
-        input: `Choose the ${count} film styles from the list that would suit this story or song best, for a music video generated with AI image and video models.
-Realistic live action is the default: at least ${Math.ceil(count * 0.6)} of the ${count} are live action looks (filmed, with a real camera and real light - different eras, genres, film stocks or lighting), clearly different from each other, not variations of one look. At most ${Math.floor(count * 0.4)} are another medium (animation, craft/stop-motion, painted/printed), and only if the story or song really asks for it - a story that does not name such a look gets none. Let the story's genre, era, tone and audience decide among the live action looks.
-Answer only with JSON: {"styles": ["<style id>", ...]}
-
-styles:
-${styleList.map(s => `- ${s.id}: ${s.name}${s.group ? ` [${s.group}]` : ''}`).join('\n')}
----
-story or lyrics:
-${storyText}`,
-        instructions: 'You are a film director choosing the visual style of a music video. Answer only with the JSON.',
-        schema: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['styles'],
-            properties: {styles: {type: 'array', minItems: 1, maxItems: count, items: {enum: styleList.map(s => s.id)}}},
-        },
-    }
-}
-
 const lookRules = `Describe in 120-180 words, as plain prose:
 - Format and style: name the medium first and be specific, in terms of how it is shot, drawn or built (e.g. "live action shot on 35mm film", "2D anime in the style of 90s cel animation", "Studio Ghibli hand-painted anime", "Pixar-style 3D animation", "stop-motion with visible puppet seams", "grainy VHS found-footage horror", "neon-soaked cyberpunk live action", "black ink wash drawing", "hand-painted dark fantasy oil painting").
 - World: architecture, landscapes, materials and textures of the world, as a still: what is where and how it looks. No change or process words (fading, shrinking, contracting, pulling inward, cracking open, slowly ...) - the video model would animate them on the background; what changes in the story is told elsewhere.
@@ -260,6 +237,7 @@ The director has already chosen the style of the film:
 ${style}
 """
 Keep its medium, its style and every reference it names (artists, films, techniques, eras) exactly as given - never replace, soften or mix it with another style.
+It may be only a few short tags (e.g. "noir, cyberpunk, rain-soaked 35mm"): combine them into one look and spell out what each looks like. Where the tags name no medium, it is live action.
 Start with that medium and style, then extend it with the world, palette, lighting, camera language and texture, so that every image and video prompt of the film stays consistent. Where the director already decided something (e.g. a palette or the lighting), keep it and only make it more specific.
 
 ${lookRules}
@@ -268,7 +246,7 @@ story:
 ${storySummary}`
             : `Design the visual look for a film of the following story. It will be generated with the MiniMax H3 video model.
 Pick ONE format and style and commit to it - never mix styles.
-Choose it from the story's genre, era, tone and audience, not from what merely looks artistic: a thriller or horror story may call for gritty live action or found footage, a fairy tale for hand-painted or stop-motion, a comedy for 3D or 2D animation, a sci-fi story for sleek live action or neon cyberpunk. Painterly looks are one option among many - only choose one when the story really asks for it. Before answering, weigh at least three different formats (e.g. live action, 2D anime, 3D animation, stop-motion, comic, painting) and pick the best fit.
+Live action is the default - choose another medium (animation, stop-motion, painted, drawn) only when the story really asks for it. Let the story's genre, era, tone and audience decide the era, film stock, lighting and camera of the look: a thriller may call for gritty handheld 16mm, a sci-fi story for sleek neon-lit digital, a period piece for the film stock of its time.
 
 ${lookRules}
 ---

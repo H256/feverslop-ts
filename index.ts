@@ -39,7 +39,6 @@ import {writeGallery} from './lib/gallery.ts'
 import {EXPORT_FORMATS} from './lib/timeline-export.ts'
 import {formatTime, MAX_CLIP_SEC, maxClipFor} from './lib/frames.ts'
 import {loadSettings} from './lib/settings.ts'
-import {type FilmStyle, pickStyle, shuffledStyles, stylesById} from './lib/styles.ts'
 import {listProjects, projectExists, validProjectId} from './lib/project-setup.ts'
 import * as clack from '@clack/prompts'
 import {pictureProp, propMissing} from './lib/prop-check.ts'
@@ -51,7 +50,7 @@ import {libraryDir} from './lib/library.ts'
 import {type AssetKind} from './lib/asset-import.ts'
 import {askLayers, STEM_NAMES, stemQuestion, withStems} from './lib/cast-stems.ts'
 import {askStanding, holdersOf, withStanding} from './lib/cast-standing.ts'
-import {castPrompt, songLyricsPrompt, songStylePrompt, storyPrompt, styleShortlistPrompt, summaryPrompt} from './lib/prompts.ts'
+import {castPrompt, songLyricsPrompt, songStylePrompt, storyPrompt, summaryPrompt} from './lib/prompts.ts'
 import {messageOf} from './lib/text.ts'
 import {castProps, propPictureJob} from './lib/props.ts'
 cli('plan')
@@ -284,30 +283,8 @@ const songFile = songFileOf(project.dir)
 // re-read: the song block above may have just written lyrics.txt/music-style.txt for the first time
 const lyrics = await readInput('lyrics.txt')
 const storyIdea = await readInput('story-idea.txt')
-let style = await readInput('style.txt')
-// No style.txt on a project that has no look yet: the LLM shortlists a few styles from the list (lib/styles.ts) that
-// fit the story, one of them is drawn at random - so the look neither follows the LLM's favorites nor ignores the
-// story. It's written out like lyrics.txt/music-style.txt, so it is only picked once and can be edited or swapped.
-// A project whose look is already cached keeps it - writing the file now would redo the look brief.
-if (!style && project.data.lookBrief === undefined) {
-    const storyText = [storyIdea, lyrics, idea].find(Boolean)
-    let candidates: FilmStyle[] = []
-    if (storyText) {
-        try {
-            const shortlist = await askJson<{styles: string[]}>(styleShortlistPrompt(storyText, shuffledStyles(), 5))
-            candidates = stylesById(shortlist.styles)
-        } catch (e) {
-            log.step('Style', styles.muted(`no shortlist from the LLM (${messageOf(e)}) - picking from the whole list`))
-        }
-    }
-    const picked = pickStyle(candidates.length ? candidates : undefined)
-    style = picked.text
-    await Bun.write(project.input('style.txt'), style)
-    log.step(
-        'Picked style',
-        `${styles.name(picked.name)} ${styles.muted(`${candidates.length ? `- one of: ${candidates.map(c => c.name).join(', ')} ` : ''}- written to input/style.txt, edit or replace it to change the look`)}`,
-    )
-}
+const style = await readInput('style.txt')
+// No style.txt: the look brief chooses the look from the story, live action unless the story asks otherwise (#1225).
 const lyricSections = projectLyricSections(
     lyrics,
     project.data.music?.sections.map(s => s.label),

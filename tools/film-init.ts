@@ -31,7 +31,7 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
     log.error(`No terminal to ask in - give the film by options: bun run film:init <film-id> --idea=<text|file> | --screenplay=<file|text>, or create ${FILMS_DIR}/<id>/input/ by hand:
   input/idea.txt          a story idea, in any language - developed into a screenplay
   input/screenplay.txt    or a screenplay, in any language - adopted as it is (wins if both exist)
-  input/style.txt         optional visual style - see docs/style-examples.md
+  input/style.txt         optional visual style - comma-separated tags or a sentence
   config.json             optional - see docs/film.md`)
     process.exit(1)
 }

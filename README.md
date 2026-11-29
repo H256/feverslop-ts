@@ -70,7 +70,6 @@ See [performance statistics](docs/stats.md) for the compact dashboard, filters, 
 | `bun run label <id>`, `intro <id>`, `credits <id>`, `description <id>` | the AI marker, an intro, a title card and credits around a finished video, its YouTube text - see [Before publishing](#before-publishing) |
 | `bun run add-view <film-id> <location-id>` | one more view of a film's place, as a camera move from its anchor - see [The workspace](#the-workspace) |
 | `bun run film:init`, `bun film.ts <id>` | the short-film pipeline; `film:replace-character`, `film:check-joins`, `film:gallery`, `film:migrate` - see [docs/film.md](docs/film.md) |
-| `bun run styles:doc`    | regenerates [docs/style-examples.md](docs/style-examples.md) from `lib/styles.ts` |
 | `bun run test`          | the unit tests (`./lib`, `./comfy`); a bare `bun test` also picks up the workspace and browser tests, which need a build first - see [docs/development.md](docs/development.md#tests-and-checks) |
 | `bun run lint`, `bun run format` | ESLint and Prettier (`lint:fix`, `format:check`) |
 | `bun run client:build`, `client:check`, `client:test` | the workspace page on its own - see [client/README.md](client/README.md) |
@@ -205,7 +204,6 @@ cached project runs without either.
 - [docs/film.md](docs/film.md) – the experimental short-film pipeline (`bun run film:init`, `bun film.ts`): idea or screenplay → film
 - [docs/postwork.md](docs/postwork.md) – optional steps on the finished video for publishing: the AI marker the EU AI Act asks for on a deep fake
 - [docs/recipes.md](docs/recipes.md) – short answers to common tasks: fix one clip, portrait video, 60 fps, cheap iteration, the same band in every song
-- [docs/style-examples.md](docs/style-examples.md) – every built-in style, to copy into `style.txt`
 - [docs/minimax-h3-video-prompt-writing-guide.md](docs/minimax-h3-video-prompt-writing-guide.md) – the prompt format the clip requests follow
 - [docs/development.md](docs/development.md) – for working on the code: layout, adding a step, tests, principles
 
@@ -400,19 +398,17 @@ To get a new song: edit `music-style.txt` or `lyrics.txt` (or delete `lyrics.txt
 
 ### Style
 
-Without `input/style.txt` the first run has the LLM shortlist 5 fitting styles from [lib/styles.ts](lib/styles.ts) and
-draws one of them at random - so the look fits the story without following the LLM's favorites. It is written to
-`input/style.txt` once; edit or replace the file afterwards (the look brief is then redone). `bun run init` can also
-set the style up front: typed, from a file, or chosen from the list. With the file, the look
+`input/style.txt` holds style tags or a sentence: `bun run init` offers ten tags (cinematic, epic, fantasy, cyberpunk,
+noir, anime, vintage film, VHS, claymation, dreamy) to combine, plus your own words, comma-separated; `--style` takes
+the same. Without the file the look brief chooses the look from the story - live action, unless the story asks for
+another medium. Edit or replace the file and the look brief is redone. With the file, the look
 brief keeps your medium, style and named references exactly and only extends them - world, palette, lighting, camera
 language, texture - so every picture and clip prompt stays in your style. A sentence or two is enough:
 
 ```
+noir, cyberpunk, rain-soaked 35mm
 Dark gothic oil painting in the manner of Caravaggio, heavy chiaroscuro, candlelight only.
 ```
-
-[docs/style-examples.md](docs/style-examples.md) lists all the built-in styles (classic to modern live action, anime,
-2D/3D animation, stop-motion, painted and found-media looks) to copy into `style.txt`.
 
 The longest clip the video model can generate is set in `lib/frames.ts` as `MAX_CLIP_SEC` (about 9.29 s, not 10 - the H3 node
 renders such a slot as 226 frames (about 9.4 s), see [The final video](#the-final-video)).

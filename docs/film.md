@@ -85,9 +85,9 @@ Tu tardes.
 ```
 
 By hand: `films/<id>/input/idea.txt` **or** `input/screenplay.txt` (the screenplay wins if both exist), optionally
-`input/style.txt` and `config.json`. Without `style.txt` the first run has the LLM choose the one style from
-[docs/style-examples.md](style-examples.md) that suits the film - genre, tone, setting and audience decide, there is no
-draw and no forced variety - and say why; it is written to `input/style.txt`. Edit or replace it and the look is redone.
+`input/style.txt` and `config.json`. `style.txt` holds style tags or a sentence (e.g.
+`noir, cyberpunk, rain-soaked 35mm`). Without it the look brief chooses the look from the film's genre, tone and
+setting - live action, unless the story asks for another medium. Edit or replace it and the look is redone.
 
 A `screenplay.txt` in **Fountain** is read by code, not by the model, so no line can be dropped, reworded or given to
 another speaker. Read: title page (`Title:`, `Language:`), sluglines (`INT.` `EXT.` `INT./EXT.` `I/E`, forced with `.`),

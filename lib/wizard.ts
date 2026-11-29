@@ -5,7 +5,7 @@ import {existsSync} from 'node:fs'
 import {createInterface} from 'node:readline/promises'
 import type {Resolution} from '../comfy/helpers.ts'
 import {log, styles} from './log.ts'
-import {STYLES} from './styles.ts'
+import {STYLE_TAGS, styleLine} from './styles.ts'
 
 // cancelled with Ctrl+C / Esc
 export function answer<T>(value: T, cancelMessage = 'Cancelled - nothing written'): Exclude<T, symbol> {
@@ -39,58 +39,20 @@ async function readFromFile() {
 }
 
 /**
- * The film style for input/style.txt: typed, read from a file, taken from the built-in list - or left to the first run.
- * The list goes kind of style -> style, and "← back" on each level returns to the one above. The music video's wizard
- * (tools/init.ts) and the film's (tools/film-init.ts) ask it.
+ * The film style for input/style.txt: any of the style tags plus words of your own, comma-joined - or nothing, and the
+ * look brief chooses the look from the story. The music video's wizard (tools/init.ts) and the film's
+ * (tools/film-init.ts) ask it.
  */
 export async function askStyle(): Promise<string | undefined> {
-    const BACK = '\0back'
-    const back = {value: BACK, label: '← back'}
-    while (true) {
-        const mode = answer(
-            await p.select({
-                message: 'Visual style',
-                options: [
-                    {value: 'skip', label: 'Skip', hint: 'the first run picks one from the built-in list that fits the story'},
-                    {value: 'list', label: 'Choose from the built-in list', hint: `${STYLES.length} styles`},
-                    {value: 'type', label: 'Type it now'},
-                    {value: 'file', label: 'Read from a file'},
-                ],
-            }),
-        )
-        if (mode === 'skip') return undefined
-        if (mode === 'file') return readFromFile()
-        if (mode === 'type') return multiline('Visual style')
-
-        const groups = [...new Set(STYLES.map(s => s.group))]
-        while (true) {
-            const group = answer(
-                await p.select({
-                    message: 'Kind of style',
-                    options: [...groups.map(g => ({value: g, label: g, hint: `${STYLES.filter(s => s.group === g).length}`})), back],
-                }),
-            )
-            if (group === BACK) break
-            // a picked style is shown in full before it is taken - the hint in the list is only its first words
-            let last: string | undefined
-            while (true) {
-                const picked = answer(
-                    await p.select({
-                        message: group,
-                        maxItems: 12,
-                        initialValue: last,
-                        options: [...STYLES.filter(s => s.group === group).map(s => ({value: s.id, label: s.name, hint: s.text.slice(0, 60)})), back],
-                    }),
-                )
-                if (picked === BACK) break
-                const style = STYLES.find(s => s.id === picked)!
-                p.note(style.text, style.name)
-                const take = answer(await p.confirm({message: `Take ${style.name}?`, active: 'Take it', inactive: 'Another one', initialValue: true}))
-                if (take) return style.text
-                last = picked
-            }
-        }
-    }
+    const tags = answer(
+        await p.multiselect({
+            message: 'Visual style - pick any tags (space toggles, Enter goes on; none = the first run chooses from the story)',
+            options: STYLE_TAGS.map(tag => ({value: tag, label: tag})),
+            required: false,
+        }),
+    )
+    const more = answer(await p.text({message: 'More style words, comma-separated (optional)', placeholder: 'e.g. rain-soaked 35mm, film noir'}))
+    return styleLine(tags, more ?? '') || undefined
 }
 
 /**

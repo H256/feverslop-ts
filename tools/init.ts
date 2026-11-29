@@ -368,7 +368,7 @@ const steps: Record<string, Step> = {
     },
     style: {
         label: () => 'Visual style',
-        summary: () => (a.style ? short(a.style) : 'picked by the first run'),
+        summary: () => (a.style ? short(a.style) : 'chosen from the story by the first run'),
         ask: async () => {
             a.style = await askStyle()
         },

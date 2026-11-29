@@ -45,8 +45,8 @@ The wizard asks, in order:
 6. **Who is seen singing** - only with lyrics (or an idea that writes them): nobody (clip mode), the LLM picks the
    singers, or named characters (`singers`). With a voice given, "the LLM picks" is the default; with a duet, named
    singers are exactly two
-7. **Visual style** (optional) - typed, from a file or picked from the [built-in list](style-examples.md); "← back" in
-   the list returns to the level above; a picked style is shown in full and taken only on "Take it"
+7. **Visual style** (optional) - any of ten style tags (space toggles, Enter goes on), then more words of your own,
+   comma-separated; both empty = the first run chooses the look from the story
 8. **Target song length** - only when the song is generated; empty = the workflow's own default
 9. **Aspect ratio of the video** - 16:9 (default), 9:16, 2:1, 2:3 or another one (`videoAspect`)
 10. **Render settings** - *Defaults*; *Quick test* (`sequenceSheets: false`, `videoResolution: 0.5`, a 60 s song when
