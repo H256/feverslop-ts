@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '../../components/AppIcon.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
+import FormField from '../../components/FormField.vue'
 import {computed, ref} from 'vue'
 import PageBar from '../../components/PageBar.vue'
 import ResourceState from '../../components/ResourceState.vue'
@@ -16,14 +17,16 @@ import {useProject} from '../project/session'
 import StoryProposal from './StoryProposal.vue'
 
 /** The book: a music video's story, changed here; a film's screenplay, read here. */
-const {project, api, start} = useProject()
+const {project, api, start, busy} = useProject()
 const ask = useAsk()
 const toasts = useToasts()
 const {data: book, loading, error, reload, refresh} = usePageData(signal => api.book(signal))
 const film = computed(() => project.value.kind === 'film')
 const name = computed(() => (film.value ? 'Screenplay' : 'Story'))
 const draft = useDraft(() => book.value?.text)
-useUnsavedChanges(() => draft.dirty.value, 'changes to the story')
+const brief = useDraft(() => book.value?.storyBrief)
+const savingBrief = ref(false)
+useUnsavedChanges(() => draft.dirty.value || brief.dirty.value)
 // the story of a music video is read as a page, and changed in its text field (#1169); a film's screenplay is not Markdown
 const VIEWS = [
   {value: 'read', label: 'Read'},
@@ -33,6 +36,35 @@ const view = ref<'read' | 'edit'>('read')
 const reading = computed(() => !film.value && view.value === 'read')
 const blocks = computed(() => blocksOf(draft.text.value ?? ''))
 const builtOn = computed(() => book.value?.builtOn ?? [])
+
+const saveBrief = toasts.guard(async (replan: boolean) => {
+  if (busy.value || savingBrief.value) return
+  savingBrief.value = true
+  try {
+    if (replan) {
+      const yes = await ask({
+        title: 'Replan from the story?',
+        lines: ['The language model writes the story from the brief and lyrics, then builds the full plan. Nothing is rendered.'],
+        warnings: [
+          book.value?.text !== undefined &&
+            `This replaces the current story${builtOn.value.length ? ` and what was planned from it: ${listSteps(builtOn.value, project.value.kind)}` : ''}.`,
+          project.value.clips.some(c => c.video) && 'Previously rendered clips may become stale.',
+        ],
+        confirm: 'Replan',
+      })
+      if (!yes) return
+    }
+    if (brief.dirty.value && book.value) {
+      const saved = await api.saveStoryBrief(brief.text.value)
+      book.value = {...book.value, storyBrief: saved.text}
+      brief.reset()
+      toasts.show('The story brief is saved')
+    }
+    if (replan) await start({type: 'plan', redo: ['story']})
+  } finally {
+    savingBrief.value = false
+  }
+})
 
 const save = toasts.guard(async () => {
   const yes = await ask({
@@ -131,6 +163,17 @@ const drop = toasts.guard(async () => {
     <PageBar :title="name" />
     <ResourceState :loading="loading" :error="error" :loaded="!!book" @retry="reload" />
     <template v-if="book">
+      <section v-if="!film" class="section sp-column sp-brief">
+        <FormField label="Story brief" note="Describe what the music video should show. The planner uses this brief together with the lyrics.">
+          <textarea v-model="brief.text.value" aria-label="Story brief" rows="4" :disabled="savingBrief" />
+        </FormField>
+        <div class="btn-row">
+          <button class="btn" :disabled="!brief.dirty.value || savingBrief || busy" @click="saveBrief(false)"><AppIcon name="save" />Save brief</button>
+          <button class="btn" :disabled="savingBrief || busy" @click="saveBrief(true)">
+            <AppIcon name="repeat" />{{ brief.dirty.value ? 'Save brief and replan' : 'Replan from brief' }}
+          </button>
+        </div>
+      </section>
       <StoryProposal v-if="book.proposal" :now="book.text ?? ''" :proposal="book.proposal" :film="film" :cast="book.proposalCast" @take="take" @drop="drop" />
       <div v-if="book.text === undefined" class="empty">No {{ name.toLowerCase() }} yet - plan it with the button above.</div>
       <template v-else>
@@ -188,6 +231,10 @@ const drop = toasts.guard(async () => {
 /* a story is read in a column of about 70 characters of its serif, as a page is (#1141) */
 .sp-column {
   max-width: 40rem;
+}
+.sp-brief {
+  display: grid;
+  gap: var(--space-2);
 }
 /* the switch is as wide as its words, not as the column */
 .sp-column .seg {

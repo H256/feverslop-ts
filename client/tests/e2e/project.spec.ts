@@ -64,7 +64,7 @@ test('story: a changed story is saved after the question, and leaving with chang
   // the story opens as a page (#1169); the text field is one click away
   await expect(page.getByRole('article', {name: 'Story'})).toContainText('Once upon a time')
   await page.getByRole('group', {name: 'Story view'}).getByRole('button', {name: 'Edit'}).click()
-  const text = page.getByRole('textbox', {name: 'Story'})
+  const text = page.getByRole('textbox', {name: 'Story', exact: true})
   await expect(text).toHaveValue('Once upon a time')
   await expect(page.getByRole('button', {name: 'Save the story'})).toBeDisabled()
   await text.fill('Once upon a night')
@@ -76,6 +76,41 @@ test('story: a changed story is saved after the question, and leaving with chang
   await expect(dialog(page)).toContainText('What is built on the story goes: 1 step of the story.')
   await dialog(page).getByRole('button', {name: 'Save it'}).click()
   await expect.poll(() => posted.find(p => p.path === 'book')?.body).toEqual({text: 'Once upon a night'})
+})
+
+test('story: the brief is saved before a confirmed full plan from Story', async ({page}) => {
+  await page.goto(`${base}/p/music/demo/story`)
+  const brief = page.getByRole('textbox', {name: 'Story brief', exact: true})
+  await expect(brief).toHaveValue('A night train')
+  await brief.fill('A dawn ferry')
+  await page.getByRole('button', {name: 'Save brief and replan'}).click()
+  await expect(dialog(page)).toContainText('Replan from the story?')
+  await dialog(page).getByRole('button', {name: 'Cancel'}).click()
+  expect(paths()).toEqual([])
+  await page.getByRole('button', {name: 'Save brief and replan'}).click()
+  await dialog(page).getByRole('button', {name: 'Replan'}).click()
+  await expect.poll(paths).toEqual(['book/brief', 'run'])
+  expect(posted[0]?.body).toEqual({text: 'A dawn ferry'})
+  expect(posted[1]?.body).toMatchObject({action: {type: 'plan', redo: ['story']}})
+  expect(posted[1]?.body).not.toMatchObject({action: {until: 'story'}})
+})
+
+test('story: saving the brief alone persists it without starting a run', async ({page}) => {
+  const briefWrites: string[] = []
+  await page.route(/\/p\/music\/demo\/api\/book(?:\/brief)?$/, route => {
+    if (route.request().method() === 'POST') briefWrites.push(route.request().postDataJSON().text)
+    return route.continue()
+  })
+  await page.goto(`${base}/p/music/demo/story`)
+  const brief = page.getByRole('textbox', {name: 'Story brief', exact: true})
+  await expect(brief).toHaveValue('')
+  await brief.fill('A festival stage in the wasteland')
+  await page.getByRole('button', {name: 'Save brief', exact: true}).click()
+  await expect(page.getByRole('button', {name: 'Replan from brief'})).toBeEnabled()
+  await page.reload()
+  await expect(brief).toHaveValue('A festival stage in the wasteland')
+  expect(briefWrites).toEqual(['A festival stage in the wasteland'])
+  expect(paths()).toEqual([])
 })
 
 test('casting: a library asset for a role, asked with what goes stale', async ({page}) => {
@@ -923,7 +958,7 @@ test('a later read of the project that fails keeps the page and what was typed, 
   // the story opens as a page (#1169); the text field is one click away
   await expect(page.getByRole('article', {name: 'Story'})).toContainText('Once upon a time')
   await page.getByRole('group', {name: 'Story view'}).getByRole('button', {name: 'Edit'}).click()
-  const text = page.getByRole('textbox', {name: 'Story'})
+  const text = page.getByRole('textbox', {name: 'Story', exact: true})
   await expect(text).toHaveValue('Once upon a time')
   await text.fill('Once upon a night')
   failing = true

@@ -36,6 +36,7 @@ import {
     writeLayers,
     writeLook,
     writeStory,
+    writeStoryBrief,
     writeStoryForCast,
 } from './preproduction.ts'
 import {clipRequestId, type EditorOverride, type EditorTarget, readEditorFreshness, readEditorProject, waveformSource} from './project.ts'
@@ -501,6 +502,12 @@ export const PROJECT_ROUTES: readonly Route[] = [
         },
     },
     {method: 'POST', path: 'book', changes: [writeStory], handle: async c => json(await writeStory(c.target, (await c.body<{text?: unknown}>()).text))},
+    {
+        method: 'POST',
+        path: 'book/brief',
+        changes: [writeStoryBrief],
+        handle: async c => json(await writeStoryBrief(c.target, (await c.body<{text?: unknown}>()).text)),
+    },
     {method: 'POST', path: 'look', changes: [writeLook], handle: async c => json(await writeLook(c.target, await c.body<LookChange>()))},
     // what a change would do, asked before it is made - or the change itself
     {

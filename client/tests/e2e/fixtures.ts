@@ -99,7 +99,7 @@ const status: ProjectStatus = {
   final: 'missing',
   next: {command: 'bun index.ts demo --render=videos', why: 'Render 1 clip'},
 }
-const book: BookView = {text: 'Once upon a time', editable: true, builtOn: ['summary'], keptByCast: [], stage: 'plan'}
+const book: BookView = {text: 'Once upon a time', editable: true, builtOn: ['summary'], keptByCast: [], stage: 'plan', storyBrief: 'A night train'}
 const look: LookView = {
   lookBrief: 'Neon night',
   characters: [{kind: 'character', id: 'ann', name: 'Ann', look: 'red coat', description: 'a woman'}],
@@ -356,6 +356,7 @@ export async function stubProject(page: Page, kind: 'music' | 'film' = 'music', 
       const form = request.headers()['content-type']?.startsWith('multipart/')
       posted.push({path, body: form ? request.postData() : request.postDataJSON()})
       if (path === 'config') return route.fulfill({json: request.postDataJSON().dryRun ? configImpact : configResult})
+      if (path === 'book/brief') return route.fulfill({json: {text: request.postDataJSON().text}})
       if (path === 'run' || path.endsWith('/rerender') || path.endsWith('/own-anchor')) current = started.run
       return route.fulfill({json: POSTS[path] ?? {}})
     }
