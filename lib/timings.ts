@@ -22,6 +22,9 @@ export type Timing = {
     reason?: string // short, a fixed word or an error class - no text of the prompt or the answer
     migration?: string // idempotency key for a legacy row copied into the central store
     step?: string // the pipeline step an LLM call belongs to
+    label?: string // what an LLM call is for ("beat-03 · shots 5-8") - the same label again is a repeat of that call
+    reasoning?: string // the reasoning level the call was sent with (none = thinking off)
+    firstTokenSeconds?: number // until the first streamed text: mostly prefill
 
     // renders - what the ComfyUI graph said and where it ran
     variant?: string

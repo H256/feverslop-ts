@@ -183,6 +183,11 @@ const commands: Record<string, CommandSpec> = {
         description: 'Compare measured render and LLM performance.',
         json: true,
     },
+    'plan-report': {
+        args: '[--project=id] [--since=24h] [--json]',
+        description: 'What a planning run cost per step: LLM calls, first calls and repeats, tokens, wall and prefill time, decode time at 20 and 10 t/s.',
+        json: true,
+    },
     lipsync: {
         args: usageArgs(lipsyncCommand),
         description:

@@ -274,9 +274,13 @@ export async function fetchAndDisplayResponse(
     label?: string,
     endpoint: Endpoint = text,
 ) {
+    // shortcut: one override for the whole process, for benchmarks (#1250) - a setting per step would need a config field
+    if (process.env.FEVERSLOP_REASONING === 'none') reasoning = 'none'
     let thinking = ''
     let answer = ''
     let usage: ResponseUsage | undefined
+    // the first streamed text: before it the server reads the prompt (prefill), after it the model writes (decode)
+    let firstAt: number | undefined
     let incomplete: string | undefined
     // a stream that ends without a terminal event was cut off by the connection or the server - what came before is not an answer
     let finished = false
@@ -309,6 +313,7 @@ export async function fetchAndDisplayResponse(
                 const delta = chunk.choices[0]?.delta as {content?: string | null; reasoning_content?: string | null; reasoning?: string | null} | undefined
                 thinking += delta?.reasoning_content ?? delta?.reasoning ?? ''
                 answer += delta?.content ?? ''
+                if (!firstAt && (thinking || answer)) firstAt = Date.now()
                 const reason = chunk.choices[0]?.finish_reason
                 if (reason) {
                     finished = true
@@ -328,9 +333,11 @@ export async function fetchAndDisplayResponse(
                     case 'response.reasoning_text.delta':
                     case 'response.reasoning_summary_text.delta':
                         thinking += event.delta
+                        firstAt ??= Date.now()
                         break
                     case 'response.output_text.delta':
                         answer += event.delta
+                        firstAt ??= Date.now()
                         break
                     case 'response.completed':
                         finished = true
@@ -353,7 +360,7 @@ export async function fetchAndDisplayResponse(
                 }
             }
     } catch (e) {
-        keepCall(endpoint, prompt, started, usage, thinking, 'failed', e instanceof Error ? e.name : 'error')
+        keepCall(endpoint, prompt, {started, firstAt, label, reasoning}, usage, thinking, 'failed', e instanceof Error ? e.name : 'error')
         throw e
     } finally {
         stopSpinner()
@@ -361,7 +368,7 @@ export async function fetchAndDisplayResponse(
     const took = Date.now() - started
     const outputTokens = usage?.output_tokens
     if (!finished) {
-        keepCall(endpoint, prompt, started, usage, thinking, 'failed', 'no-end')
+        keepCall(endpoint, prompt, {started, firstAt, label, reasoning}, usage, thinking, 'failed', 'no-end')
         throw new Error('the LLM stream ended without a completed or incomplete event - the answer is not complete')
     }
     log.step(
@@ -378,7 +385,7 @@ export async function fetchAndDisplayResponse(
     keepCall(
         endpoint,
         prompt,
-        started,
+        {started, firstAt, label, reasoning},
         usage,
         thinking,
         truncated ? 'retry' : answer.trim() ? undefined : 'retry',
@@ -433,7 +440,7 @@ type ResponseUsage = {
 function keepCall(
     endpoint: Endpoint,
     prompt: ResponseCreateParamsStreaming,
-    started: number,
+    {started, firstAt, label, reasoning}: {started: number; firstAt?: number; label?: string; reasoning: ReasoningStrength},
     usage: ResponseUsage | undefined,
     thinking: string,
     outcome?: 'retry' | 'failed',
@@ -447,6 +454,9 @@ function keepCall(
         name: prompt.model ?? '',
         seconds: Math.round(ms / 100) / 10,
         ...(currentStep() ? {step: currentStep()} : {}),
+        ...(label ? {label} : {}),
+        reasoning,
+        ...(firstAt ? {firstTokenSeconds: Math.round((firstAt - started) / 100) / 10} : {}),
         ...(outcome ? {outcome, reason} : {}),
         ...(host ? {endpoint: host} : {}),
         ...(usage?.input_tokens !== undefined ? {promptTokens: usage.input_tokens} : {}),
