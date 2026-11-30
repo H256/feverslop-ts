@@ -15,7 +15,8 @@ import {styles} from '../lib/log.ts'
 import {onlyEngine, projectExists, validProjectId, writeProject} from '../lib/project-setup.ts'
 import {readSettingsFile} from '../lib/settings.ts'
 import {INIT_USAGE, initOptions} from '../lib/init-options.ts'
-import {answer, askResolution, askStyle, askText, projectWorkflows} from '../lib/wizard.ts'
+import {answer, askInitCast, askResolution, askStyle, askText, initCastLine, projectWorkflows} from '../lib/wizard.ts'
+import {type InitCast, setCast} from '../lib/init-cast.ts'
 import {libraryDir} from '../lib/library.ts'
 import {ProjectStore} from '../lib/project.ts'
 import {importSong, librarySongIds, type LibrarySong, readLibrarySong, songsLike} from '../lib/song-library.ts'
@@ -96,6 +97,7 @@ type Answers = {
     singerMode: 'none' | 'auto' | 'named'
     singerNames: string[]
     style?: string
+    cast: Required<InitCast> // people and places set before the story (#1252)
     songDuration?: number
     videoAspect: string
     preset: 'defaults' | 'quick' | 'quality' | 'custom'
@@ -123,6 +125,7 @@ const a = {
     contextFrames: defaults.contextFrames,
     finalFps: defaults.finalFps,
     finish: defaults.finish,
+    cast: {characters: [], locations: []},
 } as unknown as Answers
 const positionalId = Bun.argv[2] && !Bun.argv[2].startsWith('-') ? Bun.argv[2] : undefined
 const hasSong = () => a.songSource === 'file' || a.songSource === 'library'
@@ -371,6 +374,13 @@ const steps: Record<string, Step> = {
         summary: () => (a.style ? short(a.style) : 'chosen from the story by the first run'),
         ask: async () => {
             a.style = await askStyle()
+        },
+    },
+    cast: {
+        label: () => 'Set cast',
+        summary: () => initCastLine(a.cast),
+        ask: async () => {
+            a.cast = await askInitCast(await libraryDir(), a.cast)
         },
     },
     length: {
@@ -660,6 +670,7 @@ await writeProject(id, {
     style: a.style,
     musicStyle: a.musicStyle,
     config,
+    ...setCast(a.cast),
 })
 if (a.librarySong) {
     const song = a.librarySong

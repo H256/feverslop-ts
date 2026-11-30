@@ -6,6 +6,9 @@ import {createInterface} from 'node:readline/promises'
 import type {Resolution} from '../comfy/helpers.ts'
 import {log, styles} from './log.ts'
 import {STYLE_TAGS, styleLine} from '../shared/style-tags.ts'
+import type {InitCast} from './init-cast.ts'
+import {libraryIds} from './library.ts'
+import {toSlug} from './slug.ts'
 
 // cancelled with Ctrl+C / Esc
 export function answer<T>(value: T, cancelMessage = 'Cancelled - nothing written'): Exclude<T, symbol> {
@@ -54,6 +57,77 @@ export async function askStyle(): Promise<string | undefined> {
     const more = answer(await p.text({message: 'More style words, comma-separated (optional)', placeholder: 'e.g. rain-soaked 35mm, film noir'}))
     return styleLine(tags, more ?? '') || undefined
 }
+
+const unquote = (path: string) => path.trim().replace(/^(["'])(.*)\1$/, '$2')
+
+/**
+ * People and places set before the story (#1252) - the questions of --character / --location: one of the library, or a picture
+ * of your own, with a description or none (the vision model writes it on the first run). `was`: the answers before, asked again.
+ */
+export async function askInitCast(library: string, was: Required<InitCast> = {characters: [], locations: []}): Promise<Required<InitCast>> {
+    const cast: Required<InitCast> = {characters: [], locations: []}
+    const before = [...was.characters, ...was.locations]
+    if (before.length && answer(await p.confirm({message: `Keep ${before.map(e => e.name).join(', ')}, set before?`})))
+        Object.assign(cast, {characters: [...was.characters], locations: [...was.locations]})
+    while (true) {
+        const kind = answer(
+            await p.select({
+                message: 'Set a person or a place before the story? The story is told around them.',
+                options: [
+                    {value: 'done', label: cast.characters.length + cast.locations.length ? 'No more' : 'No - the story invents its cast'},
+                    {value: 'character', label: 'A person'},
+                    {value: 'location', label: 'A place'},
+                ],
+            }),
+        )
+        if (kind === 'done') return cast
+        const section = kind === 'character' ? cast.characters : cast.locations
+        const assets = libraryIds(library, kind)
+        const from = assets.length
+            ? answer(
+                  await p.select({
+                      message: 'From',
+                      options: [
+                          {value: 'library', label: 'The library'},
+                          {value: 'picture', label: 'A picture of mine'},
+                      ],
+                  }),
+              )
+            : 'picture'
+        const source =
+            from === 'library'
+                ? `library:${answer(await p.select({message: `The ${kind} of the library`, options: assets.map(id => ({value: id, label: id}))}))}`
+                : unquote(
+                      answer(
+                          await p.text({
+                              message: 'The picture (a path)',
+                              validate: value => (value?.trim() && existsSync(unquote(value)) ? undefined : 'no such file'),
+                          }),
+                      ),
+                  )
+        const name = answer(
+            await p.text({
+                message: kind === 'character' ? 'Their name in the story' : 'The name of the place',
+                validate: value => {
+                    const text = value?.trim() ?? ''
+                    if (!text || !toSlug(text)) return 'required'
+                    if (text.includes('=')) return 'no "=" in a name'
+                    if (section.some(e => toSlug(e.name) === toSlug(text))) return 'set already'
+                },
+            }),
+        ).trim()
+        const description =
+            from === 'picture'
+                ? answer(await p.text({message: 'What it shows (optional - empty: the vision model writes it on the first run)'}))?.trim()
+                : undefined
+        section.push({name, source, ...(description ? {description} : {})})
+    }
+}
+
+/** The people and places in a line, for a summary. */
+export const initCastLine = (cast: Required<InitCast>) =>
+    [...cast.characters, ...cast.locations].map(e => `${e.name} (${e.source.startsWith('library:') ? e.source : 'picture'})`).join(', ') ||
+    'none - the story invents its cast'
 
 /**
  * Clack has no multiline prompt - reads plain lines until two in a row are empty, after the current clack prompt

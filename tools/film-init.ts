@@ -12,7 +12,9 @@ import {FILMS_DIR} from '../lib/film/store.ts'
 import {languageName} from '../lib/config.ts'
 import {styles} from '../lib/log.ts'
 import {validProjectId} from '../lib/project-setup.ts'
-import {answer, askResolution, askStyle, askText} from '../lib/wizard.ts'
+import {answer, askInitCast, askResolution, askStyle, askText} from '../lib/wizard.ts'
+import {setCast} from '../lib/init-cast.ts'
+import {libraryDir} from '../lib/library.ts'
 cli('film:init')
 
 // by options, nothing asked (#827): a script, or the workspace, which has no terminal to ask in
@@ -62,6 +64,8 @@ const kind = answer(
 )
 const text = (await askText(kind === 'idea' ? 'Story idea (any language)' : 'Screenplay (any language)', {required: true}))!
 const style = await askStyle()
+// people and places set before the story (#1252)
+const cast = await askInitCast(await libraryDir())
 
 const config: Partial<FilmConfig> = {}
 if (kind === 'idea') {
@@ -103,7 +107,7 @@ if (customize) {
 }
 
 log.info(`Writing ${styles.muted(`${FILMS_DIR}/${id}/`)}`)
-await writeFilm(id, {...(kind === 'idea' ? {idea: text} : {screenplay: text}), style, config})
+await writeFilm(id, {...(kind === 'idea' ? {idea: text} : {screenplay: text}), style, config, ...setCast(cast)})
 // the file is checked once, here, so a typo in the written settings shows up now and not on the first run
 await loadFilmConfig(`${FILMS_DIR}/${id}`)
 
