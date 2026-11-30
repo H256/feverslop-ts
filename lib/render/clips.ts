@@ -110,7 +110,7 @@ export async function renderClip(r: Renderer, clip: ClipRequest, stemFiles: Reco
         // song can be a hand-supplied song.mp3 or song.flac as well as the usual wav - keep its real extension on upload,
         // LoadAudio needs it to demux correctly
         const {uploads, songRemote, audios, vocals} = clipInputs(r, clip, stemFiles, true)
-        const seed = forced ?? clipSeed(r.config.seed, clip.id)
+        const seed = forced ?? previewSeed(r.projectDir, clip.id, request) ?? clipSeed(r.config.seed, clip.id)
         const {default: videoWorkflow, renderFrames, recommendedResolution} = await loadWorkflow<VideoWorkflowModule>(r.config.videoWorkflow)
         r.noteResolution(recommendedResolution)
 
@@ -282,7 +282,7 @@ export async function renderClipPreview(r: Renderer, clip: ClipRequest, stemFile
     }
     const what: RenderWhat = {label: `preview ${clip.id}`, spec, kind: 'clip', workflow: r.config.videoWorkflow, resolution: `preview ${preview.scale}`}
     mkdirSync(dirname(target), {recursive: true})
-    const {seed} = await r.render(what, target, '.mp4', async () => {
+    const take = (seed: number) => async () => {
         const workflow = await loadWorkflow<VideoWorkflowModule>(r.config.videoWorkflow)
         r.noteResolution(workflow.recommendedResolution)
         const frames = workflow.renderFrames?.(clip.frames) ?? clip.frames
@@ -291,15 +291,47 @@ export async function renderClipPreview(r: Renderer, clip: ClipRequest, stemFile
             prompt: clip.prompt,
             songStart: secondsAt(clip.frameStart),
             frames,
-            seed: clipSeed(r.config.seed, clip.id),
+            seed,
             preview,
             workflow,
             filenamePrefix: `${r.remoteDir}/previews/${clip.id}`,
             ...(start ? {startFrame: remote, extraUploads: [{from: join(r.projectDir, start), to: remote!}]} : {}),
         })
-    })
+    }
+    let {seed} = await r.render(what, target, '.mp4', take(clipSeed(r.config.seed, clip.id)))
+    // the cheapest place for the vision check (contentCheck): a wrong preview is taken again, the clip renders with the seed kept (previewSeed)
+    if (r.config.contentCheck && r.config.qaRetries) {
+        const best = await bestTake({
+            target,
+            seed,
+            retries: r.config.qaRetries,
+            check: () => contentFindings(r, file, target, clip),
+            again: async derived => (await r.render(what, target, '.mp4', take(derived))).seed,
+            putAway: takeSeed => join(r.projectDir, 'old', 'qa', `preview-${clip.id}-seed-${takeSeed}`),
+            said: event =>
+                log.warn(
+                    event.kind === 'again'
+                        ? `${file} has ${describeFindings(event.findings)} - rendered again with seed ${event.seed}`
+                        : `${file}: the take with seed ${event.seed} kept, the one with seed ${event.worse} was worse`,
+                ),
+        })
+        seed = best.seed
+    }
     // what it was made from, as a clip's own render records it: the page says whether the preview still is the plan's (#1117)
     await r.savePreviewRecord(clip, target, seed, request)
+}
+
+/**
+ * The seed of the clip's preview when it is of the same request: the preview take that passed the content check is rendered in
+ * full. The seed is no part of the fingerprint - a clip already rendered stays current.
+ */
+export function previewSeed(projectDir: string, id: string, request: string): number | undefined {
+    try {
+        const record = JSON.parse(readFileSync(join(projectDir, `previews/${id}.mp4.json`), 'utf8')) as {fingerprint?: string; seed?: unknown}
+        return record.fingerprint === request && typeof record.seed === 'number' ? record.seed : undefined
+    } catch {
+        return undefined
+    }
 }
 
 /** The picture a preview starts on: the last frame of the clip before as the preview shows it - its preview, else its render. */
