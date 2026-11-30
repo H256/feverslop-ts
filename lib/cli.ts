@@ -71,7 +71,7 @@ const commands: Record<string, CommandSpec> = {
         json: true,
     },
     look: {
-        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id>]',
+        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id> | --style=<tags>]',
         description: 'Print the look of the whole and of every character and place, change texts, or have single ones written anew.',
         json: true,
     },
@@ -131,7 +131,8 @@ const commands: Record<string, CommandSpec> = {
     },
     'check-style': {
         args: '<project-id> [--film]',
-        description: 'Check the reference pictures not made from their prompts (library, imported, your own) against the look; the ones that do not match are drawn again with --restyle.',
+        description:
+            'Check the reference pictures not made from their prompts (library, imported, your own) against the look; the ones that do not match are drawn again with --restyle.',
     },
     'export-asset': {args: '<project-id> <asset-id> [--as=library-id] [--film]', description: 'Export a character, location or prop to the shared library.'},
     'export-song': {

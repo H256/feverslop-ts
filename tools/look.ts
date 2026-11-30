@@ -4,20 +4,27 @@ import {extraArgument} from '../lib/command-schema.ts'
 // and place its look, description, background and floor plan. Without an option it is printed; --json prints it in the form --set
 // takes back. A changed text is kept as written, what is written from it is written again for that one only; --again has the
 // language model write characters or places anew. Nothing is rendered; the next plan run writes what is missing.
-// usage: bun run look <project-id> [--film] [--json | --set=look.json | --again=leo,location:hall]
+// --style writes input/style.txt (#1225): tags or a sentence, the next plan run writes the look of the whole from it.
+// usage: bun run look <project-id> [--film] [--json | --set=look.json | --again=leo,location:hall | --style="noir, cyberpunk"]
 import {existsSync, readFileSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {log, styles} from '../lib/log.ts'
-import {commandTarget, type LookChange, planCommand, readLook, writeLook} from '../lib/editor/preproduction.ts'
+import {commandTarget, type LookChange, planCommand, readLook, writeLook, writeStyle} from '../lib/editor/preproduction.ts'
 cli('look')
 
-const usage = 'usage: bun run look <project-id> [--film] [--json | --set=look.json | --again=<character>,location:<place>]'
+const usage = 'usage: bun run look <project-id> [--film] [--json | --set=look.json | --again=<character>,location:<place> | --style=<tags or a sentence>]'
 const {values: args, positionals} = (() => {
     try {
         return parseArgs({
             args: Bun.argv.slice(2),
             allowPositionals: true,
-            options: {film: {type: 'boolean', default: false}, json: {type: 'boolean', default: false}, set: {type: 'string'}, again: {type: 'string'}},
+            options: {
+                film: {type: 'boolean', default: false},
+                json: {type: 'boolean', default: false},
+                set: {type: 'string'},
+                again: {type: 'string'},
+                style: {type: 'string'},
+            },
         })
     } catch (e) {
         return log.usageError(e instanceof Error ? e.message : String(e), usage)
@@ -29,6 +36,20 @@ if (extra) log.usageError(extra, usage)
 const target = commandTarget(positionals[0], args.film)
 if (typeof target === 'string') log.usageError(target, usage)
 const t = target as Exclude<typeof target, string>
+// before the look is asked for: a style can be set before there is one
+if (args.style !== undefined) {
+    const result = await writeStyle(t, args.style)
+    if (!result.changed) log.success('the style is the same - nothing changed')
+    else {
+        log.step('Style', result.style || styles.muted('none - the look is chosen from the story'))
+        if (readLook(t).lookBrief !== undefined) {
+            log.next(planCommand(t, 'look'))
+            log.info(styles.muted('then redraw the pictures in the new look: References, or --render=images --only=<ids> --again --restyle'))
+        }
+        log.success('the style is saved')
+    }
+    process.exit(0)
+}
 const look = readLook(t)
 if (look.lookBrief === undefined)
     log.usageError(`no look yet - plan up to it: ${t.kind === 'film' ? 'bun film.ts' : 'bun index.ts'} ${t.id} --until=look`, usage)

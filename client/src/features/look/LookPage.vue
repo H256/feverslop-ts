@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import AppIcon from '../../components/AppIcon.vue'
 import PanelCard from '../../components/PanelCard.vue'
+import StyleTagsField from '../../components/StyleTagsField.vue'
 import ResourceState from '../../components/ResourceState.vue'
 import {useDraft} from '../../composables/useDraft'
 import {usePending} from '../../composables/usePending'
@@ -20,11 +21,37 @@ const ask = useAsk()
 const toasts = useToasts()
 const {data: look, loading, error, reload, refresh} = usePageData(signal => api.look(signal), {live: true})
 const brief = useDraft(() => look.value?.lookBrief)
+const style = useDraft(() => look.value?.style)
 const edits = useLookEdits()
-useUnsavedChanges(() => brief.dirty.value || edits.dirty.value, 'looks')
+useUnsavedChanges(() => style.dirty.value || brief.dirty.value || edits.dirty.value, 'looks')
 // while saving the page is not to be changed: the edits sent are let go after it, and with them whatever was typed meanwhile
 const saving = usePending()
 
+// a new style (#1225): input/style.txt, the same file as init --style. The plan run writes the look of the whole from it and
+// every look again; the pictures stay, and References offers to redraw the stale ones in the new look (image edit, #1228)
+const saveStyle = toasts.guard(async () => {
+  const planned = look.value?.lookBrief !== undefined
+  const yes = await ask({
+    title: 'Change the style?',
+    lines: [
+      planned
+        ? 'The look of the whole is written again from the new style, and every look from it. A plan run does it and stops after the look: the language model only.'
+        : 'The look of the whole is written from it when the look is planned.',
+    ],
+    warnings: [
+      planned && brief.dirty.value && 'The look of the whole changed by hand on this page goes.',
+      project.value.pictures.some(p => p.exists) && 'The pictures stay. On References, "Redraw in the look" draws them again in the new look.',
+    ],
+    confirm: planned ? 'Change it and plan' : 'Change it',
+  })
+  if (!yes) return
+  await saving.during(async () => {
+    await api.saveStyle(style.text.value)
+    await refresh()
+  })
+  if (planned) await start({type: 'plan', until: 'look'})
+  else toasts.show('The style is saved')
+})
 const saveBrief = toasts.guard(async () => {
   const goes = look.value?.briefBuiltOn ?? []
   const yes = await ask({
@@ -90,6 +117,12 @@ const saveNote = computed(() =>
   <div class="scrollpage view" :inert="saving.pending.value" :aria-busy="saving.pending.value">
     <ResourceState :loading="loading" :error="error" :loaded="!!look" @retry="reload" />
     <template v-if="look">
+      <PanelCard class="lk-whole" title="The style" note="What the look of the whole is written from." :bar="style.dirty.value ? 'accent' : 'line'">
+        <StyleTagsField v-model="style.text.value" />
+        <div class="lk-style-bar">
+          <button class="btn" :disabled="!style.dirty.value" @click="saveStyle"><AppIcon name="save" />Change the style</button>
+        </div>
+      </PanelCard>
       <div v-if="look.lookBrief === undefined" class="empty">No look yet - plan it with the button above.</div>
       <template v-else>
         <PanelCard
@@ -137,6 +170,9 @@ const saveNote = computed(() =>
   width: 100%;
   font: var(--text-m)/1.5 var(--sans);
   resize: vertical;
+}
+.lk-style-bar {
+  margin-top: var(--space-2);
 }
 .lk-bar {
   position: sticky;

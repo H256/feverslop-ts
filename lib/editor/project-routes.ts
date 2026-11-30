@@ -35,6 +35,7 @@ import {
     writeCast,
     writeLayers,
     writeLook,
+    writeStyle,
     writeStory,
     writeStoryBrief,
     writeStoryForCast,
@@ -509,6 +510,7 @@ export const PROJECT_ROUTES: readonly Route[] = [
         handle: async c => json(await writeStoryBrief(c.target, (await c.body<{text?: unknown}>()).text)),
     },
     {method: 'POST', path: 'look', changes: [writeLook], handle: async c => json(await writeLook(c.target, await c.body<LookChange>()))},
+    {method: 'POST', path: 'look/style', changes: [writeStyle], handle: async c => json(await writeStyle(c.target, (await c.body<{style?: unknown}>()).style))},
     // what a change would do, asked before it is made - or the change itself
     {
         method: 'POST',

@@ -473,6 +473,7 @@ export type LookView = {
     briefBuiltOn: string[] // what goes when the look of the whole is changed
     builtOn: string[] // what goes as a whole when the look of one character or place changes
     stage?: PlanStage
+    style?: string // input/style.txt (#1225): what the look of the whole is written from
 }
 export type LookChange = {
     lookBrief?: string
