@@ -21,6 +21,7 @@ import {busy, KindError} from '../service-error.ts'
 import {hasQueue, notePastRun, queueRun, readQueue, takeFirst} from '../run-queue.ts'
 import type {QueuedRun} from '../../shared/workspace.ts'
 import {KINDS} from './kinds.ts'
+import {stageLibraryExport} from './queued-asset.ts'
 export type {RunInfo} from '../../shared/workspace.ts'
 
 // Everything that renders from the workspace is the CLI, started here: a run goes through the same lock as one started in the
@@ -33,7 +34,8 @@ const PICTURE_ID = /^[a-z0-9][a-z0-9-]*$/
 
 // what the page may ask for is the shared contract; a picture rendered again gets its edited prompt and its stage from the server only
 export type RunAction =
-    | Exclude<RunRequest, {type: 'pictures'}>
+    | Exclude<RunRequest, {type: 'pictures' | 'export-asset'}>
+    | {type: 'export-asset'; asset: string; as?: string; snapshotFile?: string}
     // look: a music video planned up to the look - its pictures are rendered without planning the shots first (#540)
     // anchorFile: the user's own picture as its anchor (an upload), with the description given by hand (descriptionFile) or read from it (describe)
     | {
@@ -255,7 +257,13 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
             if (!PICTURE_ID.test(action.asset.replace('--', '-')) || (action.as && !PICTURE_ID.test(action.as))) throw new Error('no such asset')
             return {
                 script: 'tools/export-asset.ts',
-                args: [id, action.asset, ...(action.as ? [`--as=${action.as}`] : []), ...KINDS[kind].flag],
+                args: [
+                    id,
+                    action.asset,
+                    ...(action.as ? [`--as=${action.as}`] : []),
+                    ...(action.snapshotFile ? [`--snapshot=${action.snapshotFile}`] : []),
+                    ...KINDS[kind].flag,
+                ],
             }
         case 'export-song': {
             if (kind === 'film') throw new Error('a film has no song to put into the library')
@@ -307,7 +315,7 @@ export class RunControl {
     start(target: EditorTarget, action: RunAction, servers?: string[], temporary: string[] = [], dropRefused = true): RunInfo {
         const run = () => {
             const {script, args} = runCommand(target, action)
-            return this.spawn(target, script, args, !['export-asset', 'export-song', 'leak-scan', 'texture-chains'].includes(action.type), servers, temporary)
+            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains'].includes(action.type), servers, temporary)
         }
         return dropRefused ? this.dropping(temporary, run) : run()
     }
@@ -326,9 +334,16 @@ export class RunControl {
                 dropFolders(temporary)
                 throw e
             }
-            const {script, args} = runCommand(target, action)
-            const request = action as unknown as QueuedRun['request']
-            return {queued: queueRun(target.dir, {request, command: ['bun', script, ...args].join(' '), ...(servers ? {servers} : {})}, temporary)}
+            return this.dropping(temporary, () => {
+                if (action.type === 'export-asset') {
+                    const snapshot = stageLibraryExport(target, action.asset)
+                    temporary.push(snapshot.folder)
+                    action = {...action, snapshotFile: snapshot.snapshotFile}
+                }
+                const {script, args} = runCommand(target, action)
+                const request = action as unknown as QueuedRun['request']
+                return {queued: queueRun(target.dir, {request, command: ['bun', script, ...args].join(' '), ...(servers ? {servers} : {})}, temporary)}
+            })
         }
     }
 
@@ -339,9 +354,15 @@ export class RunControl {
         if (!next) return undefined
         try {
             // the files it was given go to its run: dropped as it ends, or now when it cannot start
-            return this.start(target, next.request as unknown as RunAction, next.servers, next.files ?? [])
+            const action = next.request as unknown as RunAction
+            if (action.type === 'export-asset' && !action.snapshotFile)
+                throw new Error('this queued export predates asset snapshots - queue it again from References')
+            return this.start(target, action, next.servers, next.files ?? [])
         } catch (e) {
-            console.error(`the queued run of ${target.id} was not started: ${next.command} - ${e instanceof Error ? e.message : String(e)}`)
+            const failure = e instanceof Error ? e.message : String(e)
+            const at = new Date().toISOString()
+            notePastRun(target.dir, {command: next.command, startedAt: at, endedAt: at, state: 'failed', failure})
+            console.error(`the queued run of ${target.id} was not started: ${next.command} - ${failure}`)
             return undefined
         }
     }
@@ -359,7 +380,7 @@ export class RunControl {
         return this.dropping(temporary, () => this.spawn(target, script, args, false, servers, temporary))
     }
 
-    private dropping(temporary: string[], start: () => RunInfo): RunInfo {
+    private dropping<T>(temporary: string[], start: () => T): T {
         try {
             return start()
         } catch (e) {

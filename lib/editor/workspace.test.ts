@@ -499,6 +499,44 @@ describe('a run', () => {
         expect(lines()).toEqual(['plan', 'a woman in red'])
         expect(existsSync(kept)).toBe(false)
     })
+    test('queued library export keeps the displayed picture and description through a replan', async () => {
+        const project = target('queued-library-export')
+        const file = 'assets/characters/lyra.png'
+        const sheet = 'assets/sequence/characters/lyra'
+        const manifest = join(project.dir, 'output/assets.json')
+        write(join(project.dir, file), 'original picture')
+        write(join(project.dir, sheet, 'anchor.png'), 'original anchor')
+        write(manifest, JSON.stringify([{kind: 'character', id: 'lyra', name: 'Lyra', file, description: 'long dark hair'}]))
+        // The in-progress replan has already reused the id with new text. References still shows the previous picture and text.
+        write(
+            join(project.dir, 'project.json'),
+            JSON.stringify({cast: {characters: [{id: 'lyra', name: 'Lyra'}]}, characterDescriptions: {lyra: 'short white hair'}}),
+        )
+        const release = lockProject(project.dir, project.id)
+        try {
+            expect('queued' in new RunControl().startOrQueue(project, {type: 'export-asset', asset: 'lyra', as: 'lyra-copy'})).toBe(true)
+        } finally {
+            release()
+        }
+        write(join(project.dir, file), 'new picture')
+        write(join(project.dir, sheet, 'anchor.png'), 'new anchor')
+        write(manifest, '[]')
+        write(join(project.dir, 'project.json'), JSON.stringify({cast: {characters: [{id: 'other', name: 'Other'}]}}))
+        const [queued] = readQueue(project.dir)
+        const {script, args} = runCommand(project, queued!.request as unknown as import('./runs.ts').RunAction)
+        const library = join(project.dir, 'library')
+        const proc = Bun.spawn([process.execPath, join(import.meta.dir, '../..', script), ...args], {
+            env: {...process.env, FEVERSLOP_LIBRARY: library},
+            stdout: 'pipe',
+            stderr: 'pipe',
+        })
+        const [status, errors] = await Promise.all([proc.exited, new Response(proc.stderr).text()])
+        expect(status, errors).toBe(0)
+        const entry = join(library, 'characters', 'lyra-copy')
+        expect(JSON.parse(readFileSync(join(entry, 'asset.json'), 'utf8')).description).toBe('long dark hair')
+        expect(readFileSync(join(entry, 'picture.png'), 'utf8')).toBe('original picture')
+        expect(readFileSync(join(entry, 'sheet', 'anchor.png'), 'utf8')).toBe('original anchor')
+    })
     test('a run that cannot run at all is refused, and what it was given goes', () => {
         const runs = new RunControl(join(root, 'fake'))
         const project = target('run-queue-refused')
