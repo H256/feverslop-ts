@@ -11,6 +11,8 @@ import {fingerprint} from '../provenance.ts'
 import {extractFrame, framesOnGrid, probeVideo, trimHead} from '../assemble.ts'
 import {backdropSeconds, hasBackdropRun} from '../leak.ts'
 import {bestTake, checkClip, describe as describeFindings, type Finding} from '../clip-qa.ts'
+import {contentFaults, playsKeyboard} from '../clip-content.ts'
+import {FPS} from '../frames.ts'
 import {clipSpec, type RenderSpec, songSpec, specId} from '../render-spec.ts'
 import {matchColors} from '../colormatch.ts'
 import {archiveFiles, versionStamp} from '../archive.ts'
@@ -399,7 +401,7 @@ export async function checkTakes(
     id: string,
     file: string,
     seed: number,
-    clip: {frames: number; shots: {at: number}[]},
+    clip: {frames: number; duration?: number; shots: {at: number}[]; assets?: unknown},
     again: (seed: number) => Promise<number>,
 ): Promise<number> {
     const target = join(r.projectDir, file)
@@ -410,7 +412,7 @@ export async function checkTakes(
         target,
         seed,
         retries: r.config.qaRetries,
-        check: () => checkClip(target, cuts, clip.frames),
+        check: async () => [...(await checkClip(target, cuts, clip.frames)), ...(await contentFindings(r, file, target, clip))],
         again: async derived => {
             recordTiming({kind: 'clip', name: r.config.videoWorkflow, seconds: 0, outcome: 'retry', reason: 'qa'})
             return again(derived)
@@ -666,5 +668,27 @@ function clipInputs(r: Renderer, clip: ClipRequest, stemFiles: Record<string, st
         songRemote,
         audios: clip.assets.audio.map(a => `${r.remoteDir}/stems/${a.stem}.wav`),
         vocals: clip.assets.audio.some(a => a.stem === 'vocals') ? {vocals: `${r.remoteDir}/stems/vocals.wav`} : {},
+    }
+}
+
+/** The faults the vision model sees in a clip (config contentCheck, lib/clip-content.ts); none when it is off or cannot answer. */
+async function contentFindings(
+    r: Renderer,
+    file: string,
+    target: string,
+    clip: {frames: number; duration?: number; shots: {at: number}[]; assets?: unknown},
+): Promise<Finding[]> {
+    if (!r.config.contentCheck) return []
+    try {
+        const faults = await contentFaults(
+            target,
+            clip.shots,
+            clip.duration ?? clip.frames / FPS,
+            playsKeyboard((clip.assets as {audio?: {stem?: string; mix?: string[]}[]} | undefined)?.audio ?? []),
+        )
+        return faults.map(f => ({kind: 'content' as const, at: 0, seconds: 0, why: f.why}))
+    } catch (e) {
+        log.warn(`${file}: the content check failed - the clip is kept as it is (${(e as Error).message})`)
+        return []
     }
 }

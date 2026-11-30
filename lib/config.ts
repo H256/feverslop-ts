@@ -56,6 +56,10 @@ export type RenderConfig = {
     // a rendered clip with black frames or a picture that stands still for seconds (lib/clip-qa.ts) is rendered again with
     // another, derived seed, and the better take kept - up to this many times. 0 = off: every retry costs a whole clip
     qaRetries: number
+    // a rendered clip is also looked at by the vision model (lib/clip-content.ts): a person drawn twice, a keyboard turned round with
+    // its player behind it. A fault is found like a black stretch - with qaRetries the clip is rendered again. Off by default: a call
+    // per clip, and the LLM server has to answer while the clips render
+    contentCheck: boolean
     // the frame rate of a second final video, <id>-<fps>fps.mp4 next to the 24 fps one: the clips get more frames by
     // frame interpolation (lib/interpolate.ts, a ComfyUI job per clip). 24 (default) = off
     finalFps: number
@@ -141,6 +145,7 @@ export const defaults: Omit<ProjectConfig, 'alignLyrics'> = {
     vocalGap: 1.5,
     leakRetries: 0,
     qaRetries: 0,
+    contentCheck: false,
     finalFps: 24,
     interpolationModel: 'rife_v4.26_heavy.safetensors',
     finish: false,
@@ -312,6 +317,7 @@ export async function loadProjectConfig(projectDir: string): Promise<ProjectConf
     if (qaWrong) fail(qaWrong)
     const qaNote = qaRetriesNote(config.qaRetries)
     if (qaNote) log.warn(`${file}: ${qaNote}`)
+    if (typeof config.contentCheck !== 'boolean') fail(`contentCheck must be true or false, got ${JSON.stringify(config.contentCheck)}`)
     if (typeof config.sequenceSheets !== 'boolean') fail(`sequenceSheets must be true or false, got ${JSON.stringify(config.sequenceSheets)}`)
     if (config.renderEngine !== 'comfy' && config.renderEngine !== 'wan2gp')
         fail(`renderEngine must be "comfy" or "wan2gp", got ${JSON.stringify(config.renderEngine)}`)
