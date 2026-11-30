@@ -140,3 +140,13 @@ describe('prop pictures in a clip request (#944)', () => {
         expect(members(withProps)).toBe(members(without) - 1)
     })
 })
+
+// #1241: a keyboard was drawn the wrong way round - the player behind it, the keys toward the lens
+test('a keyboard player is seen from the side, the keys in front of them across the frame', () => {
+    const keys: Character = {id: 'kbd', name: 'Kbd', role: 'keyboardist', prop: 'a keyboard rig', propStem: 'piano', propCarried: false}
+    const prompt = clip(['kbd', 'gtr'], {characters: [...band, keys], activity: {...everything, piano: [{start: 0, end: 4}]}}).prompt
+    expect(prompt).toMatch(/is seen from the side, in profile, the keys of the a keyboard rig in front of them running across the frame/)
+    // the keyboardist only - every guitar player stays as the plan has them
+    expect(prompt).toContain('Kbd, is seen from the side')
+    expect(prompt).not.toContain('Gtr, is seen from the side')
+})

@@ -1145,7 +1145,16 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                     const poses = idlePropPoses[s.propStem!] ?? idlePropPosesDefault
                     return [`${named(s)} ${poses[shotIndex % poses.length]!(s.prop!, s.hands)}.`]
                 })
-            return notes.length ? ` ${notes.join(' ')}` : ''
+            // a keyboard is seen from its player's side (#1241): the picture of it shows the keys toward the viewer, and a player facing
+            // the lens was drawn behind it, reaching over from the wrong side - the planner's "from the left of the stage" alone did not turn him
+            const sides = focus
+                .filter(s => s.propStem === 'piano' && s.prop)
+                .map(
+                    s =>
+                        `${named(s)} is seen from the side, in profile, the keys of the ${s.prop} in front of them running across the frame, the ${s.hands} on the keys from their own side.`,
+                )
+            const all = [...sides, ...notes]
+            return all.length ? ` ${all.join(' ')}` : ''
         }
 
         // The fixed features of the place (step locationAnchors, chosen by the LLM) - repeated in every shot with somebody in
