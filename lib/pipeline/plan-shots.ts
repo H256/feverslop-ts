@@ -4,7 +4,7 @@ import {playerStemPowers} from './stem-power.ts'
 import {applyDirectionOverlay, directionNotTaken, directionPlanNotes, directionPlanRules, dropStaleEdits, recordPlannedDirection} from '../direction/service.ts'
 import {directionViewCache} from '../direction/views.ts'
 import {formatTime} from '../frames.ts'
-import {ask, askJson, llmMap} from '../llm.ts'
+import {ask, askJson, llmMap, type AskOptions} from '../llm.ts'
 import {log, styles} from '../log.ts'
 import {mapBeatsToSlots, splitFightSlots} from '../music.ts'
 import {playingCases, playingIssues} from '../playing-check.ts'
@@ -347,52 +347,62 @@ export async function planShots(run: ShotRun) {
               ): Promise<BeatShots | undefined> => {
                   // what can be counted is read by the code; whether a heard player's hand phrase plays at all is read by one short
                   // call per beat (lib/playing-check.ts) - its "no" is a problem of that shot like the others
+                  // each check call names its beat and kind in the log and the timings (#1250)
+                  const checkAsk =
+                      (kind: string) =>
+                      <T>(options: AskOptions) =>
+                          askJson<T>({...options, label: `${beat.id} · check ${kind}`})
                   const readAnswer = async (answer: RawBeat) => {
                       const read = readBeatPlan(answer, beat, cast.characters, shotCounts[beat.id] ?? 1, beatSinging[beat.id], beatProps?.[beat.id])
                       const idle = read
-                          ? await playingIssues(playingCases(read.plan.shots, beatProps?.[beat.id], cast.characters)).catch((e: unknown) => {
-                                log.warn(`${beat.id}: the check of the hand phrases failed (${messageOf(e)}) - they stay unchecked`)
-                                return []
-                            })
+                          ? await playingIssues(playingCases(read.plan.shots, beatProps?.[beat.id], cast.characters), checkAsk('playing')).catch(
+                                (e: unknown) => {
+                                    log.warn(`${beat.id}: the check of the hand phrases failed (${messageOf(e)}) - they stay unchecked`)
+                                    return []
+                                },
+                            )
                           : []
                       // a prop in one hand and the other on somebody: the model draws the person twice (lib/hands-check.ts)
                       const busy = read
-                          ? await handsIssues(handsCases(read.plan.shots, cast.characters)).catch((e: unknown) => {
+                          ? await handsIssues(handsCases(read.plan.shots, cast.characters), checkAsk('hands')).catch((e: unknown) => {
                                 log.warn(`${beat.id}: the check of the hands failed (${messageOf(e)}) - they stay unchecked`)
                                 return []
                             })
                           : []
                       // a crowd with the band seen from anywhere but over its heads: the model put it on the stage (lib/crowd-view-check.ts)
                       const crowdView = read
-                          ? await crowdViewIssues(crowdViewCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set)).catch(
-                                (e: unknown) => {
-                                    log.warn(`${beat.id}: the check of the crowd views failed (${messageOf(e)}) - they stay unchecked`)
-                                    return []
-                                },
-                            )
+                          ? await crowdViewIssues(
+                                crowdViewCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set),
+                                checkAsk('crowd view'),
+                            ).catch((e: unknown) => {
+                                log.warn(`${beat.id}: the check of the crowd views failed (${messageOf(e)}) - they stay unchecked`)
+                                return []
+                            })
                           : []
                       // "between Maren and Kael" but on the far side of both in the picture: the model drew one of them twice (lib/placement-check.ts)
                       const placed = read
-                          ? await placementIssues(placementCases(read.plan.shots, cast.characters)).catch((e: unknown) => {
+                          ? await placementIssues(placementCases(read.plan.shots, cast.characters), checkAsk('placement')).catch((e: unknown) => {
                                 log.warn(`${beat.id}: the check of the places in the picture failed (${messageOf(e)}) - they stay unchecked`)
                                 return []
                             })
                           : []
                       // a body that leans or steps "forward" with no target: the model moved it toward the camera (lib/direction-check.ts)
                       const aimless = read
-                          ? await directionIssues(directionCases(read.plan.shots, cast.characters)).catch((e: unknown) => {
+                          ? await directionIssues(directionCases(read.plan.shots, cast.characters), checkAsk('direction')).catch((e: unknown) => {
                                 log.warn(`${beat.id}: the check of the directions failed (${messageOf(e)}) - they stay unchecked`)
                                 return []
                             })
                           : []
                       // a player or singer put elsewhere than their place on the stage: a jump at every cut (lib/spot-check.ts)
                       const moved = read
-                          ? await spotIssues(spotCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set), beat.moments).catch(
-                                (e: unknown) => {
-                                    log.warn(`${beat.id}: the check of the places on the stage failed (${messageOf(e)}) - they stay unchecked`)
-                                    return []
-                                },
-                            )
+                          ? await spotIssues(
+                                spotCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set),
+                                beat.moments,
+                                checkAsk('spot'),
+                            ).catch((e: unknown) => {
+                                log.warn(`${beat.id}: the check of the places on the stage failed (${messageOf(e)}) - they stay unchecked`)
+                                return []
+                            })
                           : []
                       if (read)
                           for (const issue of [...idle, ...busy, ...crowdView, ...placed, ...aimless, ...moved]) {

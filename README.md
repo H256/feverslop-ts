@@ -66,6 +66,7 @@ See [performance statistics](docs/stats.md) for the compact dashboard, filters, 
 | `bun run texture-chains <id> [--film]` | measures whether clips that continue on the clip before get grittier from link to link, next to the change at an ordinary cut; reads the rendered clips with ffmpeg only; the continuing joins grittier than an ordinary cut by a fifth are kept in `output/texture-chains.json` and marked on the timeline (**Check textures** there; `--json` for machines) |
 | `bun run interpolate <id> --only=… --model=…` | compares frame interpolation models on some clips - see [Measuring and comparing](#measuring-and-comparing) |
 | `bun run stats`         | render and LLM timings of all projects: medians, outliers, tokens, prices - see [Measuring and comparing](#measuring-and-comparing) |
+| `bun run plan-report`   | what a planning run cost per step: LLM calls, first calls and repeats, tokens, decode time at 20/10 t/s - see [Measuring and comparing](#measuring-and-comparing) |
 | `bun run refinish <id> [--film]` | an older project larger, at 48 fps and finished, from the clips it has - see [Making an older project over](#making-an-older-project-over) |
 | `bun run label <id>`, `intro <id>`, `credits <id>`, `description <id>` | the AI marker, an intro, a title card and credits around a finished video, its YouTube text - see [Before publishing](#before-publishing) |
 | `bun run add-view <film-id> <location-id>` | one more view of a film's place, as a camera move from its anchor - see [The workspace](#the-workspace) |
@@ -1238,6 +1239,9 @@ bun run stats --by=resolution --kind=clip       # clips only, by resolution (als
 bun run stats --project=<id> --since=7d --sort=p90 --top=10
 bun run stats --details                         # cleaned p90, all groups and token breakdowns
 bun run stats --kind=clip --json                 # filtered machine-readable report
+bun run plan-report --project=<id> --since=24h  # one planning run per step: calls (first/again), tokens, wall time,
+                                                # decode time at 20 and 10 t/s - FEVERSLOP_TIMINGS=<file> for one run alone,
+                                                # FEVERSLOP_REASONING=none to plan with thinking off (benchmarks)
 ```
 
 Costs are estimated for calls with complete reported usage and configured model prices; currencies are totaled separately.
