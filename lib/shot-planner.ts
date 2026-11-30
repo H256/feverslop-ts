@@ -176,6 +176,13 @@ const PLAN_RULES: {rule: string; when?: (b: BeatNeeds) => boolean}[] = [
         rule: `A beat may list "opensClip": the numbers of its shots that open a clip. Every clip is rendered on its own and begins on the picture of the place: a shot that opens a clip is a wide or medium shot with the place behind the people, and every person it shows is already standing in the frame with their instrument in their hands - never a close-up, never an extreme close-up, never a shot in which a person comes into the frame. A close-up comes in a shot that follows a cut inside the clip.`,
         when: b => b.plays,
     },
+    // a keyboard came out turned round again and again: the player behind it, the keys toward the lens, the hands reaching over from the
+    // wrong side. The picture of the instrument shows the keys toward the viewer, and a medium shot draws a person facing the lens -
+    // with the player in front of the camera the keys then face the camera too. Seen from the side or over the shoulder they cannot.
+    {
+        rule: `A keyboard, piano, organ or synthesizer is played from its keys side, and its picture shows exactly that side: the keys toward the viewer. A player facing the camera behind it is drawn reaching over it from the wrong side, the keys toward the lens. So a shot that shows a keyboard player is never taken from the front: the camera is at the player's side - the player in profile or three-quarter profile, the keyboard running across the frame in front of them, the keys between the player and the instrument's back edge - or behind and above the player's shoulder, looking down over the keys. Say it in that shot's "view" and in the player's "state" ("{Mira} in profile at the keyboard, the keys in front of her running across the frame, her hands on them from her own side"), never "facing the camera" or "toward the camera" for the player. A keyboard player in a wide shot of the whole band is seen from the side too.`,
+        when: b => b.plays,
+    },
     {
         rule: `The camera of a shot with players never takes its speed from a hand or an instrument ("tracks along the neck at the speed of the fingers", "whips with every strike"): it makes one slow, steady move, named with its direction, and the person it follows is in the frame from the first frame of the shot.`,
         when: b => b.plays,
