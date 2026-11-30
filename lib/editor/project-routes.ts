@@ -280,6 +280,7 @@ export const PROJECT_ROUTES: readonly Route[] = [
                 delete wanted.describe
                 wanted.look = atLook(c.target)
             }
+            if (wanted.type === 'export-asset') delete wanted.snapshotFile
             // queue: while a run goes on, it waits behind it (#837)
             if (queue) return json(c.runs.startOrQueue(c.target, wanted, await urlsOfChoice(servers)))
             return started(c.runs.start(c.target, wanted, await urlsOfChoice(servers)))
