@@ -1190,9 +1190,10 @@ the next run uses it:
 
 ### People and places set at init
 
-`bun run init` and `bun run film:init` (and the workspace's new-project forms) take people and places before the story
-is written: `--character=<name>=<library:id | picture>[=<description>]` and `--location=…`, as often as needed. They
-are kept in `input/cast.json`.
+`bun run init` and `bun run film:init` take people and places before the story is written: their wizards ask for them
+(after the style), the workspace's new-project forms have them, and by options they are
+`--character=<name>=<library:id | picture>[=<description>]` and `--location=…`, as often as needed. They are kept in
+`input/cast.json`.
 
 - The story (a film: its outline) is told around them, by these names. A cast without one of them stops the run with
   the `--redo` that tells the story again.
