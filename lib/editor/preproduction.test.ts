@@ -20,6 +20,8 @@ import {
     renameInStory,
     writeCast,
     writeStoryBrief,
+    readLook,
+    writeStyle,
 } from './preproduction.ts'
 import {KEPT_BY_HAND, keepEach} from '../partials.ts'
 import {runCommand} from './runs.ts'
@@ -310,6 +312,22 @@ describe('the story by hand', () => {
             expect(readBook(target).storyBrief).toBe('')
             expect(readBook({...film, dir}).storyBrief).toBeUndefined()
             await expect(writeStoryBrief({...film, dir}, 'A screenplay instead')).rejects.toThrow('music video')
+        } finally {
+            removeHeld(dir)
+        }
+    })
+
+    test('the style is input/style.txt: tags or a sentence, one line, empty allowed (#1225)', async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'look-style-'))
+        const target = {...music, dir}
+        try {
+            expect(readLook(target).style).toBe('')
+            expect(await writeStyle(target, ' noir,\r\n cyberpunk ')).toEqual({style: 'noir, cyberpunk', changed: true})
+            expect(readFileSync(join(dir, 'input', 'style.txt'), 'utf8')).toBe('noir, cyberpunk\n')
+            expect(await writeStyle(target, 'noir, cyberpunk')).toEqual({style: 'noir, cyberpunk', changed: false})
+            expect((await writeStyle(target, '')).changed).toBe(true)
+            expect(readLook(target).style).toBe('')
+            await expect(writeStyle(target, 42)).rejects.toThrow('text')
         } finally {
             removeHeld(dir)
         }

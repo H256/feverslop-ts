@@ -141,6 +141,7 @@ export function projectApi(root: string) {
     saveStory: (text: string) => post<StoryResult>('book', {text}),
     saveStoryBrief: (text: string) => post<{text: string}>('book/brief', {text}),
     saveLook: (change: LookChange) => post<LookResult>('look', change),
+    saveStyle: (style: string) => post<{style: string; changed: boolean}>('look/style', {style}),
     previewConfig: (change: ConfigChange) => post<ConfigImpact>('config', {change, dryRun: true}),
     saveConfig: (change: ConfigChange) => post<ConfigResult>('config', {change}),
     saveTiming: (change: TimingChange) => post<TimingResult>('timing', change),

@@ -1,4 +1,6 @@
-import {join} from 'node:path'
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {dirname, join} from 'node:path'
+import {partialOf, replaceWithPartial} from '../../json-file.ts'
 import {copyKey} from '../../casting.ts'
 import {withProjectLock} from '../../lock.ts'
 import {builtOn, type Project, type StepName} from '../../project.ts'
@@ -78,7 +80,34 @@ export function lookView(kind: EditorKind, data: Data): LookView {
     }
 }
 
-export const readLook = (target: EditorTarget): LookView => lookView(target.kind, dataOf(target))
+export const readLook = (target: EditorTarget): LookView => ({...lookView(target.kind, dataOf(target)), style: readStyle(target.dir)})
+
+// input/style.txt (#1225): the style the look of the whole is written from - tags or a sentence, the same as init --style
+const styleFile = (dir: string) => join(dir, 'input', 'style.txt')
+function readStyle(dir: string): string {
+    try {
+        return readFileSync(styleFile(dir), 'utf8').trim()
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return ''
+        throw error
+    }
+}
+
+/** A new style in input/style.txt: the next plan run sees the changed input and writes the look of the whole, and what is built on it, again. */
+export async function writeStyle(target: EditorTarget, value: unknown): Promise<{style: string; changed: boolean}> {
+    if (typeof value !== 'string') throw new Error('the style must be text')
+    // empty is a style too: the look is then chosen from the story
+    const style = value.replace(/\s+/g, ' ').trim()
+    if (style.length > 2000) throw new Error('the style is longer than 2000 characters')
+    return withProjectLock(target.dir, target.id, () => {
+        const file = styleFile(target.dir)
+        if (style === readStyle(target.dir)) return {style, changed: false}
+        mkdirSync(dirname(file), {recursive: true})
+        writeFileSync(partialOf(file), style ? `${style}\n` : '')
+        replaceWithPartial(file)
+        return {style, changed: true}
+    })
+}
 
 /**
  * The change put into the project data, in place. A changed look of the whole: every look goes and is written anew. A changed text
