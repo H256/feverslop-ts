@@ -13,7 +13,8 @@ const WIDTH = 160
 const HEIGHT = 90
 
 export type FrameStats = {mean: number; peak: number; diff: number}
-export type Finding = {kind: 'black' | 'frozen' | 'cut'; at: number; seconds: number}
+// content: a fault the vision model saw (lib/clip-content.ts, config contentCheck) - `why` says what
+export type Finding = {kind: 'black' | 'frozen' | 'cut' | 'content'; at: number; seconds: number; why?: string}
 
 /** The thresholds, on 8-bit grey values. Start values from #405, checked against our own clips (see the PR). */
 export const QA = {
@@ -136,7 +137,15 @@ export async function checkClip(video: string, cuts: number[], frames?: number):
 }
 
 export const describe = (findings: Finding[]) =>
-    findings.map(f => (f.kind === 'cut' ? `a jump at ${f.at.toFixed(1)} s` : `${f.kind} ${f.at.toFixed(1)}-${(f.at + f.seconds).toFixed(1)} s`)).join(', ')
+    findings
+        .map(f =>
+            f.kind === 'cut'
+                ? `a jump at ${f.at.toFixed(1)} s`
+                : f.kind === 'content'
+                  ? `a fault: ${f.why}`
+                  : `${f.kind} ${f.at.toFixed(1)}-${(f.at + f.seconds).toFixed(1)} s`,
+        )
+        .join(', ')
 
 /** What happened to the takes of a clip: rendered again, or the take before kept since the new one was worse. */
 export type TakeEvent =
