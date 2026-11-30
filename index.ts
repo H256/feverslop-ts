@@ -46,6 +46,7 @@ import {continuityImpact, lostStems, prepareContinuityReplan, projectInputs, son
 import {reviewed} from './lib/review.ts'
 import {stopAfter} from './lib/stages.ts'
 import {castFromLibrary, copyKey} from './lib/casting.ts'
+import {describeInitCast, initCastNote, missingError, missingFromCast, readInitCast, takeInitPictures} from './lib/init-cast.ts'
 import {libraryDir} from './lib/library.ts'
 import {type AssetKind} from './lib/asset-import.ts'
 import {askLayers, STEM_NAMES, stemQuestion, withStems} from './lib/cast-stems.ts'
@@ -223,6 +224,8 @@ log.step(
         ? `${settings.llm.url} ${sourceNote(settings.sources.llmUrl)} · ${settings.llm.model ? `${styles.name(settings.llm.model)} ${sourceNote(settings.sources.llmModel)}` : styles.muted('the only model on the server')}`
         : styles.muted('none configured - fine while every step is cached, else run: bun run setup llm'),
 )
+// a picture set at init without a description gets one now - the story is told around it (#1252)
+if (!args['dry-run']) await describeInitCast(project.dir)
 if (args['dry-run']) {
     await dryRun({project, config, readInput, redoWhole, timelineOutdated, settings, args, render, refresh, only, replanBeats})
     process.exit(0)
@@ -337,7 +340,10 @@ const storyBase = await reviewed(
     project,
     args.review,
     'story',
-    () => project.step('story', '3 · CRAFTING THE STORY', () => ask(storyPrompt(lyrics, storyIdea, config.singerVoice))),
+    () =>
+        project.step('story', '3 · CRAFTING THE STORY', async () =>
+            ask(storyPrompt(lyrics, storyIdea + (await initCastNote(project.dir, await libraryDir())), config.singerVoice)),
+        ),
     story => log.box('Story', story),
 )
 if (storyBase === 'NO STORY') throw new Error('Neither lyrics nor a story idea given')
@@ -438,6 +444,12 @@ const cast = await reviewed(
         for (const l of cast.locations) log.line(`   ${styles.name(l.id)}`)
     },
 )
+
+// the people and places set at init (#1252) must be in the cast - the story was told around them
+{
+    const missing = missingFromCast(readInitCast(project.dir), cast)
+    if (missing.length) throw missingError(missing, `bun index.ts ${projectId} --redo=story tells it again`)
+}
 
 ////////// CASTING - who plays each role and which picture each place has: the project's own or a library asset
 // (casting.json, written once here and then only read - lib/casting.ts). A library asset is copied into the project, so
@@ -553,6 +565,9 @@ const {lookBrief, characterLooks, characterDescriptions, locationLooks, location
     propPictures: config.propPictures,
     singers: singing?.singers ?? [],
 })
+
+// the user's own pictures set at init become their anchors (#1252)
+await takeInitPictures(project.dir, config.sequenceSheets, pictureAsset)
 
 /**
  * The pictures the requests expect, with the Krea 2 prompt to generate each one - a group character (memberCounts[c.id] > 1)

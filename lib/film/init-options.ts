@@ -4,13 +4,16 @@ import {languageName} from '../config.ts'
 import {validProjectId} from '../project-setup.ts'
 import type {FilmConfig} from './config.ts'
 import {filmExists, type FilmSeed} from './setup.ts'
+import {CAST_OPTIONS, CAST_USAGE, castOfOptions, setCast} from '../init-cast.ts'
 
 // A film made by options instead of questions (#827): for a script and for the workspace, which has no terminal to ask in.
 // The wizard of tools/film-init.ts stays for a person at a terminal; both write through writeFilm.
 
 export const FILM_INIT_USAGE =
     'usage: bun run film:init [film-id]   (asks the rest)\n' +
-    '       bun run film:init <film-id> --idea=<text|file> | --screenplay=<file|text> [--style=<text|file>] [--length=<seconds>] [--language=<code|auto>]   (asks nothing)'
+    '       bun run film:init <film-id> --idea=<text|file> | --screenplay=<file|text> [--style=<text|file>] [--length=<seconds>] [--language=<code|auto>] ' +
+    CAST_USAGE +
+    '   (asks nothing)'
 
 const OPTIONS = ['idea', 'screenplay', 'style', 'length', 'language'] as const
 
@@ -26,10 +29,12 @@ export async function filmInitOptions(argv: string[]): Promise<{id: string; seed
     const {values, positionals} = parseArgs({
         args: argv,
         allowPositionals: true,
-        options: Object.fromEntries(OPTIONS.map(name => [name, {type: 'string' as const}])),
+        options: {...Object.fromEntries(OPTIONS.map(name => [name, {type: 'string' as const}])), ...CAST_OPTIONS},
     })
     const given = values as Partial<Record<(typeof OPTIONS)[number], string>>
-    if (!OPTIONS.some(name => given[name] !== undefined)) return undefined
+    // the people and places set before the story (#1252)
+    const cast = castOfOptions(values as {character?: string[]; location?: string[]})
+    if (!OPTIONS.some(name => given[name] !== undefined) && !cast.characters.length && !cast.locations.length) return undefined
 
     const [id, ...more] = positionals
     if (!id) throw new Error('the film id comes first: bun run film:init <film-id> --idea=… | --screenplay=…')
@@ -54,5 +59,5 @@ export async function filmInitOptions(argv: string[]): Promise<{id: string; seed
             throw new Error(`--language: a language code like "en", or "auto", got "${given.language}"`)
         config.dialogueLanguage = given.language
     }
-    return {id, seed: {...(idea ? {idea} : {screenplay: screenplay!}), ...(style ? {style} : {}), config}}
+    return {id, seed: {...(idea ? {idea} : {screenplay: screenplay!}), ...(style ? {style} : {}), config, ...setCast(cast)}}
 }

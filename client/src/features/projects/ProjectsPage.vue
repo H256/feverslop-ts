@@ -59,11 +59,14 @@ const newProject = async () => {
   // the ids there are: a new one is not one of them (#939)
   const taken = projects.value.filter(p => p.kind === 'music').map(p => p.id)
   // the songs of the library a project can start from (#835) - none when the library cannot be read
-  const songs = (await workspace.library().catch(() => undefined))?.songs ?? []
+  const library = await workspace.library().catch(() => undefined)
+  const songs = library?.songs ?? []
+  // the characters and places of the library a person or place can be set from (#1252)
+  const assets = library?.assets ?? []
   const made = await ask({
     title: 'New music video',
     lines: ['Writes projects/<id>/ with what you give here. Nothing is planned or rendered yet.'],
-    body: () => h(NewProjectForm, {draft, songs, taken}),
+    body: () => h(NewProjectForm, {draft, songs, assets, taken}),
     confirm: 'Create',
     submit: async () => {
       const problem = newProjectProblem(draft, taken)
@@ -77,10 +80,11 @@ const newProject = async () => {
 /** A new film: the form becomes the options of `bun run film:init` (#831). */
 const newFilm = async () => {
   const draft = reactive(newFilmDraft())
+  const assets = (await workspace.library().catch(() => undefined))?.assets ?? []
   const made = await ask({
     title: 'New film',
     lines: ['Writes films/<id>/ with what you give here. Nothing is planned or rendered yet.'],
-    body: () => h(NewFilmForm, {draft}),
+    body: () => h(NewFilmForm, {draft, assets}),
     confirm: 'Create',
     submit: async () => {
       const problem = newFilmProblem(draft)

@@ -4,6 +4,8 @@ import {existsSync, readdirSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import type {ProjectConfig} from './config.ts'
 import {readSettingsFile, type RenderEngine} from './settings.ts'
+import {type InitCast, writeInitCast} from './init-cast.ts'
+import {libraryDir} from './library.ts'
 
 export type ProjectSeed = {
     songFile?: string // path to an existing audio file, copied in as input/song.wav, input/song.mp3 or input/song.flac
@@ -13,6 +15,7 @@ export type ProjectSeed = {
     style?: string // input/style.txt - visual style
     musicStyle?: string // input/music-style.txt
     config?: Partial<ProjectConfig>
+    cast?: Required<InitCast> // input/cast.json - people and places set before the story (#1252)
 }
 
 export function projectDir(id: string) {
@@ -53,6 +56,8 @@ export function validProjectId(id: string) {
 /** Writes a new project's input files and config.json (the keys given and clipPrompt: compact - everything else stays default). */
 export async function writeProject(id: string, seed: ProjectSeed) {
     const dir = projectDir(id)
+    // first: it checks the library and the pictures before anything is written
+    if (seed.cast) writeInitCast(dir, seed.cast, await libraryDir())
     const input = (name: string) => join(dir, 'input', name)
     if (seed.songFile) {
         const ext = seed.songFile.toLowerCase().match(/\.(mp3|flac)$/)?.[1] ?? 'wav'

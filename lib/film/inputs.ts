@@ -2,6 +2,7 @@ import type {FilmConfig} from './config.ts'
 import type {FilmInput, FilmStepName} from './store.ts'
 import type {FilmMode, FilmProject} from './types.ts'
 import {readInput} from '../inputs.ts'
+import {initCastInput} from '../init-cast.ts'
 
 // What a film's steps are made from besides each other - the input files and the settings, fingerprinted in project.json -
 // and which steps a film uses at all. For film.ts (syncInputs), --dry-run and bun run status --film.
@@ -14,6 +15,8 @@ export async function filmInputs(dir: string, config: FilmConfig & {targetDurati
     return {
         'idea.txt': {value: await readInput(dir, 'idea.txt'), steps: ['brief']},
         'screenplay.txt': {value: await readInput(dir, 'screenplay.txt'), steps: ['brief']},
+        // the people and places set at init (#1252): the outline is planned around them
+        'cast.json': {value: initCastInput(dir), steps: ['outline']},
         dialogueLanguage: {value: config.dialogueLanguage, steps: ['brief']},
         targetDuration: {value: `${config.targetDuration}:${config.targetDurationSet === true}`, steps: ['outline', 'coverage']},
         'style.txt': {value: await readInput(dir, 'style.txt'), steps: ['lookBrief']},

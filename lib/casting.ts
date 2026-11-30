@@ -13,6 +13,7 @@ import {archiveFiles, versionStamp} from './archive.ts'
 import {type AssetKind, assetPaths, copyAsset, copyPlan} from './asset-import.ts'
 import {type LibraryAsset, libraryFolder, libraryIds, libraryLayout, libraryRef, readLibraryAsset} from './library.ts'
 import {log, styles} from './log.ts'
+import {initCastAssets, initCasting, readInitCast} from './init-cast.ts'
 
 export const CASTING_FILE = 'casting.json'
 export type CastingFile = {characters?: Record<string, string>; locations?: Record<string, string>}
@@ -41,7 +42,12 @@ export const defaultCasting = (cast: Cast): CastingFile => ({
 export function writeCastingOnce(projectDir: string, cast: Cast): boolean {
     const file = join(projectDir, CASTING_FILE)
     if (existsSync(file)) return false
-    writeFileSync(file, JSON.stringify(defaultCasting(cast), null, 2) + '\n')
+    // the library assets set at init (#1252) play their roles from the start
+    const set = initCasting(readInitCast(projectDir))
+    const casting = defaultCasting(cast)
+    for (const section of ['characters', 'locations'] as const)
+        for (const [id, entry] of Object.entries(set[section])) if (casting[section]![id] !== undefined) casting[section]![id] = entry
+    writeFileSync(file, JSON.stringify(casting, null, 2) + '\n')
     return true
 }
 
@@ -213,6 +219,12 @@ export async function castFromLibrary({
     // copyKey -> the library asset that plays it
     const assets = new Map<string, LibraryAsset>()
     for (const entry of casting.entries) assets.set(copyKey(entry.kind, entry.id), (await readLibraryAsset(library, entry.kind, entry.libraryId))!)
+    // a picture of the user's set at init (#1252): its description stands in for the look's as a library asset's does, the
+    // picture itself becomes the anchor (takeInitPictures)
+    const members = {character: cast.characters, location: cast.locations}
+    for (const own of initCastAssets(readInitCast(dir)))
+        if (members[own.kind].some(m => m.id === own.id) && !assets.has(copyKey(own.kind, own.id)))
+            assets.set(copyKey(own.kind, own.id), {kind: own.kind, id: own.id, name: own.name, description: own.description, source: own.source})
     // a role that went back to "project:": the library pictures are put away, the project makes its own again
     const dropped = droppedCopies(copies ?? {}, casting.entries)
     for (const key of dropped) {

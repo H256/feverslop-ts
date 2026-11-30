@@ -96,3 +96,49 @@ test('--restyle needs the look', async () => {
         renderPictures(renderer, [job('mira')], run(dir, {only: new Set(['mira']), args: {again: true, 'new-anchor': false, restyle: true}})),
     ).rejects.toThrow('--restyle needs the look')
 })
+
+// #1252: a person set at init is judged by the style check by itself, drawn again in the look when off - once
+test('a picture set at init that is not in the look is drawn again in it, without --restyle, and judged once', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pictures-'))
+    mkdirSync(join(dir, 'assets', 'characters'), {recursive: true})
+    mkdirSync(join(dir, 'input'), {recursive: true})
+    writeFileSync(
+        join(dir, 'input', 'cast.json'),
+        JSON.stringify({characters: [{name: 'Mira', source: 'input/cast/character-mira.png', description: 'a woman'}]}),
+    )
+    const file = join(dir, 'assets', 'characters', 'mira.png')
+    writeFileSync(file, 'a photo')
+    writeFileSync(`${file}.json`, JSON.stringify({source: 'user', pinned: true}))
+    // ben is the user's too, but not set at init: not judged
+    const ben = join(dir, 'assets', 'characters', 'ben.png')
+    writeFileSync(ben, 'a photo of ben')
+    writeFileSync(`${ben}.json`, JSON.stringify({source: 'user', pinned: true}))
+    const judged: string[] = []
+    const {rendered, renderer} = fakeRenderer()
+    Object.assign(renderer, {
+        restylePicture: async (_p: PictureJob, _source: string, _prompt: string, target: string) => writeFileSync(target, 'drawn again'),
+    })
+    const once = () =>
+        renderPictures(
+            renderer,
+            [job('mira'), job('ben')],
+            run(dir, {
+                look: 'a 90s cartoon',
+                pictureStyle: async () => 'flat cel animation',
+                styleJudge: async (picture: string) => {
+                    judged.push(picture)
+                    return {matches: false, why: 'a photograph'}
+                },
+            }),
+        )
+    await once()
+    expect(judged).toEqual([file])
+    expect(readFileSync(file, 'utf8')).toBe('drawn again')
+    expect(JSON.parse(readFileSync(`${file}.json`, 'utf8'))).toMatchObject({restyledIn: 'a 90s cartoon'})
+    expect(readdirSync(join(dir, 'old', 'attempts'))).toHaveLength(1)
+    // its sheet is drawn anew from the restyled anchor (the fake renderer draws every picture asked)
+    expect(rendered.map(r => r.id)).toContain('mira')
+    // the next run: drawn in this look already, not judged again
+    await once()
+    expect(judged).toEqual([file])
+})
