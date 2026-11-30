@@ -35,6 +35,8 @@ import {unknownIds} from './lib/batch.ts'
 import type {AssetKind} from './lib/asset-import.ts'
 import {applyLibraryText, castFromLibrary, copyKey} from './lib/casting.ts'
 import {libraryDir} from './lib/library.ts'
+import {pictureAsset} from './lib/compose.ts'
+import {describeInitCast, initCastNote, missingError, missingFromCast, readInitCast, takeInitPictures} from './lib/init-cast.ts'
 import {applyDirectionOverlay} from './lib/direction/service.ts'
 import {lockProject} from './lib/lock.ts'
 import {beginRun} from './lib/run-record-view.ts'
@@ -178,6 +180,8 @@ log.step(
         ? `${settings.llm.url} · ${settings.llm.model ? styles.name(settings.llm.model) : styles.muted('the only model on the server')}`
         : styles.muted('none configured - fine while every step is cached, else run: bun run setup llm'),
 )
+// a picture set at init without a description gets one now - the story is told around it (#1252)
+if (!args['dry-run']) await describeInitCast(film.dir)
 if (args['dry-run']) {
     await dryRun()
     process.exit(0)
@@ -221,7 +225,10 @@ if (mode === 'idea') {
         film,
         args.review,
         'outline',
-        () => film.step('outline', '2 · PLANNING THE FILM', () => askJson<Outline>(outlinePrompt(idea, brief, config.targetDuration))),
+        () =>
+            film.step('outline', '2 · PLANNING THE FILM', async () =>
+                askJson<Outline>(outlinePrompt(idea + (await initCastNote(film.dir, await libraryDir())), brief, config.targetDuration)),
+            ),
         value => {
             log.step('Scenes', styles.muted(`(${value.scenes.length}) ${value.scenes.map(s => s.heading).join(' · ')}`))
             log.step('Planned', styles.muted(`${value.scenes.reduce((sum, s) => sum + (Number(s.seconds) || 0), 0)}s`))
@@ -394,6 +401,16 @@ const cast = await reviewed(
     },
 )
 
+// the people and places set at init (#1252) must be in the cast - the story was told around them
+{
+    const missing = missingFromCast(readInitCast(film.dir), cast)
+    if (missing.length)
+        throw missingError(
+            missing,
+            mode === 'screenplay' ? 'name them in the screenplay by these names' : `bun film.ts ${filmId} --redo=outline tells it again`,
+        )
+}
+
 /////////// 4b · CASTING - who plays each role and which picture each place has: the film's own or a library asset (casting.json,
 // as in the music video - lib/casting.ts). A library asset is copied into the film and never rendered; its description
 // stands in for the look and the description of the steps below. A narrator's voice has no picture and no entry.
@@ -413,7 +430,8 @@ const casted = (kind: AssetKind, id: string) => casting.assets.get(copyKey(kind,
 // without, they are drawn from its description - the picture they are drawn after is not the library's
 for (const c of cast.characters) {
     const asset = casted('character', c.id)
-    if (asset && c.states?.length && !config.sequenceSheets)
+    // a picture of the user's set at init (#1252) is no library copy: its sheet is the film's own
+    if (asset && casting.entries.some(e => e.id === c.id && e.kind === 'character') && c.states?.length && !config.sequenceSheets)
         log.warn(
             `${c.id} is library:${asset.id} - its other looks (${c.states.map(s => s.name).join(', ')}) are drawn from the library's description, the face may differ from the library picture`,
         )
@@ -422,7 +440,7 @@ for (const c of cast.characters) {
 if (config.sequenceSheets && config.locationViews)
     for (const l of cast.locations) {
         const asset = casted('location', l.id)
-        if (asset)
+        if (asset && casting.entries.some(e => e.id === l.id && e.kind === 'location'))
             log.warn(
                 `${l.id} is library:${asset.id} - its sheet is the library's, not one of the designed views (locationViews): a shot may name a view its picture does not show`,
             )
@@ -584,6 +602,8 @@ for (const [id, views] of Object.entries(locationViews)) log.step(id, styles.mut
 const props = await film.step('props', '8d · FINDING THE PROPS', async () => toProps((await askJson<{props?: unknown}>(propsPrompt(screenplay, cast))).props))
 for (const prop of props) log.step(prop.id, styles.muted(prop.description))
 
+// the user's own pictures set at init become their anchors (#1252)
+await takeInitPictures(film.dir, config.sequenceSheets, pictureAsset)
 const pictures = filmPictures(cast, {lookBrief, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationViews, props})
 await Bun.write(join(film.dir, 'assets.json'), JSON.stringify(pictures, null, 2))
 stopAfter(until, 'look', film.file, `bun film.ts ${filmId}`)

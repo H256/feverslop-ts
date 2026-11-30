@@ -3,13 +3,16 @@ import {parseArgs} from 'node:util'
 import {languageName, type ProjectConfig, type SingerVoice} from './config.ts'
 import type {RenderEngine} from './settings.ts'
 import {projectExists, type ProjectSeed, validProjectId} from './project-setup.ts'
+import {CAST_OPTIONS, CAST_USAGE, castOfOptions, setCast} from './init-cast.ts'
 
 // A music-video project made by options instead of questions (#827): for a script, and for the workspace, which starts commands
 // with no terminal to ask in. The wizard of tools/init.ts stays for a person at a terminal; both write through writeProject.
 
 export const INIT_USAGE =
     'usage: bun run init [project-id]   (asks the rest)\n' +
-    '       bun run init <project-id> --song=<file> | --idea=<text|file> | --library-song=<song-id> [--lyrics=<text|file>] [--story-idea=<text|file>] [--style=<text|file>] [--music-style=<text|file>] [--singers=auto|<name>,<name>] [--voice=auto|female|male|mixed] [--song-length=<seconds>] [--language=en] [--engine=comfy|wan2gp]   (asks nothing)'
+    '       bun run init <project-id> --song=<file> | --idea=<text|file> | --library-song=<song-id> [--lyrics=<text|file>] [--story-idea=<text|file>] [--style=<text|file>] [--music-style=<text|file>] [--singers=auto|<name>,<name>] [--voice=auto|female|male|mixed] [--song-length=<seconds>] [--language=en] [--engine=comfy|wan2gp] ' +
+    CAST_USAGE +
+    '   (asks nothing)'
 
 /** The options that make init ask nothing: with one of them given, every answer comes from the command line. */
 const OPTIONS = [
@@ -45,10 +48,12 @@ export async function initOptions(argv: string[]): Promise<InitOptions | undefin
     const {values, positionals} = parseArgs({
         args: argv,
         allowPositionals: true,
-        options: Object.fromEntries(OPTIONS.map(name => [name, {type: 'string' as const}])),
+        options: {...Object.fromEntries(OPTIONS.map(name => [name, {type: 'string' as const}])), ...CAST_OPTIONS},
     })
     const given = values as Partial<Record<(typeof OPTIONS)[number], string>>
-    if (!OPTIONS.some(name => given[name] !== undefined)) return undefined
+    // the people and places set before the story (#1252)
+    const cast = castOfOptions(values as {character?: string[]; location?: string[]})
+    if (!OPTIONS.some(name => given[name] !== undefined) && !cast.characters.length && !cast.locations.length) return undefined
 
     const [id, ...more] = positionals
     if (!id) throw new Error('the project id comes first: bun run init <project-id> --song=… | --idea=…')
@@ -89,7 +94,7 @@ export async function initOptions(argv: string[]): Promise<InitOptions | undefin
             ...(voice ? {singerVoice: voice} : {}),
             ...(engine ? {renderEngine: engine} : {}),
         }
-        return {id, seed: {storyIdea, style, config}, librarySong}
+        return {id, seed: {storyIdea, style, config, ...setCast(cast)}, librarySong}
     }
     // a song needs words to plan a story from; an idea writes its own lyrics
     if (!idea && !lyrics && !storyIdea)
@@ -111,5 +116,5 @@ export async function initOptions(argv: string[]): Promise<InitOptions | undefin
         ...(songLength && !given.song ? {songDuration: songLength} : {}),
         ...(engine ? {renderEngine: engine} : {}),
     }
-    return {id, seed: {songFile: given.song, idea, lyrics, storyIdea, style, musicStyle, config}}
+    return {id, seed: {songFile: given.song, idea, lyrics, storyIdea, style, musicStyle, config, ...setCast(cast)}}
 }

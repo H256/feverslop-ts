@@ -1,4 +1,5 @@
 import type {MachineCheck, NewProject} from '../../../../shared/workspace'
+import {type CastRefDraft, castProblem, castRequest} from './castRefs'
 
 /** Who sings on screen (#939): picked from the song by the plan, nobody, or these people - `--singers=auto`, none, or the names. */
 export type SingersMode = 'auto' | 'nobody' | 'names'
@@ -29,6 +30,8 @@ export type NewProjectDraft = {
   singersMode: SingersMode
   singers: string
   language: string
+  /** people and places set before the story (#1252) */
+  cast: CastRefDraft[]
 }
 export const newProjectDraft = (): NewProjectDraft => ({
   name: '',
@@ -47,6 +50,7 @@ export const newProjectDraft = (): NewProjectDraft => ({
   singersMode: 'nobody',
   singers: '',
   language: '',
+  cast: [],
 })
 
 /** The id a name suggests: lowercase, digits and "-", nothing else - as `bun run init` takes it. */
@@ -102,6 +106,7 @@ export function newProjectRequest(draft: NewProjectDraft): NewProject {
     // the same as before: --singers=auto, the names, or nothing - nobody
     singers: draft.singersMode === 'auto' ? 'auto' : draft.singersMode === 'names' ? said(draft.singers)?.trim() : undefined,
     language: said(draft.language)?.trim(),
+    cast: castRequest(draft.cast),
   }
 }
 
@@ -117,7 +122,7 @@ export function newProjectProblem(draft: NewProjectDraft, taken: readonly string
   if (draft.from === 'idea' && draft.songLength.trim() && !(Number(draft.songLength) > 0)) return 'The song length: seconds, a positive number - or empty.'
   if (draft.singersMode === 'names' && !draft.singers.trim()) return 'Who sings: their names, or another choice.'
   if (draft.language.trim() && !languageLabel(draft.language)) return `The language: "${draft.language.trim()}" is no language code - like en or de.`
-  return undefined
+  return castProblem(draft.cast)
 }
 
 /** The checks of the machine in the order they matter: what a run needs and lacks first. */

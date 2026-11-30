@@ -3,7 +3,7 @@ import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 import {existsSync, mkdtempSync, readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {filmInitArgs, initArgs, saidWrong} from './new-project.ts'
+import {castArgs, filmInitArgs, initArgs, saidWrong} from './new-project.ts'
 import {editorHandler} from './server.ts'
 import {setupArgs} from './setup-run.ts'
 import {songType} from './upload.ts'
@@ -169,4 +169,21 @@ describe('what a sent song is, by its first bytes (#939)', () => {
         expect(songType(bytes(0x89, 0x50, 0x4e, 0x47))).toBeUndefined()
         expect(songType(new TextEncoder().encode('RIFF but no wave'))).toBeUndefined()
     })
+})
+
+// #1252: the people and places of the form become --character / --location
+test('the cast of the form becomes options, "=" in a name or a picture refused', () => {
+    expect(
+        initArgs({
+            id: 'x',
+            storyIdea: 'a story',
+            cast: [
+                {kind: 'character', name: 'Mara', source: 'library:mara-red'},
+                {kind: 'location', name: 'Harbour', source: 'C:/tmp/p.png', description: 'grey stones'},
+            ],
+        }),
+    ).toEqual(['x', '--story-idea=a story', '--character=Mara=library:mara-red', '--location=Harbour=C:/tmp/p.png=grey stones'])
+    expect(filmInitArgs({id: 'f', idea: 'an idea', cast: [{kind: 'character', name: 'Mara', source: 'library:m'}]})).toContain('--character=Mara=library:m')
+    expect(() => castArgs([{kind: 'character', name: 'A=B', source: 'library:m'}])).toThrow('no "="')
+    expect(() => castArgs([{kind: 'character', name: 'Mara', source: ''}])).toThrow('cast:')
 })

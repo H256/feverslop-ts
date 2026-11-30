@@ -1188,6 +1188,20 @@ the next run uses it:
   shot planning.
 - Deleting `casting.json` writes it again on the next run, every entry `project:`.
 
+### People and places set at init
+
+`bun run init` and `bun run film:init` (and the workspace's new-project forms) take people and places before the story
+is written: `--character=<name>=<library:id | picture>[=<description>]` and `--location=…`, as often as needed. They
+are kept in `input/cast.json`.
+
+- The story (a film: its outline) is told around them, by these names. A cast without one of them stops the run with
+  the `--redo` that tells the story again.
+- A library asset becomes the role's `casting.json` entry.
+- A picture of your own is copied into `input/cast/`. Without a description, the vision model writes one on the first
+  run. The description stands in for the look's, and the picture becomes the anchor of the role's sheet.
+- After the look, every set picture is judged by the style check. One that is not in the look is drawn again in it
+  (as `--restyle` does), once per look.
+
 ### The asset tools at a glance
 
 | Command | Needs | Does |

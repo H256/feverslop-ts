@@ -6,6 +6,7 @@ import {keepAsPartials} from './partials.ts'
 import {MAX_CLIP_SEC, maxClipFor} from './frames.ts'
 import {isContinuous} from './compose.ts'
 import {splitFightSlots} from './music.ts'
+import {initCastInput} from './init-cast.ts'
 
 // The inputs of a project whose change redoes steps - the files in input/ and the settings of config.json that steps are
 // built on, each with the steps it redoes. One place for index.ts (which redoes them) and bun run status (which only says so).
@@ -36,6 +37,8 @@ export async function projectInputs(dir: string, config: ProjectConfig): Promise
         'song.wav': {value: existsSync(songFile) ? await Bun.file(songFile).bytes() : '', steps: ['music', 'stems']},
         'lyrics.txt': {value: await readInput(dir, 'lyrics.txt'), steps: ['story', 'transcript', 'singing', 'songStyle']},
         'story-idea.txt': {value: await readInput(dir, 'story-idea.txt'), steps: ['story']},
+        // the people and places set at init (#1252): the story is told around them
+        'cast.json': {value: initCastInput(dir), steps: ['story'], assumed: ''},
         'style.txt': {value: await readInput(dir, 'style.txt'), steps: ['lookBrief'], assumed: ''},
         singers: {value: JSON.stringify(config.singers), steps: ['singing'], assumed: '[]'},
         singerVoice: {value: config.singerVoice, steps: ['story', 'songStyle'], assumed: 'auto'},

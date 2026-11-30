@@ -2,9 +2,11 @@
 import FormField from '../../components/FormField.vue'
 import StyleTagsField from '../../components/StyleTagsField.vue'
 import type {NewFilmDraft} from './newFilm'
+import type {LibraryEntry} from '../../../../shared/workspace'
+import CastRefsField from './CastRefsField.vue'
 
 /** What a new film is made from, filled into the caller's draft: the options of `bun run film:init` (#831). */
-defineProps<{draft: NewFilmDraft}>()
+defineProps<{draft: NewFilmDraft; assets: LibraryEntry[]}>()
 </script>
 
 <template>
@@ -23,13 +25,14 @@ defineProps<{draft: NewFilmDraft}>()
       ><textarea v-model="draft.text" rows="6"
     /></FormField>
     <StyleTagsField v-model="draft.style" />
+    <CastRefsField :cast="draft.cast" :assets="assets" />
     <div class="nf-pair">
       <FormField :label="draft.from === 'idea' ? 'Length in seconds (empty: the default)' : 'Plan it to a length (empty: as the screenplay needs)'"
         ><input v-model="draft.length" type="text" inputmode="numeric" placeholder="90"
       /></FormField>
       <FormField v-if="draft.from === 'idea'" label="Dialogue language"><input v-model="draft.language" type="text" placeholder="en, or auto" /></FormField>
     </div>
-    <p class="muted nf-note">The same as <code>bun run film:init &lt;id&gt; --idea=… | --screenplay=…</code>.</p>
+    <p class="muted nf-note">The same as <code>bun run film:init &lt;id&gt; --idea=… | --screenplay=… [--character=…] [--location=…]</code>.</p>
   </div>
 </template>
 

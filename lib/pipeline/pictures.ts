@@ -1,4 +1,6 @@
-import {existsSync} from 'node:fs'
+import {existsSync, readFileSync} from 'node:fs'
+import {initCastIds, readInitCast} from '../init-cast.ts'
+import {checkStyles} from '../style-check.ts'
 import {basename, join} from 'node:path'
 import {renderAll, warnFixedSeed} from '../batch.ts'
 import type {RenderConfig} from '../config.ts'
@@ -35,6 +37,17 @@ export type PictureRun = {
     look?: string
     // the style the pictures are drawn again in, from the look (an LLM call; a test answers it)
     pictureStyle?: (look: string) => Promise<string>
+    // the style check of the pictures set at init (a vision call; a test answers it)
+    styleJudge?: Parameters<typeof checkStyles>[4]
+}
+
+/** Was this anchor drawn again in this look already (its sidecar says so)? */
+function restyledIn(anchor: string, look: string): boolean {
+    try {
+        return existsSync(`${anchor}.json`) && (JSON.parse(readFileSync(`${anchor}.json`, 'utf8')) as {restyledIn?: string}).restyledIn === look
+    } catch {
+        return false
+    }
 }
 
 /** A picture with `baseId` is another look of that character: drawn after it, with its seed - that keeps the face. */
@@ -48,11 +61,24 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
     const chosen = edited === undefined ? named : named.map(p => ({...p, prompt: edited}))
     // --restyle (#1228): each anchor drawn again in the look first, while it is still in place - it goes in as the anchor below
     const restyled = new Map<string, string>()
-    if (args.restyle) {
-        if (!look) throw new Error('--restyle needs the look of the project - plan up to the look first')
-        const style = (await (run.pictureStyle ?? (async (l: string) => pictureStyleLine(await askJson(pictureStylePrompt(l)))))(look)).trim()
+    if (args.restyle && !look) throw new Error('--restyle needs the look of the project - plan up to the look first')
+    // the people and places set at init (#1252): judged by the style check by themselves, drawn again in the look when off - once,
+    // an anchor drawn again in this look is not judged again
+    const autoRestyle = new Set<string>()
+    if (!args.restyle && look) {
+        const set = initCastIds(readInitCast(dir))
+        const judged = chosen.filter(p => set.has(p.id) && !restyledIn(join(dir, ownPictureTarget(p, config.sequenceSheets)), look))
+        if (judged.length)
+            for (const {id, check} of await checkStyles(dir, judged, look, config.sequenceSheets, run.styleJudge))
+                if (!check.matches) {
+                    log.step('Off-style', `${styles.name(id)} ${styles.muted(`- ${check.why}; drawn again in the look`)}`)
+                    autoRestyle.add(id)
+                }
+    }
+    if (args.restyle || autoRestyle.size) {
+        const style = (await (run.pictureStyle ?? (async (l: string) => pictureStyleLine(await askJson(pictureStylePrompt(l)))))(look!)).trim()
         log.step('Style', styles.muted(style))
-        for (const picture of chosen) {
+        for (const picture of args.restyle ? chosen : chosen.filter(p => autoRestyle.has(p.id))) {
             const anchor = join(dir, ownPictureTarget(picture, config.sequenceSheets))
             if (!existsSync(anchor)) {
                 log.warn(`${picture.id}: no picture to draw again yet - it is rendered from its prompt, in the look`)
@@ -61,6 +87,8 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
             const target = `${anchor}.restyled.png`
             await renderer.restylePicture(picture, anchor, restylePrompt(picture.kind, style), target)
             restyled.set(picture.id, target)
+            // without --again nothing else puts the old picture and sheet away: the sheet is drawn anew from the restyled anchor
+            if (!args.again) log.step('Again', `${picture.id} ${styles.muted(`- the old one is in ${putAwayPicture(picture, dir, config, true)}`)}`)
         }
     }
     // --again always comes with --only (lib/run-options.ts): it is about the pictures among them

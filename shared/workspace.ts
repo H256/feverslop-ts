@@ -92,9 +92,15 @@ export type NewProject = {
     voice?: string // who sings the song: auto, female, male or mixed (--voice)
     songLength?: string // seconds, for a song to be made (--song-length)
     language?: string
+    cast?: NewCastRef[]
 }
+/**
+ * A person or place set before the story (#1252): `--character` / `--location` of init and film:init. source: "library:<id>",
+ * or the path of a picture (one sent by the form, /api/uploads/cast-picture); description: empty for the vision model to write.
+ */
+export type NewCastRef = {kind: 'character' | 'location'; name: string; source: string; description?: string}
 /** A new film, as the start page's form asks it: the options of `bun run film:init` (#831, #827). */
-export type NewFilm = {id: string; idea?: string; screenplay?: string; style?: string; length?: string; language?: string}
+export type NewFilm = {id: string; idea?: string; screenplay?: string; style?: string; length?: string; language?: string; cast?: NewCastRef[]}
 /** Another music video with finished characters or places of a kind: what import-asset can take over (#835). */
 export type AssetSource = {project: string; assets: {id: string; name: string; described: boolean}[]}
 /** The settings of this machine's servers, keys masked: `bun run setup show --json` (#827, #831). */

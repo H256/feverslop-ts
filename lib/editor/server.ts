@@ -15,7 +15,7 @@ import {doctor} from '../doctor.ts'
 import {settingsView} from '../setup-options.ts'
 import {runSetup} from './setup-run.ts'
 import {createFilm, createProject} from './new-project.ts'
-import {SONG_MAX_BYTES, takeSongUpload, UploadRefused} from './upload.ts'
+import {checkUploadSize, SONG_MAX_BYTES, takeCastPictureUpload, takeSongUpload, UploadRefused} from './upload.ts'
 import {failure, json, MEDIA_TYPES, mediaFile, notFound, refused} from './http.ts'
 import {findRoute, LIBRARY_ROUTES, PROJECT_ROUTES, type Route} from './project-routes.ts'
 // what the tests and the tools take from the server, from where it lives now
@@ -205,6 +205,15 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
                         const length = Number(request.headers.get('content-length') ?? 0)
                         if (length > SONG_MAX_BYTES + 64 * 1024) throw new UploadRefused(`the song is too large - at most ${SONG_MAX_BYTES / 1024 / 1024} MB`)
                         return json(await takeSongUpload((await request.formData()).get('song')))
+                    } catch (e) {
+                        return refused(e)
+                    }
+                }
+                // a picture of a person or place set in the form of a new project or film (#1252): the file itself, kept until init copies it
+                if (parts[1] === 'uploads' && parts[2] === 'cast-picture' && post) {
+                    try {
+                        checkUploadSize(request)
+                        return json(await takeCastPictureUpload((await request.formData()).get('picture')))
                     } catch (e) {
                         return refused(e)
                     }

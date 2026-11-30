@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import type {LibrarySongEntry} from '../../../../shared/workspace'
+import type {LibraryEntry, LibrarySongEntry} from '../../../../shared/workspace'
+import CastRefsField from './CastRefsField.vue'
 import {workspace} from '../../api/workspace'
 import DisclosureBox from '../../components/DisclosureBox.vue'
 import FormField from '../../components/FormField.vue'
@@ -13,7 +14,7 @@ import {idProblem, LANGUAGES, languageLabel, suggestedId, type NewProjectDraft} 
  * (#835) comes with its lyrics, stems and timing. #939: a name the id is suggested from, a song chosen as a file and sent, who
  * sings and the language as choices - each still what the command takes.
  */
-const props = defineProps<{draft: NewProjectDraft; songs: LibrarySongEntry[]; taken: readonly string[]}>()
+const props = defineProps<{draft: NewProjectDraft; songs: LibrarySongEntry[]; assets: LibraryEntry[]; taken: readonly string[]}>()
 
 // the id follows the name until it is changed by hand
 const setName = (name: string) => {
@@ -159,6 +160,7 @@ const language = computed(() => languageLabel(props.draft.language))
     </div>
     <h3 class="np-head">Look</h3>
     <StyleTagsField v-model="draft.style" />
+    <CastRefsField :cast="draft.cast" :assets="assets" />
     <DisclosureBox title="More about the video (optional)" quiet>
       <div class="np-form np-more">
         <FormField label="Story idea"><textarea v-model="draft.storyIdea" rows="2" placeholder="What the video shows" /></FormField>

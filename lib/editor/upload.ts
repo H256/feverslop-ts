@@ -80,7 +80,7 @@ const SONG_KEPT_MS = 24 * 60 * 60 * 1000
 /** Songs sent for a form that was closed instead of created: gone after a day, when the next one comes. */
 export function sweepSongUploads(now = Date.now()) {
     for (const name of readdirSync(tmpdir())) {
-        if (!name.startsWith(SONG_FOLDER)) continue
+        if (!name.startsWith(SONG_FOLDER) && !name.startsWith(CAST_FOLDER)) continue
         const folder = join(tmpdir(), name)
         try {
             if (now - statSync(folder).mtimeMs > SONG_KEPT_MS) rmSync(folder, {recursive: true, force: true})
@@ -117,4 +117,29 @@ export async function takeSongUpload(value: unknown): Promise<{file: string; nam
 export function uploadedSongFolder(path: string): string | undefined {
     const folder = dirname(resolve(path))
     return dirname(folder) === resolve(tmpdir()) && basename(folder).startsWith(SONG_FOLDER) ? folder : undefined
+}
+
+// A picture of a person or place set in the form of a new project (#1252): sent before the project exists, so it is kept like a
+// song - in a folder of its own until `bun run init … --character=<name>=<that file>` has copied it in, or a day has passed.
+const CAST_FOLDER = 'workspace-cast-'
+
+/** The picture of a form field for a new project's cast, put into a folder of its own: its path and the name it had. */
+export async function takeCastPictureUpload(value: unknown): Promise<{file: string; name: string}> {
+    sweepSongUploads()
+    const {folder, file} = await takePictureUpload(value)
+    // the folder of its own gets the name the sweep and uploadedCastFolder know
+    const kept = mkdtempSync(join(tmpdir(), CAST_FOLDER))
+    const target = join(kept, basename(file))
+    try {
+        await Bun.write(target, Bun.file(file))
+    } finally {
+        rmSync(folder, {recursive: true, force: true})
+    }
+    return {file: target, name: value instanceof File ? value.name.replace(/[\/]/g, '').slice(0, 200) : ''}
+}
+
+/** Whether a path is a picture taken by takeCastPictureUpload - its folder goes once the project has it. */
+export function uploadedCastFolder(path: string): string | undefined {
+    const folder = dirname(resolve(path))
+    return dirname(folder) === resolve(tmpdir()) && basename(folder).startsWith(CAST_FOLDER) ? folder : undefined
 }
