@@ -192,7 +192,8 @@ describe('the model behind an alias', () => {
             configureLlm({url: `http://localhost:${strata.port}/v1`})
             expect(await ask({instructions: 'i', input: 'x', reasoning: 'none'})).toBe('ok')
             expect(bodies[0]).toMatchObject({model: 'iq3_s', chat_template_kwargs: {enable_thinking: false}})
-            expect(bodies[0]).not.toHaveProperty('reasoning')
+            // strata reads only this on the Responses API - chat_template_kwargs is ignored there
+            expect(bodies[0]).toMatchObject({reasoning: {effort: 'none'}})
         } finally {
             configureLlm({url: `http://localhost:${server.port}/v1`})
             void strata.stop(true)

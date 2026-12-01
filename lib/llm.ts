@@ -252,13 +252,16 @@ const reasoningAdapters: {
         apply: (p, level) => ({...p, instructions: `Reasoning strength: ${level === 'none' ? 'low' : level}\n\n${p.instructions ?? ''}`}),
     },
     // Qwen 3.8 reads reasoning_effort from chat_template_kwargs, but only while enable_thinking is also true -
-    // thinking is off by default, so reasoning_effort alone is silently ignored (no thinking at all, any level)
+    // thinking is off by default, so reasoning_effort alone is silently ignored (no thinking at all, any level); strata
+    // ignores chat_template_kwargs on the Responses API and thought ~6,000 tokens per blocking beat - reasoning.effort none stops it
     {
         match: /qwen3\.8/i,
         apply: (p, level) =>
             ({
                 ...p,
-                chat_template_kwargs: level === 'none' ? {enable_thinking: false} : {enable_thinking: true, reasoning_effort: level},
+                ...(level === 'none'
+                    ? {chat_template_kwargs: {enable_thinking: false}, reasoning: {effort: 'none' as const}}
+                    : {chat_template_kwargs: {enable_thinking: true, reasoning_effort: level}}),
             }) as ResponseCreateParamsStreaming,
     },
     // The other Qwen 3 models think by default and take no level: reasoning_effort low and high came out the same with
