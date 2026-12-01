@@ -98,3 +98,22 @@ export function giveLayers(
     }
     return {given, dropped}
 }
+
+// the melodic layers one instrument can end up in: a synth "with keys" was given piano while it is heard in other (lyra, #1261)
+const MELODIC: readonly PropStem[] = ['other', 'piano', 'guitar']
+// shortcut: one fixed gap in mean loudness, no per-song calibration - tune it if a quiet but real part gets warned
+const SILENT_GAP_DB = 20
+
+/** The mean loudness of a layer in dB, from its frame powers (stemFramePower). */
+export const meanDb = (powers: number[]) => 10 * Math.log10(powers.reduce((a, b) => a + b, 0) / Math.max(1, powers.length) || 1e-12)
+
+/**
+ * A player's melodic layer far quieter than another melodic layer of the song: the instrument is never "heard", every shot
+ * where its player plays is flagged and sent back to the model (#1261). Returns the louder layer to name in the warning.
+ */
+export function silentStem(stem: PropStem, db: Partial<Record<PropStem, number>>): PropStem | undefined {
+    const own = db[stem]
+    if (!MELODIC.includes(stem) || own === undefined) return undefined
+    const louder = MELODIC.filter(s => s !== stem && db[s] !== undefined && db[s]! - own >= SILENT_GAP_DB).sort((a, b) => db[b]! - db[a]!)
+    return louder[0]
+}

@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'bun:test'
-import {castStemsPrompt, giveLayers, stemQuestion, withStems} from './cast-stems.ts'
+import {castStemsPrompt, giveLayers, meanDb, silentStem, stemQuestion, withStems} from './cast-stems.ts'
 
 // tides-of-eternal-flame-261113: the guitarist has no layer, the bassist and the drummer have theirs (#1085)
 const cast = [
@@ -97,5 +97,21 @@ describe('giveLayers - the repair of a planned project (#1085)', () => {
         const untouched = project()
         expect(giveLayers(untouched, [{name: 'Kael'}], [{name: 'Kael', propStem: ''}])).toEqual({given: [], dropped: []})
         expect(Object.keys(untouched)).toContain('shotMoments')
+    })
+})
+
+describe('silentStem - a player bound to a layer that is near silent (#1261)', () => {
+    test('lyra: the synth on piano (-58 dB) while other is loud (-26 dB) names other', () => {
+        expect(silentStem('piano', {piano: -58, other: -26, guitar: -28})).toBe('other')
+    })
+    test('a layer within the gap is no warning', () => {
+        expect(silentStem('piano', {piano: -35, other: -26})).toBeUndefined()
+    })
+    test('drums and bass are not compared with the melodic layers', () => {
+        expect(silentStem('bass', {bass: -60, other: -20})).toBeUndefined()
+    })
+    test('meanDb of a full-scale square is 0, of silence is very low', () => {
+        expect(meanDb([1, 1])).toBe(0)
+        expect(meanDb([0, 0])).toBeLessThan(-100)
     })
 })
