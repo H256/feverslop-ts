@@ -161,7 +161,7 @@ const PLAN_RULES: {rule: string; when?: (b: BeatNeeds) => boolean}[] = [
         rule: `Every character in a text field (staging, action, state, frame, motion, rest, camera, view, end) is written as their "name" from "cast" in braces - {Kara}, {Orcs} - exactly as spelled there, also a group character acting as several individuals, and never the "id" or a generic stand-in ("the orc", "an old woman") for someone of the cast: the braces bind the sentence to that character's reference picture, so every shot reads on its own. The names in "characters:" and after "person:" and "end:" are plain, without braces.`,
     },
     {
-        rule: `A beat may list "music": for each of its shots, in order, who is heard singing in the song at that point ("sings") and whose instrument is heard ("plays"). It is the song itself and it decides, whatever the beat's "summary" or "moments" say.`,
+        rule: `A beat may list "music": for each of its shots, in order, who is heard singing in the song at that point ("sings") and whose instrument is heard ("plays"), and the players whose instrument is not heard in it ("silent": "playing: no" for them, their hands do not play, whatever the beat says they do). It is the song itself and it decides, whatever the beat's "summary" or "moments" say.`,
         when: b => b.sings || b.plays,
     },
     {
@@ -445,6 +445,8 @@ export function planPrompt(
                     ].filter(Boolean)
                     return said.length ? `${nameOf(p.characterId)} (${said.join('; ')})` : nameOf(p.characterId)
                 }),
+            // the players not heard in the shot, by name: left out of "plays" only, they were written playing anyway (#1250)
+            ...(props.some(p => !p.activePerShot[j]) ? {silent: props.filter(p => !p.activePerShot[j]).map(p => nameOf(p.characterId))} : {}),
         }))
     }
     // what the beats of this call have: the rules only some beats need are left out of the others (#825)
