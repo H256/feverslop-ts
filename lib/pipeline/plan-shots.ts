@@ -251,13 +251,12 @@ export async function planShots(run: ShotRun) {
                           continue
                       }
                       // asked again, only the flagged shots of the call are written again, each run of them alone with its own
-                      // problems and the shots around it as they are (#1257); an answer with other shots than asked for gives the
-                      // whole call to the old way, once
+                      // problems and the shots around it as they are (#1257); an answer with other shots than asked for keeps the
+                      // shots it was asked for as they were - like an unusable second answer, it never costs another call
                       const runs = previous && previous.shots.length >= to ? repairRuns(before!.issues, from, to) : undefined
                       if (runs?.length) {
                           const block = previous!.shots.slice(from, to)
                           let ends: Record<string, string> | undefined
-                          let whole = true
                           for (const run of runs) {
                               const label = `${beat.id} · repair shots ${run.from + 1}-${run.to} of ${total}`
                               log.step('Shots', styles.name(label))
@@ -276,22 +275,19 @@ export async function planShots(run: ShotRun) {
                                   }),
                               )
                               if (parsed.shots.length !== run.to - run.from) {
-                                  whole = false
-                                  break
+                                  log.warn(
+                                      `${beat.id}, shots ${run.from + 1}-${run.to}: the repair came back with other shots than asked for - they stay as they were`,
+                                  )
+                                  continue
                               }
                               block.splice(run.from - from, run.to - run.from, ...parsed.shots)
+                              changed.push(...Array.from({length: run.to - run.from}, (_, k) => run.from + k))
                               if (run.to === total && Object.keys(parsed.ends).length) ends = parsed.ends
                           }
-                          if (whole) {
-                              if (from === 0) raw.staging = blocking?.staging ?? previous!.staging
-                              raw.shots.push(...block)
-                              if (to === total) raw.ends = blocking?.ends ?? ends ?? previous!.ends
-                              changed.push(...runs.flatMap(r => Array.from({length: r.to - r.from}, (_, k) => r.from + k)))
-                              continue
-                          }
-                          log.warn(
-                              `${beat.id}, shots ${from + 1}-${to}: the repair came back with other shots than asked for - the whole call is written again`,
-                          )
+                          if (from === 0) raw.staging = blocking?.staging ?? previous!.staging
+                          raw.shots.push(...block)
+                          if (to === total) raw.ends = blocking?.ends ?? ends ?? previous!.ends
+                          continue
                       }
                       if (previous) changed.push(...Array.from({length: to - from}, (_, k) => from + k))
                       let chunk: ReturnType<typeof parseShotLines> | undefined
