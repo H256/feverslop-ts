@@ -72,7 +72,7 @@ import {applyAnnotations, parseFountain} from './lib/film/fountain-import.ts'
 import {askFilmJson as askJson} from './lib/film/json.ts'
 import {filmBuiltOn, FILM_STEP_NAMES, FilmStore, type FilmStepName} from './lib/film/store.ts'
 import type {Brief, FilmMode, LocationView, Outline} from './lib/film/types.ts'
-import {ask, configureLlm} from './lib/llm.ts'
+import {ask, configureLlm, configureThinking} from './lib/llm.ts'
 import {jsonOutput, keepLogIn, log, styles} from './lib/log.ts'
 import type {DryRun} from './shared/workspace.ts'
 import {characterDescriptionPrompt, characterLookPrompt, locationDescriptionPrompt, locationLookPrompt, lookBriefPrompt} from './lib/prompts.ts'
@@ -166,6 +166,7 @@ const settings = await loadSettings({
     comfy: args.comfy,
 })
 configureLlm(settings.llm, {endsRun: true})
+configureThinking(config.llm.thinking)
 // your own picture as the anchor: its description first - the clips and its sheet are planned from it (lib/own-picture.ts)
 if (args['picture-anchor'] && !args['dry-run']) {
     if (!existsSync(args['picture-anchor'])) log.usageError(`--picture-anchor: no file ${args['picture-anchor']}`, usage)

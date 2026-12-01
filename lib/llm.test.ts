@@ -1,5 +1,5 @@
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
-import {applyReasoning, ask, askJson, configureLlm, EmptyAnswerError, modelNames, TruncatedError} from './llm.ts'
+import {applyReasoning, ask, askJson, configureLlm, EmptyAnswerError, modelNames, thinkingFor, TruncatedError} from './llm.ts'
 
 // A fake server that speaks the part of the OpenAI Responses API the pipelines use (model list, a streamed answer), so ask() and askJson() are
 // tested with their retries - cut-off and empty answers - without a language model.
@@ -194,5 +194,19 @@ describe('the model behind an alias', () => {
             configureLlm({url: `http://localhost:${server.port}/v1`})
             void strata.stop(true)
         }
+    })
+})
+
+describe('thinking per planning step (#1258)', () => {
+    test("a step set in the project sends its calls with that level; default and unset keep the call's own", () => {
+        const thinking = {shotMoments: 'off', beats: 'high', other: 'low'} as const
+        expect(thinkingFor(thinking, 'shotMoments', 'medium')).toBe('none')
+        expect(thinkingFor(thinking, 'beats', 'none')).toBe('high')
+        expect(thinkingFor({shotMoments: 'default'}, 'shotMoments', 'medium')).toBe('medium')
+        expect(thinkingFor({}, 'blocking', 'low')).toBe('low')
+        // a step without a setting of its own, and a call outside any step, take "other"
+        expect(thinkingFor(thinking, 'characterLooks', 'medium')).toBe('low')
+        expect(thinkingFor(thinking, undefined, 'medium')).toBe('low')
+        expect(thinkingFor({shotMoments: 'off'}, 'blocking', 'medium')).toBe('medium')
     })
 })

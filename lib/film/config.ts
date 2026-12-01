@@ -18,6 +18,7 @@ import {
     resolutionProblem,
     seedProblem,
     workflowProblem,
+    type LlmConfig,
 } from '../config.ts'
 import type {Finish} from '../finish.ts'
 import {postworkProblem} from '../postwork/config.ts'
@@ -80,7 +81,7 @@ export type FilmConfig = {
     // a score file in input/ (score.mp3, .wav, .flac, .m4a or .ogg) is mixed under the film at this volume in dB (relative to the film's own sound),
     // and ducks under the dialogue
     scoreVolume: number
-    llm: {model?: string} // a project may use another model than the settings - never another server or key
+    llm: LlmConfig['llm'] // a project may use another model and thinking than the settings - never another server or key
 }
 
 export const filmDefaults: FilmConfig = {
