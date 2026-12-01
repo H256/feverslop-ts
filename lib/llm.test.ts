@@ -138,8 +138,8 @@ describe('applyReasoning', () => {
         expect(applyReasoning(prompt('qwen3.8-30b'), 'low')).toMatchObject({chat_template_kwargs: {enable_thinking: true, reasoning_effort: 'low'}})
         expect(applyReasoning(prompt('qwen3.8-30b'), 'none')).toMatchObject({chat_template_kwargs: {enable_thinking: false}})
     })
-    test('a model that cannot switch it off thinks at low for none', () => {
-        expect(applyReasoning(prompt('gemma-4-26b'), 'none')).toMatchObject({reasoning: {effort: 'low'}})
+    test('Gemma switches it off for none, a model that cannot thinks at low (#1258)', () => {
+        expect(applyReasoning(prompt('gemma-4-26b'), 'none')).toMatchObject({chat_template_kwargs: {enable_thinking: false}})
         expect(applyReasoning(prompt('muse-glimmer'), 'none').instructions).toContain('Reasoning strength: low')
     })
 })

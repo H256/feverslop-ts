@@ -27,7 +27,7 @@ import {unknownIds} from './lib/batch.ts'
 import {directionNotTaken} from './lib/direction/service.ts'
 import {lockProject} from './lib/lock.ts'
 import {beginRun} from './lib/run-record-view.ts'
-import {projectLyricSections, separateInstrumentStems, stemActivity} from './lib/music.ts'
+import {projectLyricSections, separateInstrumentStems, stemActivity, stemFramePower} from './lib/music.ts'
 import {groupMemberId, pictureAsset} from './lib/compose.ts'
 import {takeOwnDescription} from './lib/own-picture.ts'
 import {type PictureJob, Renderer} from './lib/render.ts'
@@ -49,7 +49,7 @@ import {castFromLibrary, copyKey} from './lib/casting.ts'
 import {describeInitCast, initCastNote, missingError, missingFromCast, readInitCast, takeInitPictures} from './lib/init-cast.ts'
 import {libraryDir} from './lib/library.ts'
 import {type AssetKind} from './lib/asset-import.ts'
-import {askLayers, STEM_NAMES, stemQuestion, withStems} from './lib/cast-stems.ts'
+import {askLayers, meanDb, silentStem, STEM_NAMES, stemQuestion, withStems} from './lib/cast-stems.ts'
 import {askStanding, holdersOf, withStanding} from './lib/cast-standing.ts'
 import {castPrompt, songLyricsPrompt, songStylePrompt, storyPrompt, summaryPrompt} from './lib/prompts.ts'
 import {messageOf} from './lib/text.ts'
@@ -519,6 +519,17 @@ const propActivity =
               })
               const result: NonNullable<typeof project.data.propActivity> = {}
               for (const [stemName, activity] of measured) result[stemName] = await activity
+              // a player on a near-silent melodic layer is never heard - every shot of them is flagged later (#1261)
+              const db: Partial<Record<PropStem, number>> = {}
+              for (const stemName of ['other', 'piano', 'guitar'] as const)
+                  if (allStems[stemName]) db[stemName] = meanDb(await stemFramePower(join(project.dir, allStems[stemName]!)))
+              for (const c of cast.characters.filter(c => c.propStem)) {
+                  const louder = silentStem(c.propStem!, db)
+                  if (louder)
+                      log.warn(
+                          `${c.name}'s ${c.prop} is bound to the ${c.propStem} layer, which is near silent (${db[c.propStem!]!.toFixed(0)} dB) while ${louder} is heard (${db[louder]!.toFixed(0)} dB) - the instrument may be in ${louder}: change its layer on the cast page, or propStem in project.json, then --redo=propActivity`,
+                      )
+              }
               return result
           })
         : undefined
