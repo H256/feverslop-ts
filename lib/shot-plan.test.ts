@@ -548,3 +548,26 @@ describe('a shot outside the place of its beat (#823)', () => {
         expect(readBeatPlan({shots: [{action: '{Cael} pushes the door open', characters: ['Cael']}]}, beat, [cael, maren], 1)!.problems).toEqual([])
     })
 })
+
+describe('a name in the text of someone not in the shot (#1262)', () => {
+    const shot = (size: string, extra: Record<string, unknown> = {}) =>
+        readBeatPlan({shots: [{action: '{Cael} turns to {Maren}', characters: ['Cael'], size, ...extra}]}, beat, [cael, maren], 1)!
+    test('a shot with room takes them in, as a note and no problem', () => {
+        const r = shot('medium')
+        expect(r.plan.shots[0]!.characters).toEqual(['cael', 'maren'])
+        expect(r.problems).toEqual([])
+        expect(r.notes.some(n => n.includes('Maren - put in'))).toBe(true)
+    })
+    test('a wide shot holds everybody', () => {
+        expect(shot('wide').problems).toEqual([])
+    })
+    test('a full shot keeps the problem', () => {
+        const r = shot('extreme')
+        expect(r.plan.shots[0]!.characters).toEqual(['cael'])
+        expect(r.problems.some(p => p.includes('the text names Maren'))).toBe(true)
+    })
+    test('a shot without a size and a hands shot are asked again', () => {
+        expect(shot('').problems.some(p => p.includes('the text names Maren'))).toBe(true)
+        expect(shot('medium', {hands: 'Cael'}).problems.some(p => p.includes('the text names Maren'))).toBe(true)
+    })
+})

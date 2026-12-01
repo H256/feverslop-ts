@@ -275,11 +275,18 @@ export function readBeatPlan(
         )
         for (const token of written.unknown)
             problem(j, `shot ${j + 1}: "{${token}}" is not one of the characters - write the names of the cast in braces, exactly as in "cast"`)
-        const strangers = onScreen.filter(c => !ids.includes(c.id) && written.ids.includes(c.id)).map(c => c.name)
-        if (strangers.length)
+        const strangers = onScreen.filter(c => !ids.includes(c.id) && written.ids.includes(c.id))
+        // the shot has room for them (its size holds them, a wide shot holds everybody): the code puts them in the shot and the
+        // beat costs no second answer (#1262) - a hands shot keeps its one player, and a shot without a size is asked again
+        const shotSize = SIZES.find(s => s === text(e.size).toLowerCase())
+        const holds = shotSize === 'wide' ? Number.MAX_SAFE_INTEGER : shotSize ? SHOT_ROOM[shotSize]! : 0
+        if (strangers.length && !text(e.hands) && ids.length + strangers.length <= holds) {
+            ids.push(...strangers.map(c => c.id))
+            notes.push(`shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')} - put in the shot's characters`)
+        } else if (strangers.length)
             problem(
                 j,
-                `shot ${j + 1}: the text names ${strangers.join(', ')}, who ${strangers.length > 1 ? 'are' : 'is'} not in the shot's characters - leave them out of the text, or put them in the shot`,
+                `shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')}, who ${strangers.length > 1 ? 'are' : 'is'} not in the shot's characters - leave them out of the text, or put them in the shot`,
             )
         // the planner's own word that the shot is outside the place of the beat (#823): the clip has a picture of the place only - a
         // camera in the corridor looking at a closed door showed the model nothing it had a picture of
