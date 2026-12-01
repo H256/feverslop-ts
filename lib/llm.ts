@@ -233,8 +233,10 @@ export function configureThinking(thinking: Thinking | undefined) {
 export function thinkingFor(thinking: Thinking, step: string | undefined, own: ReasoningStrength): ReasoningStrength {
     const named = (THINKING_STEPS as readonly string[]).includes(step ?? '') ? (step as keyof Thinking) : 'other'
     const set = thinking[named]
-    return !set || set === 'default' ? own : set === 'off' ? 'none' : set
+    return !set || set === 'default' ? (STEP_DEFAULTS[named] ?? own) : set === 'off' ? 'none' : set
 }
+// the shots think off unless a project says otherwise: ~9x faster on a 35B model and judged as good or better (#1250)
+const STEP_DEFAULTS: Partial<Record<keyof Thinking, ReasoningStrength>> = {shotMoments: 'none'}
 
 // Models control their thinking differently - the first matching entry wins,
 // everything else gets the standard `reasoning.effort` field.

@@ -201,11 +201,13 @@ describe('the model behind an alias', () => {
 })
 
 describe('thinking per planning step (#1258)', () => {
-    test("a step set in the project sends its calls with that level; default and unset keep the call's own", () => {
+    test("a step set in the project sends its calls with that level; default and unset keep the call's own, shotMoments thinks off by default (#1250)", () => {
         const thinking = {shotMoments: 'off', beats: 'high', other: 'low'} as const
         expect(thinkingFor(thinking, 'shotMoments', 'medium')).toBe('none')
         expect(thinkingFor(thinking, 'beats', 'none')).toBe('high')
-        expect(thinkingFor({shotMoments: 'default'}, 'shotMoments', 'medium')).toBe('medium')
+        expect(thinkingFor({shotMoments: 'default'}, 'shotMoments', 'medium')).toBe('none')
+        expect(thinkingFor({}, 'shotMoments', 'low')).toBe('none')
+        expect(thinkingFor({shotMoments: 'low'}, 'shotMoments', 'medium')).toBe('low')
         expect(thinkingFor({}, 'blocking', 'low')).toBe('low')
         // a step without a setting of its own, and a call outside any step, take "other"
         expect(thinkingFor(thinking, 'characterLooks', 'medium')).toBe('low')
