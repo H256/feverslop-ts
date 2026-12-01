@@ -160,6 +160,24 @@ describe('writing it', () => {
         expect(configOf(target)).toEqual({qaRetries: 1})
         rmSync(join(target.dir, '.lock'))
     })
+    test("the model and the thinking per step share config.json's llm object; default or null takes one out (#1258)", async () => {
+        const target = {id: 'thinking', kind: 'music' as const, dir: join(root, 'projects', 'thinking')}
+        write(join(target.dir, 'config.json'), {singers: ['elias'], llm: {model: 'm1'}})
+        const by = async (key: string) => (await readConfig(target)).settings.find(s => s.key === key)!
+        expect(await by('llm.thinking.shotMoments')).toMatchObject({value: 'default', default: 'default', own: false, control: 'select'})
+        expect(await writeConfig(target, {'llm.thinking.shotMoments': 'off'})).toMatchObject({written: true})
+        expect(configOf(target)).toEqual({singers: ['elias'], llm: {model: 'm1', thinking: {shotMoments: 'off'}}})
+        expect(await by('llm.thinking.shotMoments')).toMatchObject({value: 'off', own: true})
+        expect(await by('llm.model')).toMatchObject({value: 'm1', own: true})
+        expect(await writeConfig(target, {'llm.model': null})).toMatchObject({written: true})
+        expect(configOf(target)).toEqual({singers: ['elias'], llm: {thinking: {shotMoments: 'off'}}})
+        expect(await writeConfig(target, {'llm.thinking.shotMoments': 'default'})).toMatchObject({written: true})
+        expect(configOf(target)).toEqual({singers: ['elias']})
+        expect(await writeConfig(target, {'llm.thinking.shotMoments': 'loud'})).toMatchObject({
+            written: false,
+            problems: [expect.stringContaining('llm.thinking.shotMoments must be one of')],
+        })
+    })
     test('the finish: on or off, and each field on its own - folded into the one object of config.json (#809)', async () => {
         const target = {id: 'finished', kind: 'music' as const, dir: join(root, 'projects', 'finished')}
         write(join(target.dir, 'config.json'), {singers: ['elias']})

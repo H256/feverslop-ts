@@ -4,7 +4,7 @@ import {currentStep, readTimings, recordTiming} from './timings.ts'
 import {nameService} from './service-error.ts'
 import {predictLlmSeconds} from './predict.ts'
 import {countWords, failRun, formatDuration, formatRate, log, showsDetails, startSpinner, styles, suffix} from './log.ts'
-import type {VisionSettings} from './settings.ts'
+import {THINKING_STEPS, type Thinking, type VisionSettings} from './settings.ts'
 
 export type LlmSettings = {url?: string; apiKey?: string; model?: string; parallel?: number; vision?: VisionSettings}
 
@@ -224,6 +224,18 @@ export async function llmMap<T, R>(items: T[], run: (item: T, index: number) => 
 // model that cannot switch it off, it is low
 export type ReasoningStrength = 'none' | 'low' | 'medium' | 'high' | 'xhigh'
 
+let thinkingBySteps: Thinking = {}
+/** A project's thinking per step (config.json `llm.thinking`) for the calls of this run. */
+export function configureThinking(thinking: Thinking | undefined) {
+    thinkingBySteps = thinking ?? {}
+}
+/** The level a call is sent with: its own, unless the step's setting says otherwise ("default" keeps the call's own). */
+export function thinkingFor(thinking: Thinking, step: string | undefined, own: ReasoningStrength): ReasoningStrength {
+    const named = (THINKING_STEPS as readonly string[]).includes(step ?? '') ? (step as keyof Thinking) : 'other'
+    const set = thinking[named]
+    return !set || set === 'default' ? own : set === 'off' ? 'none' : set
+}
+
 // Models control their thinking differently - the first matching entry wins,
 // everything else gets the standard `reasoning.effort` field.
 const reasoningAdapters: {
@@ -248,8 +260,10 @@ const reasoningAdapters: {
     // The other Qwen 3 models think by default and take no level: reasoning_effort low and high came out the same with
     // Qwen3.6-35B-A3B on llama.cpp (~330 tokens of thinking for a one-number question) - only enable_thinking switches it
     // off, on the Chat Completions and the Responses API alike
+    // Gemma 4 the same: reasoning_effort "low" turns its thinking ON (2,360 characters for a two-shot question), only
+    // enable_thinking false keeps it off (#1258)
     {
-        match: /qwen3/i,
+        match: /qwen3|gemma/i,
         apply: (p, level) =>
             level === 'none' ? ({...p, chat_template_kwargs: {enable_thinking: false}} as ResponseCreateParamsStreaming) : {...p, reasoning: {effort: level}},
     },
@@ -274,7 +288,8 @@ export async function fetchAndDisplayResponse(
     label?: string,
     endpoint: Endpoint = text,
 ) {
-    // shortcut: one override for the whole process, for benchmarks (#1250) - a setting per step would need a config field
+    // the project's thinking for this step (#1258), and over it the benchmark switch for the whole process (#1250)
+    reasoning = thinkingFor(thinkingBySteps, currentStep(), reasoning)
     if (process.env.FEVERSLOP_REASONING === 'none') reasoning = 'none'
     let thinking = ''
     let answer = ''
@@ -532,7 +547,13 @@ export async function ask({instructions, input, maxTokens = 8192, reasoning = 'l
     for (const [i, {limit, level, note}] of attempts.entries()) {
         try {
             const {answer} = await fetchAndDisplayResponse(
-                {max_output_tokens: limit, input: requestInput, instructions: instructions + note, stream: true, ...(temperature !== undefined ? {temperature} : {})},
+                {
+                    max_output_tokens: limit,
+                    input: requestInput,
+                    instructions: instructions + note,
+                    stream: true,
+                    ...(temperature !== undefined ? {temperature} : {}),
+                },
                 level,
                 schema,
                 label,

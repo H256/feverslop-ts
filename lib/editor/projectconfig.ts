@@ -14,6 +14,7 @@ import {withProjectLock} from '../lock.ts'
 import {readEditorFreshness, type EditorTarget} from './project.ts'
 import type {ConfigChange, ConfigImpact, ConfigResult, ConfigView, SettingView} from '../../shared/workspace.ts'
 import {kindOf} from './kinds.ts'
+import {THINKING_LEVELS, THINKING_STEPS} from '../settings.ts'
 import {shownOf} from '../text.ts'
 
 export type {ConfigChange, ConfigImpact, ConfigResult, ConfigView, SettingView} from '../../shared/workspace.ts'
@@ -261,6 +262,19 @@ const DEFINITIONS: Definition[] = [
         for: 'both',
         note: 'A model id of the LLM server for the plan runs of this project - empty: the one of the settings (bun run setup llm). The same as --llm-model for every run; only the model, the server stays.',
     },
+    // how much the model thinks in the steps that cost the most tokens (#1258) - "default" keeps what each call asks for
+    ...THINKING_STEPS.map((step): Definition => ({
+        key: `llm.thinking.${step}`,
+        label: step === 'other' ? 'Thinking: all other steps' : `Thinking: ${step}`,
+        group: 'Language model',
+        control: 'select',
+        for: 'both',
+        choices: () => THINKING_LEVELS.map(level => ({value: level, label: level})),
+        note:
+            step === 'shotMoments'
+                ? 'How much the model thinks while it writes the shots - by far the most tokens of a plan. off was about nine times faster on a 35B model and judged as good or better (#1250). default: what the planner asks for.'
+                : 'How much the model thinks in this step. off: fastest; default: what the step asks for. A model with thinking on or off only (Qwen 3.5/3.6) takes low, medium and high as on.',
+    })),
     {
         key: 'finalFps',
         label: 'Final frame rate',
@@ -449,8 +463,14 @@ export async function readConfig(target: EditorTarget): Promise<ConfigView> {
                 }
             }
             // the language model: the one field of config.json's llm object a project can set
-            if (definition.key === LLM_MODEL)
-                return {...definition, value: settingIn(own, LLM_MODEL), default: undefined, own: settingIn(own, LLM_MODEL) !== undefined}
+            if (definition.key.startsWith('llm.'))
+                return {
+                    ...definition,
+                    value: settingIn(own, definition.key) ?? (definition.key === LLM_MODEL ? undefined : 'default'),
+                    default: definition.key === LLM_MODEL ? undefined : 'default',
+                    own: settingIn(own, definition.key) !== undefined,
+                    ...(choices ? {choices: choices(target)} : {}),
+                }
             const value = config[definition.key]
             const offered = choices?.(target)
             return {
@@ -481,12 +501,33 @@ function applied(own: Record<string, unknown>, change: ConfigChange): Record<str
     return next
 }
 
-/** The project's language model, config.json's {"llm": {"model": …}}: empty or null takes it out - the one of the settings then. */
+/**
+ * The project's language model and thinking, config.json's {"llm": {"model": …, "thinking": {…}}}: `llm.model` and
+ * `llm.thinking.<step>` folded into that object. Empty, null or "default" takes a field out - the settings' model, the call's
+ * own thinking then - and an llm object with nothing left in it goes.
+ */
 const LLM_MODEL = 'llm.model'
-function foldLlm(change: ConfigChange): ConfigChange {
-    if (!(LLM_MODEL in change)) return change
-    const {[LLM_MODEL]: model, ...rest} = change
-    return {...rest, llm: typeof model === 'string' && model.trim() ? {model: model.trim()} : null}
+export function foldLlm(own: Record<string, unknown>, change: ConfigChange): ConfigChange {
+    const keys = Object.keys(change).filter(key => key.startsWith('llm.'))
+    if (!keys.length) return change
+    const was = (own.llm ?? {}) as {model?: string; thinking?: Record<string, string>}
+    const llm = {...was, thinking: {...was.thinking}}
+    for (const key of keys) {
+        const value = change[key]
+        const gone = value === null || value === 'default' || (typeof value === 'string' && !value.trim())
+        if (key === LLM_MODEL) {
+            if (gone) delete llm.model
+            else llm.model = String(value).trim()
+        } else {
+            const step = key.slice('llm.thinking.'.length)
+            if (gone) delete llm.thinking[step]
+            else llm.thinking[step] = String(value)
+        }
+    }
+    const rest = Object.fromEntries(Object.entries(change).filter(([key]) => !key.startsWith('llm.')))
+    const {thinking, ...model} = llm
+    const next = {...model, ...(Object.keys(thinking).length ? {thinking} : {})}
+    return {...rest, llm: Object.keys(next).length ? next : null}
 }
 
 /** `finish.grain` -> `grain`: a field of the finish object, set on its own. */
@@ -518,7 +559,11 @@ export function foldFinish(own: Record<string, unknown>, change: ConfigChange): 
 
 /** What a setting is in these settings of config.json (`base`: the defaults) - a finish field as the finish has it. */
 function settingIn(settings: Record<string, unknown>, key: string, base?: Record<string, unknown>): unknown {
-    if (key === LLM_MODEL) return (settings.llm as {model?: string} | undefined)?.model
+    if (key.startsWith('llm.'))
+        return key
+            .split('.')
+            .slice(1)
+            .reduce<unknown>((at, part) => (at as Record<string, unknown> | undefined)?.[part], settings.llm)
     const field = finishField(key)
     if (key !== 'finish' && !field) return settings[key]
     const finish = finishOf((settings.finish ?? base?.finish ?? false) as boolean | Partial<Finish>)
@@ -537,7 +582,7 @@ export async function previewConfig(target: EditorTarget, change: ConfigChange):
     const known = definitionsOf(target).map(d => d.key)
     const unknown = Object.keys(change).filter(key => !known.includes(key))
     const own = ownSettings(target)
-    const next = applied(own, foldLlm(foldFinish(own, change)))
+    const next = applied(own, foldLlm(own, foldFinish(own, change)))
     const changed = Object.keys(change).filter(key => known.includes(key) && !same(settingIn(own, key), settingIn(next, key)))
     // a finish written whole another way (an object for `true`): still a change of the file
     if ('finish' in change && !changed.includes('finish') && !same(own.finish, next.finish)) changed.push('finish')
@@ -594,7 +639,7 @@ export async function writeConfig(target: EditorTarget, change: ConfigChange): P
         const impact = await previewConfig(target, change)
         if (impact.problems.length || !impact.changed.length) return {...impact, written: false}
         const own = ownSettings(target)
-        const text = `${JSON.stringify(applied(own, foldLlm(foldFinish(own, change))), null, 2)}\n`
+        const text = `${JSON.stringify(applied(own, foldLlm(own, foldFinish(own, change))), null, 2)}\n`
         // whole or not at all: a file a run is reading is never half written
         const temporary = `${configFile(target)}.tmp`
         writeFileSync(temporary, text)
