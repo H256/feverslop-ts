@@ -20,7 +20,7 @@ import {planShots} from './lib/pipeline/plan-shots.ts'
 import {chooseSingers} from './lib/pipeline/singers-choice.ts'
 import {projectStatus} from './lib/status.ts'
 import {keepTimingsIn, runTimings} from './lib/timings.ts'
-import {ask, askJson, configureLlm} from './lib/llm.ts'
+import {ask, askJson, configureLlm, configureThinking} from './lib/llm.ts'
 import {join} from 'node:path'
 import {type Character, dropBeatPlans, type Location, ProjectStore, type PropStem, STEP_NAMES, type StepName} from './lib/project.ts'
 import {unknownIds} from './lib/batch.ts'
@@ -208,6 +208,7 @@ const settings = await loadSettings({
     comfy: args.comfy,
 })
 configureLlm(settings.llm)
+configureThinking(config.llm.thinking)
 // your own picture as the anchor: its description first - the clips and its sheet are planned from it (lib/own-picture.ts)
 if (args['picture-anchor'] && !args['dry-run']) {
     if (!existsSync(args['picture-anchor'])) log.usageError(`--picture-anchor: no file ${args['picture-anchor']}`, usage)

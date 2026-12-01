@@ -7,7 +7,7 @@ import {multiplierFor} from './interpolate.ts'
 import {type Finish, finishOf, finishProblem, MILD_FINISH} from './finish.ts'
 import {postworkProblem} from './postwork/config.ts'
 import {shownOf} from './text.ts'
-import type {RenderEngine} from './settings.ts'
+import {type RenderEngine, THINKING_LEVELS, THINKING_STEPS, type Thinking} from './settings.ts'
 
 // projects/<id>/config.json - documented in docs/comfyui.md
 export type RenderConfig = {
@@ -117,7 +117,8 @@ export const LIPSYNC_DUMMY = 'a plain adult man in his thirties with a neutral e
 export const LIPSYNC_DUMMY2 = 'a plain adult woman in her thirties with a neutral expression, long blond hair and a plain white t-shirt'
 
 // a project may use another model than the settings - never another server or key
-export type LlmConfig = {llm: {model?: string}}
+// thinking: per planning step, how much the model thinks (#1258)
+export type LlmConfig = {llm: {model?: string; thinking?: Thinking}}
 
 export type ProjectConfig = RenderConfig & PlanConfig & LlmConfig & LipsyncConfig
 
@@ -188,9 +189,19 @@ export const workflowProblem = (key: string, name: unknown): string | undefined 
 }
 export function llmProblem(llm: unknown): string | undefined {
     if (!llm || typeof llm !== 'object' || Array.isArray(llm)) return `llm must be an object like {"model": "…"}, got ${JSON.stringify(llm)}`
-    const keys = Object.keys(llm).filter(key => key !== 'model')
-    if (keys.length) return `llm: a project can only set "model" - the server and API key are in the settings (bun run setup llm), got ${keys.join(', ')}`
-    const {model} = llm as {model?: unknown}
+    const keys = Object.keys(llm).filter(key => key !== 'model' && key !== 'thinking')
+    if (keys.length)
+        return `llm: a project can only set "model" and "thinking" - the server and API key are in the settings (bun run setup llm), got ${keys.join(', ')}`
+    const {model, thinking} = llm as {model?: unknown; thinking?: unknown}
+    if (thinking !== undefined) {
+        if (!thinking || typeof thinking !== 'object' || Array.isArray(thinking))
+            return `llm.thinking must be an object like {"shotMoments": "off"}, got ${JSON.stringify(thinking)}`
+        for (const [step, level] of Object.entries(thinking)) {
+            if (!(THINKING_STEPS as readonly string[]).includes(step)) return `llm.thinking: no step "${step}" - one of ${THINKING_STEPS.join(', ')}`
+            if (!(THINKING_LEVELS as readonly unknown[]).includes(level))
+                return `llm.thinking.${step} must be one of ${THINKING_LEVELS.join(', ')}, got ${JSON.stringify(level)}`
+        }
+    }
     return model !== undefined && (typeof model !== 'string' || !model.trim())
         ? `llm.model must be a model id of the LLM server, got ${JSON.stringify(model)}`
         : undefined

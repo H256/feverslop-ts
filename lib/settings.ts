@@ -394,3 +394,8 @@ export function describeDevices(stats: SystemStatsResponse) {
 export function maskSecret(secret: string) {
     return secret.length > 8 ? `${secret.slice(0, 3)}…${secret.slice(-2)} (${secret.length} chars)` : '•'.repeat(secret.length)
 }
+
+/** The planning steps with a thinking setting of their own (#1258) - the steps that spend most of the tokens; `other` is the rest. */
+export const THINKING_STEPS = ['shotMoments', 'blocking', 'beats', 'shotViews', 'other'] as const
+export const THINKING_LEVELS = ['default', 'off', 'low', 'medium', 'high'] as const
+export type Thinking = Partial<Record<(typeof THINKING_STEPS)[number], (typeof THINKING_LEVELS)[number]>>
