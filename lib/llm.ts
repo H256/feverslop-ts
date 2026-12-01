@@ -235,8 +235,10 @@ export function thinkingFor(thinking: Thinking, step: string | undefined, own: R
     const set = thinking[named]
     return !set || set === 'default' ? (STEP_DEFAULTS[named] ?? own) : set === 'off' ? 'none' : set
 }
-// the shots think off unless a project says otherwise: ~9x faster on a 35B model and judged as good or better (#1250)
-const STEP_DEFAULTS: Partial<Record<keyof Thinking, ReasoningStrength>> = {shotMoments: 'none'}
+// the planning steps think off unless a project says otherwise (#1250): the shots ~9x faster on a 35B model and judged as
+// good or better; beats and blocking on a 27B 6.0 -> 0.8 and 7.8 -> 0.9 min for 21 beats, the beats more varied and closer
+// to the song, the blocking as complete
+const STEP_DEFAULTS: Partial<Record<keyof Thinking, ReasoningStrength>> = {shotMoments: 'none', beats: 'none', blocking: 'none'}
 
 // Models control their thinking differently - the first matching entry wins,
 // everything else gets the standard `reasoning.effort` field.
