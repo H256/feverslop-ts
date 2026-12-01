@@ -129,6 +129,9 @@ describe('applyReasoning', () => {
         expect(applyReasoning(prompt('Qwen3.6-35B-A3B-MTP-GGUF-UD-Q4_K_XL'), 'none')).toMatchObject({chat_template_kwargs: {enable_thinking: false}})
         expect(applyReasoning(prompt('Qwen3.6-35B-A3B'), 'none')).not.toHaveProperty('reasoning')
         expect(applyReasoning(prompt('Qwen3.6-35B-A3B'), 'medium')).toMatchObject({reasoning: {effort: 'medium'}})
+        // Gemma 4 thinks on reasoning_effort "low" - off is enable_thinking false, never a low effort (#1258)
+        expect(applyReasoning(prompt('gemma-4-E4B-it-GGUF-Q4_K_M'), 'none')).toMatchObject({chat_template_kwargs: {enable_thinking: false}})
+        expect(applyReasoning(prompt('gemma-4-E4B-it-GGUF-Q4_K_M'), 'none')).not.toHaveProperty('reasoning')
         expect(applyReasoning(prompt('Qwen3.6-35B-A3B'), 'medium')).not.toHaveProperty('chat_template_kwargs')
     })
     test('Qwen 3.8 keeps its level, and none switches it off', () => {

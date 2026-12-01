@@ -260,8 +260,10 @@ const reasoningAdapters: {
     // The other Qwen 3 models think by default and take no level: reasoning_effort low and high came out the same with
     // Qwen3.6-35B-A3B on llama.cpp (~330 tokens of thinking for a one-number question) - only enable_thinking switches it
     // off, on the Chat Completions and the Responses API alike
+    // Gemma 4 the same: reasoning_effort "low" turns its thinking ON (2,360 characters for a two-shot question), only
+    // enable_thinking false keeps it off (#1258)
     {
-        match: /qwen3/i,
+        match: /qwen3|gemma/i,
         apply: (p, level) =>
             level === 'none' ? ({...p, chat_template_kwargs: {enable_thinking: false}} as ResponseCreateParamsStreaming) : {...p, reasoning: {effort: level}},
     },
