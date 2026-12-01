@@ -1247,7 +1247,9 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                         return `${who}, nearest to the camera, their backs to it, facing the band${spot ? ` - in their fixed place: ${spot}` : ''}`
                     if (!p)
                         return `${who}, ${spot ? `${s.stationary ? `at the ${s.stationary}, ${playedFrom}` : 'in their fixed place'}: ${spot}` : 'in the frame'}${face}`
-                    return `${who}, ${
+                    // experimental (#1250): a player or singer with a spot on the stage stands there - the code says it, no check asks
+                    const ownSpot = !s.stationary && !s.isGroup ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
+                    return `${who}, ${ownSpot ? `in their fixed place: ${ownSpot}; ` : ''}${
                         // compact: the movement is told by the shot's action - told again here, the two differed in detail (#824)
                         [p.state, far ? undefined : p.frame, input.clipPrompt === 'compact' && shot.plan.action ? undefined : p.motion]
                             .filter(Boolean)

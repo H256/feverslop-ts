@@ -12,7 +12,6 @@ import {crowdViewCases, crowdViewIssues} from '../crowd-view-check.ts'
 import {handsCases, handsIssues} from '../hands-check.ts'
 import {directionCases, directionIssues} from '../direction-check.ts'
 import {placementCases, placementIssues} from '../placement-check.ts'
-import {spotCases, spotIssues} from '../spot-check.ts'
 import {type BeatShots, type Blocking, type ShotPlan} from '../project.ts'
 import {readTokens, resolveUnknownTokens} from '../refs.ts'
 import {LOCATION_VIEWS} from '../sequenceSheet.ts'
@@ -395,7 +394,7 @@ export async function planShots(run: ShotRun) {
                       <T>(options: AskOptions) =>
                           askJson<T>({...options, label: `${beat.id} · check ${kind}`})
                   const readAnswer = async (answer: RawBeat) => {
-                      const read = readBeatPlan(answer, beat, cast.characters, shotCounts[beat.id] ?? 1, beatSinging[beat.id], beatProps?.[beat.id])
+                      const read = readBeatPlan(answer, beat, cast.characters, shotCounts[beat.id] ?? 1, beatSinging[beat.id], beatProps?.[beat.id], planContext.clipOpens?.[beat.id])
                       // a repaired answer: only its new shots are checked again - the others passed these checks unchanged (#1257)
                       const onlyChanged = <T extends {shot: number}>(cases: T[]) =>
                           answer.changed ? cases.filter(c => answer.changed!.includes(c.shot)) : cases
@@ -438,19 +437,12 @@ export async function planShots(run: ShotRun) {
                                 return []
                             })
                           : []
-                      // a player or singer put elsewhere than their place on the stage: a jump at every cut (lib/spot-check.ts)
-                      const moved = read
-                          ? await spotIssues(
-                                onlyChanged(spotCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set)),
-                                beat.moments,
-                                checkAsk('spot'),
-                            ).catch((e: unknown) => {
-                                log.warn(`${beat.id}: the check of the places on the stage failed (${messageOf(e)}) - they stay unchecked`)
-                                return []
-                            })
-                          : []
+                      // experimental (#1250): the clip names each player's and singer's stage spot itself (lib/compose.ts) - no check
+                      const moved: Issue[] = []
+                      // experimental (#1250): a body moving without a target is the model's creative part - a note, no second answer
+                      for (const issue of aimless) log.line(styles.muted(`        · ${beat.id}, ${issue.message}`))
                       if (read)
-                          for (const issue of [...idle, ...busy, ...crowdView, ...placed, ...aimless, ...moved]) {
+                          for (const issue of [...idle, ...busy, ...crowdView, ...placed, ...moved]) {
                               read.issues.push(issue)
                               read.problems.push(issue.message)
                           }
