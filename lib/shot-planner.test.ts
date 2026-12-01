@@ -7,6 +7,7 @@ import {
     musicStretches,
     type PlanContext,
     plannerCalls,
+    repairRuns,
     planInstructions,
     planInstructionsFor,
     planPrompt,
@@ -72,6 +73,38 @@ describe('asked again: only the calls whose shots have a problem', () => {
     test('a problem of the whole beat asks every call again', () => {
         const calls = plannerCalls(10, 4, {issues: [{message: 'shot count: needed 10, got 9'}], previousShots: 9})
         expect(calls.every(c => !c.keep && c.problems.length === 1)).toBe(true)
+    })
+})
+
+describe('asked again: only the flagged shots of a call are written again (#1257)', () => {
+    test('neighbouring flagged shots are one run, each run with its own problems', () => {
+        const issues = [
+            {shot: 4, message: 'shot 5: a'},
+            {shot: 5, message: 'shot 6: b'},
+            {shot: 7, message: 'shot 8: c'},
+            {shot: 1, message: 'shot 2: d'},
+        ]
+        expect(repairRuns(issues, 4, 8)).toEqual([
+            {from: 4, to: 6, problems: ['shot 5: a', 'shot 6: b']},
+            {from: 7, to: 8, problems: ['shot 8: c']},
+        ])
+        expect(repairRuns(issues, 8, 10)).toEqual([])
+    })
+    test('a problem of the whole beat repairs no single shot', () => {
+        expect(repairRuns([{shot: 1, message: 'x'}, {message: 'shot count: needed 10, got 9'}], 0, 4)).toBeUndefined()
+    })
+    test('the repair call sees the shots before it and the one after it, and writes only its own', () => {
+        const {input} = planPrompt(context, [beat], undefined, undefined, ['shot 2: wrong gaze'], {
+            from: 1,
+            to: 2,
+            total: 6,
+            written: [{action: 'shot one'}],
+            next: {action: 'shot three'},
+        })
+        expect(input).toContain('"action":"shot one"')
+        expect(input).toContain('Already written - shot 3, which comes right after the shots of this call and stays as it is')
+        expect(input).toContain('ONLY shots 2 to 2 of the 6')
+        expect(input).toContain('- shot 2: wrong gaze')
     })
 })
 
