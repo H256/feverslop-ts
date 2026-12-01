@@ -272,8 +272,10 @@ const DEFINITIONS: Definition[] = [
         choices: () => THINKING_LEVELS.map(level => ({value: level, label: level})),
         note:
             step === 'shotMoments'
-                ? 'How much the model thinks while it writes the shots - by far the most tokens of a plan. off was about nine times faster on a 35B model and judged as good or better (#1250). default: what the planner asks for.'
-                : 'How much the model thinks in this step. off: fastest; default: what the step asks for. A model with thinking on or off only (Qwen 3.5/3.6) takes low, medium and high as on.',
+                ? 'How much the model thinks while it writes the shots - by far the most tokens of a plan. default is off since it was about nine times faster on a 35B model and judged as good or better (#1250); low, medium or high turn thinking on.'
+                : step === 'beats' || step === 'blocking'
+                  ? 'How much the model thinks in this step. default is off: about eight times faster on a 27B model, judged as good or better (#1250); low, medium or high turn thinking on.'
+                  : 'How much the model thinks in this step. off: fastest; default: what the step asks for. A model with thinking on or off only (Qwen 3.5/3.6) takes low, medium and high as on.',
     })),
     {
         key: 'finalFps',

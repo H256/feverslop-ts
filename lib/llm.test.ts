@@ -201,15 +201,19 @@ describe('the model behind an alias', () => {
 })
 
 describe('thinking per planning step (#1258)', () => {
-    test("a step set in the project sends its calls with that level; default and unset keep the call's own", () => {
+    test("a step set in the project sends its calls with that level; default and unset keep the call's own, the shots, beats and blocking think off by default (#1250)", () => {
         const thinking = {shotMoments: 'off', beats: 'high', other: 'low'} as const
         expect(thinkingFor(thinking, 'shotMoments', 'medium')).toBe('none')
         expect(thinkingFor(thinking, 'beats', 'none')).toBe('high')
-        expect(thinkingFor({shotMoments: 'default'}, 'shotMoments', 'medium')).toBe('medium')
-        expect(thinkingFor({}, 'blocking', 'low')).toBe('low')
+        expect(thinkingFor({shotMoments: 'default'}, 'shotMoments', 'medium')).toBe('none')
+        expect(thinkingFor({}, 'shotMoments', 'low')).toBe('none')
+        expect(thinkingFor({shotMoments: 'low'}, 'shotMoments', 'medium')).toBe('low')
+        expect(thinkingFor({}, 'blocking', 'low')).toBe('none')
+        expect(thinkingFor({}, 'beats', 'medium')).toBe('none')
+        expect(thinkingFor({}, 'shotViews', 'low')).toBe('low')
         // a step without a setting of its own, and a call outside any step, take "other"
         expect(thinkingFor(thinking, 'characterLooks', 'medium')).toBe('low')
         expect(thinkingFor(thinking, undefined, 'medium')).toBe('low')
-        expect(thinkingFor({shotMoments: 'off'}, 'blocking', 'medium')).toBe('medium')
+        expect(thinkingFor({shotMoments: 'off'}, 'shotViews', 'medium')).toBe('medium')
     })
 })
