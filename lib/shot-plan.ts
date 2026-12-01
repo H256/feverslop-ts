@@ -277,10 +277,10 @@ export function readBeatPlan(
             problem(j, `shot ${j + 1}: "{${token}}" is not one of the characters - write the names of the cast in braces, exactly as in "cast"`)
         const strangers = onScreen.filter(c => !ids.includes(c.id) && written.ids.includes(c.id))
         // the shot has room for them (its size holds them, a wide shot holds everybody): the code puts them in the shot and the
-        // beat costs no second answer (#1262) - a hands shot keeps its one player, and a shot without a size is asked again
+        // beat costs no second answer (#1262) - a shot without a size is asked again
         const shotSize = SIZES.find(s => s === text(e.size).toLowerCase())
         const holds = shotSize === 'wide' ? Number.MAX_SAFE_INTEGER : shotSize ? SHOT_ROOM[shotSize]! : 0
-        if (strangers.length && !text(e.hands) && ids.length + strangers.length <= holds) {
+        if (strangers.length && ids.length + strangers.length <= holds) {
             ids.push(...strangers.map(c => c.id))
             notes.push(`shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')} - put in the shot's characters`)
         } else if (strangers.length)
@@ -295,22 +295,10 @@ export function readBeatPlan(
                 j,
                 `shot ${j + 1}: the camera or somebody in it is outside the place of this beat - the clip has a picture of the place only: take the shot from inside the place (a doorway is looked at from inside, whoever comes in comes through it), and inside: yes`,
             )
-        // a shot of a player's hands on the instrument (hands:): that one player, whose instrument is heard in it - the
-        // code checks what it can count; the face is out of the frame, so a singer of the line need not be in it
-        const handsOf = text(e.hands) ? characterOf(characters, text(e.hands)) : undefined
-        if (text(e.hands) && !handsOf) problem(j, `shot ${j + 1}: hands: "${text(e.hands)}" is not one of the characters`)
-        if (handsOf) {
-            const name = handsOf.name
-            if (!handsOf.prop || !handsOf.propStem)
-                problem(j, `shot ${j + 1}: hands: ${name} plays no instrument of the song - a hands shot is about a player's hands on their instrument`)
-            else if (props && !heardIn(props, j).includes(handsOf.id))
-                problem(j, `shot ${j + 1}: hands: ${name}'s ${handsOf.prop} is not heard in this shot - a hands shot shows an instrument while it is heard`)
-            if (ids.length !== 1 || ids[0] !== handsOf.id) problem(j, `shot ${j + 1}: hands: ${name} - a shot of the hands has ${name} alone in "characters"`)
-        }
         // a line is sung: the singer is usually in the picture - but may be heard off screen (a shot of the room, of the one they sing to),
         // so this is a note and no problem: a problem sends the beat to the model again, and half of such rewrites were only this
         const lineSingers = sungBy(singers, j)
-        if (!handsOf && lineSingers.length && !lineSingers.some(id => ids.includes(id)))
+        if (lineSingers.length && !lineSingers.some(id => ids.includes(id)))
             notes.push(`shot ${j + 1}: a line of ${lineSingers.map(id => nameOfId(characters, id)).join(' and ')} is sung in it, they are heard off screen`)
         // a singer of the line in the picture without an entry of their own has no place in it: the clip said only "in the frame",
         // and the video model put the singer somewhere - popping up behind the guitarist (tides-261115, slot-008)
@@ -349,7 +337,6 @@ export function readBeatPlan(
             ...(ids.length ? {characters: ids} : {}),
             ...(Object.keys(people).length ? {people} : {}),
             ...(said(e.rest) ? {rest: said(e.rest)} : {}),
-            ...(handsOf ? {hands: handsOf.id} : {}),
         }
     })
     shots.forEach((s, j) => {
@@ -380,7 +367,7 @@ export function readBeatPlan(
  * The planner's answer in the line format (index.ts, step 11b) as the object readBeatPlan reads. One field per line:
  *   STAGING: ...            (first call of a beat)
  *   SHOT 1
- *   framing: / size: wide|medium|close|extreme / camera: / view: / inside: yes|no / hold: yes|no / risky: yes|no / characters: A, B / action: ... / rest: ... / hands: A|no
+ *   framing: / size: wide|medium|close|extreme / camera: / view: / inside: yes|no / hold: yes|no / risky: yes|no / characters: A, B / action: ... / rest: ...
  *   person: A | state: ... | frame: ... | motion: ... | playing: <what the hands do on the instrument>|no | singing: yes|no | face: seen|hidden
  *   START                   (the blocking call)
  *   start: A | where they are when the beat starts
@@ -391,7 +378,7 @@ export function readBeatPlan(
  */
 /** The fields of a "person:" line and of a shot, as the planner prompt asks for them (lib/shot-planner.ts) - a field not in here is skipped. */
 export const PERSON_FIELDS = ['state', 'frame', 'motion', 'playing', 'singing', 'face'] as const
-export const SHOT_FIELDS = ['framing', 'size', 'camera', 'view', 'inside', 'hold', 'risky', 'characters', 'action', 'rest', 'hands'] as const
+export const SHOT_FIELDS = ['framing', 'size', 'camera', 'view', 'inside', 'hold', 'risky', 'characters', 'action', 'rest'] as const
 const personSplit = new RegExp(`\\s*\\|\\s*(?=(?:${PERSON_FIELDS.join('|')})\\s*:)`, 'i')
 const personField = new RegExp(`^(${PERSON_FIELDS.join('|')})\\s*:\\s*(.*)$`, 'i')
 const shotField = new RegExp(`^(${SHOT_FIELDS.join('|')})\\s*:\\s*(.*)$`, 'i')
@@ -462,9 +449,7 @@ export function parseShotLines(answer: string): {
             const value = m[2]!.trim()
             if (key === 'hold') current.hold = /^(yes|true)\b/i.test(value)
             else if (key === 'risky') current.risky = /^(yes|true)\b/i.test(value)
-            else if (key === 'hands') {
-                if (!/^(no|none|-)?\s*$/i.test(value)) current.hands = value
-            } else if (key === 'characters')
+            else if (key === 'characters')
                 current.characters = value
                     .split(/\s*,\s*|\s+and\s+/)
                     .map(v => v.trim())
