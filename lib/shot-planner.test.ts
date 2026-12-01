@@ -272,8 +272,6 @@ describe('the music of a beat in the planner prompt', () => {
         expect(instructions).toContain('never a fast run, a sweep, an arpeggio')
         expect(instructions).toContain('"playing" is the form of one hit')
         expect(instructions).toContain("in the player's hands from the first frame")
-        // the hands of a solo are not an extreme close-up of the fingers on the neck
-        expect(instructions).toContain('Never an extreme close-up, and never a view along the neck')
         expect(instructions).toContain('never takes its speed from a hand or an instrument')
     })
 

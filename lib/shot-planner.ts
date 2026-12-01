@@ -169,10 +169,6 @@ const PLAN_RULES: {rule: string; when?: (b: BeatNeeds) => boolean}[] = [
         when: b => b.plays,
     },
     {
-        rule: `A shot can be about a player's hands instead of a face: "hands" names that one player, whose instrument is heard in the shot, and they are alone in "characters" - a medium close view of the hand that strikes, picks or presses, with the body of the instrument and the player's torso, the face out of the frame. Never an extreme close-up, and never a view along the neck of the fingers that fret or press: the video model draws fingers on a neck slowly and wrongly, however they are described. A solo or a riff is not a reason for it - a solo is cut from the player's face and body, the place reacting to the notes (mist, embers, light, water) and the other players listening or playing on; "hands" only where the story idea asks for close views of the playing - never for someone who only holds an instrument. Every other shot is "hands: no".`,
-        when: b => b.plays,
-    },
-    {
         rule: `A beat may list "opensClip": the numbers of its shots that open a clip. Every clip is rendered on its own and begins on the picture of the place: a shot that opens a clip is a wide or medium shot with the place behind the people, and every person it shows is already standing in the frame with their instrument in their hands - never a close-up, never an extreme close-up, never a shot in which a person comes into the frame. A close-up comes in a shot that follows a cut inside the clip.`,
         when: b => b.plays,
     },
@@ -223,7 +219,6 @@ action: <what happens in the shot, at most two sentences, every character as {Na
 person: <Name> | state: <...> | frame: <...> | motion: <...> | playing: <what the hands (or what the cast gives instead) do on their instrument in this shot, a short phrase, if this person plays it - else no> | singing: <yes if this person sings or moves their mouth to the lyrics in this shot, else no> | face: <seen if this person's face is in view from this shot's camera, hidden if they are seen from behind or the face is out of the frame>
 person: <Name> | state: <...> | frame: <...> | motion: <...> | playing: <what the hands (or what the cast gives instead) do on the instrument, or no> | singing: <yes or no> | face: <seen or hidden>
 rest: <what the others in the picture do, every character as {Name}>
-hands: <the one player whose hands on the instrument the shot shows, or no>
 (then SHOT <next number> with the same fields, up to the last shot this call writes)
 ENDS - only when the input says that this call writes the last shot of the beat:
 end: <Name> | <where they are and what they do and hold when the beat is over, a phrase with a verb>
@@ -242,8 +237,7 @@ characters: Kara, Tom, Riders
 action: {Kara} swings her sword in a low arc from the right, the blade skidding off {Tom}'s raised shield in a shower of sparks, and {Tom} staggers back a step, his boot sliding on the loose scree, his eyes on her blade.
 person: Kara | state: braced on the slope a step below Tom, sword drawn back at her right hip | frame: sharp, left of centre, three-quarter view toward Tom, jaw set | motion: steps up into the swing, hips twisting after the blade | playing: no | singing: no | face: seen
 person: Tom | state: crouched behind his round shield, a step uphill of Kara | frame: sharp, right of frame, profile toward Kara, brows drawn together | motion: turns his shoulder to the blow, the shield arm jarred upward | playing: no | singing: no | face: seen
-rest: the {Riders} behind them scramble up the scree to either side, one dragging a fallen companion clear of the fight
-hands: no`
+rest: the {Riders} behind them scramble up the scree to either side, one dragging a fallen companion clear of the fight`
 
 /** The planner's instructions for beats with these needs: the rules they need, then the answer format. */
 export const planInstructionsFor = (needs: BeatNeeds) =>
