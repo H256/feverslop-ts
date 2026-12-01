@@ -286,7 +286,8 @@ export type PlanContext = {
 // one planner call writes at most a few shots of one beat: the answer is short, in lines and not in JSON, so that a broken
 // bracket or a quote in a sentence costs a few shots at most, not a beat. With the beat's blocking (blockingPrompt) the
 // staging and where everybody starts and ends are fixed, and the call writes only shots
-export type Chunk = {from: number; to: number; total: number; written: unknown[]; staging?: string; blocking?: Blocking}
+// next: a repair (#1257) - the shot right after this call's, which stays as it is
+export type Chunk = {from: number; to: number; total: number; written: unknown[]; staging?: string; blocking?: Blocking; next?: unknown}
 
 const blockingInstructions = `You are a music video director who blocks a story beat before its shots are planned: the floor plan of the place, where everybody is when the beat starts and where when it is over. Answer only in the line format.
 
@@ -476,6 +477,11 @@ ${
 `
         : ''
 }${
+            chunk.next
+                ? `Already written - shot ${chunk.to + 1}, which comes right after the shots of this call and stays as it is (do not write it; the shots of this call lead into it): ${JSON.stringify(chunk.next)}
+`
+                : ''
+        }${
             finished
                 ? `Already written - the staging and the end of the beat "${finished.beat.id}", which comes right before the first beat below (do not write it again): ${JSON.stringify({staging: finished.plan.staging, ends: finished.plan.ends, lastShot: finished.plan.shots.at(-1)})}
 The first beat below follows directly after it: start from where it ends - where everyone stands, what they hold - unless it opens a new scene.
@@ -539,6 +545,24 @@ export function plannerCalls(total: number, perCall: number, again?: {issues: {s
         calls.push({from, to, keep: !askAll && !problems.length && again!.previousShots >= to, problems})
     }
     return calls
+}
+
+/**
+ * The repair of one call asked again (#1257): runs of neighbouring flagged shots in [from, to), each rewritten alone with its own
+ * problems - the other shots of the call stay as they were. Undefined when an issue is about the whole beat: that call is asked
+ * whole, as before.
+ */
+export function repairRuns(issues: {shot?: number; message: string}[], from: number, to: number) {
+    if (issues.some(i => i.shot === undefined)) return undefined
+    const flagged = [...new Set(issues.map(i => i.shot!).filter(s => s >= from && s < to))].sort((a, b) => a - b)
+    const runs: {from: number; to: number; problems: string[]}[] = []
+    for (const s of flagged) {
+        const last = runs.at(-1)
+        if (last && last.to === s) last.to = s + 1
+        else runs.push({from: s, to: s + 1, problems: []})
+    }
+    for (const run of runs) run.problems = issues.filter(i => i.shot! >= run.from && i.shot! < run.to).map(i => i.message)
+    return runs
 }
 
 /** Whose instrument is heard when: a character with a stem-bound prop and the active ranges of that stem. */

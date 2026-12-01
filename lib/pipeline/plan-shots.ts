@@ -17,7 +17,7 @@ import {type BeatShots, type Blocking, type ShotPlan} from '../project.ts'
 import {readTokens, resolveUnknownTokens} from '../refs.ts'
 import {LOCATION_VIEWS} from '../sequenceSheet.ts'
 import {asBeatShots, type Issue, parseShotLines, readBeatPlan} from '../shot-plan.ts'
-import {blockingPrompt, filmableRules, type PlanContext, plannerCalls, planPrompt} from '../shot-planner.ts'
+import {blockingPrompt, filmableRules, type PlanContext, plannerCalls, planPrompt, repairRuns} from '../shot-planner.ts'
 import type {ProjectConfig} from '../config.ts'
 import type {Character, Location, LocationLayout, LyricsTiming, MusicMap, ProjectStore, PropStem, Singing, StoryBeat, Timeline} from '../project.ts'
 import {energyBar} from './energy-bar.ts'
@@ -225,7 +225,7 @@ export async function planShots(run: ShotRun) {
               // Asked again (`before`: the first answer and what was wrong with it), only the calls whose shots have a problem are
               // made again, each with its own problems; the other calls keep their first answer. A problem of the whole beat (its
               // shot count) asks every call again - the shots of the calls after it would no longer line up.
-              type RawBeat = {staging?: string; ends?: Record<string, string>; shots: Record<string, unknown>[]}
+              type RawBeat = {staging?: string; ends?: Record<string, string>; shots: Record<string, unknown>[]; changed?: number[]}
               const askBeat = async (
                   beat: Beat,
                   finished: {beat: Beat; plan: BeatShots} | undefined,
@@ -234,7 +234,9 @@ export async function planShots(run: ShotRun) {
                   blocking?: Blocking,
               ): Promise<RawBeat> => {
                   const total = shotCounts[beat.id] ?? 1
-                  const raw: RawBeat = {shots: []}
+                  // asked again: the shots written anew - the checks look at those only (#1257)
+                  const changed: number[] = []
+                  const raw: RawBeat = {shots: [], ...(before ? {changed} : {})}
                   const previous = before?.raw
                   const calls = plannerCalls(
                       total,
@@ -248,6 +250,46 @@ export async function planShots(run: ShotRun) {
                           if (to === total) raw.ends = blocking?.ends ?? previous!.ends
                           continue
                       }
+                      // asked again, only the flagged shots of the call are written again, each run of them alone with its own
+                      // problems and the shots around it as they are (#1257); an answer with other shots than asked for keeps the
+                      // shots it was asked for as they were - like an unusable second answer, it never costs another call
+                      const runs = previous && previous.shots.length >= to ? repairRuns(before!.issues, from, to) : undefined
+                      if (runs?.length) {
+                          const block = previous!.shots.slice(from, to)
+                          let ends: Record<string, string> | undefined
+                          for (const run of runs) {
+                              const label = `${beat.id} · repair shots ${run.from + 1}-${run.to} of ${total}`
+                              log.step('Shots', styles.name(label))
+                              const parsed = parseShotLines(
+                                  await ask({
+                                      ...planPrompt(planContext, [beat], run.from === 0 ? finished : undefined, after, run.problems, {
+                                          from: run.from,
+                                          to: run.to,
+                                          total,
+                                          written: [...raw.shots, ...block.slice(0, run.from - from)],
+                                          staging: raw.staging ?? previous!.staging,
+                                          blocking,
+                                          next: previous!.shots[run.to],
+                                      }),
+                                      label,
+                                  }),
+                              )
+                              if (parsed.shots.length !== run.to - run.from) {
+                                  log.warn(
+                                      `${beat.id}, shots ${run.from + 1}-${run.to}: the repair came back with other shots than asked for - they stay as they were`,
+                                  )
+                                  continue
+                              }
+                              block.splice(run.from - from, run.to - run.from, ...parsed.shots)
+                              changed.push(...Array.from({length: run.to - run.from}, (_, k) => run.from + k))
+                              if (run.to === total && Object.keys(parsed.ends).length) ends = parsed.ends
+                          }
+                          if (from === 0) raw.staging = blocking?.staging ?? previous!.staging
+                          raw.shots.push(...block)
+                          if (to === total) raw.ends = blocking?.ends ?? ends ?? previous!.ends
+                          continue
+                      }
+                      if (previous) changed.push(...Array.from({length: to - from}, (_, k) => from + k))
                       let chunk: ReturnType<typeof parseShotLines> | undefined
                       // the beats run at once - the label says which beat and which shots a line of the log is about
                       const label = `${beat.id} · shots ${from + 1}-${to} of ${total}`
@@ -354,8 +396,11 @@ export async function planShots(run: ShotRun) {
                           askJson<T>({...options, label: `${beat.id} · check ${kind}`})
                   const readAnswer = async (answer: RawBeat) => {
                       const read = readBeatPlan(answer, beat, cast.characters, shotCounts[beat.id] ?? 1, beatSinging[beat.id], beatProps?.[beat.id])
+                      // a repaired answer: only its new shots are checked again - the others passed these checks unchanged (#1257)
+                      const onlyChanged = <T extends {shot: number}>(cases: T[]) =>
+                          answer.changed ? cases.filter(c => answer.changed!.includes(c.shot)) : cases
                       const idle = read
-                          ? await playingIssues(playingCases(read.plan.shots, beatProps?.[beat.id], cast.characters), checkAsk('playing')).catch(
+                          ? await playingIssues(onlyChanged(playingCases(read.plan.shots, beatProps?.[beat.id], cast.characters)), checkAsk('playing')).catch(
                                 (e: unknown) => {
                                     log.warn(`${beat.id}: the check of the hand phrases failed (${messageOf(e)}) - they stay unchecked`)
                                     return []
@@ -364,7 +409,7 @@ export async function planShots(run: ShotRun) {
                           : []
                       // a prop in one hand and the other on somebody: the model draws the person twice (lib/hands-check.ts)
                       const busy = read
-                          ? await handsIssues(handsCases(read.plan.shots, cast.characters), checkAsk('hands')).catch((e: unknown) => {
+                          ? await handsIssues(onlyChanged(handsCases(read.plan.shots, cast.characters)), checkAsk('hands')).catch((e: unknown) => {
                                 log.warn(`${beat.id}: the check of the hands failed (${messageOf(e)}) - they stay unchecked`)
                                 return []
                             })
@@ -372,7 +417,7 @@ export async function planShots(run: ShotRun) {
                       // a crowd with the band seen from anywhere but over its heads: the model put it on the stage (lib/crowd-view-check.ts)
                       const crowdView = read
                           ? await crowdViewIssues(
-                                crowdViewCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set),
+                                onlyChanged(crowdViewCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set)),
                                 checkAsk('crowd view'),
                             ).catch((e: unknown) => {
                                 log.warn(`${beat.id}: the check of the crowd views failed (${messageOf(e)}) - they stay unchecked`)
@@ -381,14 +426,14 @@ export async function planShots(run: ShotRun) {
                           : []
                       // "between Maren and Kael" but on the far side of both in the picture: the model drew one of them twice (lib/placement-check.ts)
                       const placed = read
-                          ? await placementIssues(placementCases(read.plan.shots, cast.characters), checkAsk('placement')).catch((e: unknown) => {
+                          ? await placementIssues(onlyChanged(placementCases(read.plan.shots, cast.characters)), checkAsk('placement')).catch((e: unknown) => {
                                 log.warn(`${beat.id}: the check of the places in the picture failed (${messageOf(e)}) - they stay unchecked`)
                                 return []
                             })
                           : []
                       // a body that leans or steps "forward" with no target: the model moved it toward the camera (lib/direction-check.ts)
                       const aimless = read
-                          ? await directionIssues(directionCases(read.plan.shots, cast.characters), checkAsk('direction')).catch((e: unknown) => {
+                          ? await directionIssues(onlyChanged(directionCases(read.plan.shots, cast.characters)), checkAsk('direction')).catch((e: unknown) => {
                                 log.warn(`${beat.id}: the check of the directions failed (${messageOf(e)}) - they stay unchecked`)
                                 return []
                             })
@@ -396,7 +441,7 @@ export async function planShots(run: ShotRun) {
                       // a player or singer put elsewhere than their place on the stage: a jump at every cut (lib/spot-check.ts)
                       const moved = read
                           ? await spotIssues(
-                                spotCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set),
+                                onlyChanged(spotCases(read.plan.shots, cast.characters, locationLayouts[beat.locationId]?.set)),
                                 beat.moments,
                                 checkAsk('spot'),
                             ).catch((e: unknown) => {
