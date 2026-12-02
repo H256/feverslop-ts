@@ -191,7 +191,7 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         expect(r.plan.shots[0]!.people!.anna!.singing).toBeUndefined()
         expect(r.plan.shots[1]!.people!.anna!.singing).toBe(true)
     })
-    test('an instrument that is heard is played, one that is not heard rests - the planner\'s own phrase stays', () => {
+    test("an instrument that is heard is played, one that is not heard rests - the planner's own phrase stays", () => {
         const props = [{characterId: 'anna', prop: 'guitar', activePerShot: [true, false]}]
         const shot = (playing: string) => ({action: 'Anna', characters: ['Anna'], people: {Anna: {state: 'at the front', motion: 'steps forward', playing}}})
         const wrong = readBeatPlan({shots: [shot('no'), shot('yes')]}, beat, cast, 2, undefined, props)!
@@ -248,7 +248,14 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
     test('the reader holds the shot to shotCast: whoever else the planner put in it leaves', () => {
         const props = [{characterId: 'bea', prop: 'drum', activePerShot: [true]}]
         const people = {Anna: {state: 'sings'}, Bea: {state: 'drums'}, Cora: {state: 'waits'}}
-        const r = readBeatPlan({shots: [{action: '{Anna} sings', size: 'wide', characters: ['Anna', 'Bea', 'Cora'], people}]}, beat, cast, 1, {singerIds: ['anna'], singingPerShot: [true]}, props)!
+        const r = readBeatPlan(
+            {shots: [{action: '{Anna} sings', size: 'wide', characters: ['Anna', 'Bea', 'Cora'], people}]},
+            beat,
+            cast,
+            1,
+            {singerIds: ['anna'], singingPerShot: [true]},
+            props,
+        )!
         expect(r.plan.shots[0]!.size).toBe('extreme')
         expect(r.plan.shots[0]!.characters).toEqual(['anna'])
         expect(Object.keys(r.plan.shots[0]!.people!)).toEqual(['anna'])
@@ -485,4 +492,15 @@ describe('a name in the text of someone not in the shot (#1262)', () => {
     test('a "rest" about them only is dropped', () => {
         expect(shot('extreme', {rest: '{Maren} waits'}).plan.shots[0]!.rest).toBeUndefined()
     })
+})
+
+test('readBeatPlan: a shot that repeats an earlier one word for word is asked again, only that shot', () => {
+    const shot = (action: string) => ({action, characters: ['Cael'], size: 'close'})
+    const r = readBeatPlan(
+        {shots: [shot('{Cael} lifts the hammer.'), shot('{Cael} looks up'), shot('{cael}  lifts the hammer'), shot('{Cael} lifts the hammer high')]},
+        beat,
+        [cael, maren],
+        4,
+    )!
+    expect(r.issues).toEqual([{shot: 2, message: 'shot 3: the action repeats shot 1 word for word - write what happens next, a new movement or a new detail'}])
 })
