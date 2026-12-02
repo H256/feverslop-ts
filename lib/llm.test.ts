@@ -216,5 +216,9 @@ describe('thinking per planning step (#1258)', () => {
         expect(thinkingFor(thinking, 'characterLooks', 'medium')).toBe('low')
         expect(thinkingFor(thinking, undefined, 'medium')).toBe('low')
         expect(thinkingFor({shotMoments: 'off'}, 'shotViews', 'medium')).toBe('medium')
+        // the looks, descriptions and layouts think off unless "other" is set; the rest of "other" keeps its own level
+        expect(thinkingFor({}, 'characterLooks', 'low')).toBe('none')
+        expect(thinkingFor({}, 'locationLayouts', 'low')).toBe('none')
+        expect(thinkingFor({}, 'story', 'low')).toBe('low')
     })
 })
