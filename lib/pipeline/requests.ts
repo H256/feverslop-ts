@@ -47,6 +47,18 @@ export function earlyLines(timing: LyricsTiming, vocalPeaks: number[]): string[]
 }
 
 /** What the requests are built from: everything the planning made. */
+/**
+ * The pictures some clip shows: the story step invents people and places the beats never use (narziss: 4 of 5 places and 3
+ * of 6 characters), and each one cost a reference sheet. A clip names a place by its id (it shows a frame of the sheet), a
+ * character, a group member or a prop by its file.
+ */
+export function usedPictures(pictures: PictureJob[], clips: {assets: {pictures: {file: string; kind: string; id: string}[]}}[]): PictureJob[] {
+    const shown = clips.flatMap(c => c.assets.pictures)
+    const files = new Set(shown.map(p => p.file))
+    const ids = new Set(shown.map(p => `${p.kind}:${p.id}`))
+    return pictures.filter(p => files.has(p.file) || ids.has(`${p.kind}:${p.id}`))
+}
+
 export type RequestsRun = {
     project: ProjectStore
     config: ProjectConfig
@@ -186,7 +198,7 @@ export async function buildRequests(run: RequestsRun) {
         }
     }
 
-    await Bun.write(join(outputDir, 'assets.json'), JSON.stringify(pictures, null, 2))
+    await Bun.write(join(outputDir, 'assets.json'), JSON.stringify(usedPictures(pictures, clips), null, 2))
 
     await Bun.write(
         join(outputDir, 'timeline.json'),
