@@ -253,6 +253,43 @@ export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, op
     return {size: 'wide', ids: band}
 }
 
+/** What makes a shot the same clip as another: the same action, size and people - empty for a shot without an action. */
+const shotKey = (s: ShotPlan) => (normalized(s.action) ? JSON.stringify([normalized(s.action), s.size, s.characters, s.people]) : '')
+// the framing said for a size the fallback below gives a shot - the clip prompt reads the framing, not the size
+const FRAMING_OF = {wide: 'wide shot', medium: 'medium shot', close: 'close-up', extreme: 'extreme close-up'} as const
+
+/**
+ * A shot that is still another shot of its beat after the repair (the repair copied again), or one of a beat kept from a run before
+ * the check: it becomes the same action in another size, one that holds its people and is not taken by that action yet. The shot
+ * count stays - the cuts are fixed, and a missing shot repeats the last one. No call. Returns what was changed, for the log.
+ */
+export function varyRepeatedShots(plan: BeatShots): string[] {
+    const notes: string[] = []
+    const seen = new Map<string, number>()
+    plan.shots = plan.shots.map((s, j) => {
+        const key = shotKey(s)
+        const first = key ? seen.get(key) : undefined
+        if (first === undefined) {
+            if (key) seen.set(key, j)
+            return s
+        }
+        const people = s.characters?.length ?? 0
+        const size = (['medium', 'close', 'wide', 'extreme'] as const).find(size => {
+            const room = SHOT_ROOM[size]
+            return size !== s.size && (room === undefined || people <= room) && !seen.has(shotKey({...s, size}))
+        })
+        if (!size) {
+            notes.push(`shot ${j + 1} repeats shot ${first + 1} and no other size holds its people - it stays`)
+            return s
+        }
+        const varied = {...s, size, framing: FRAMING_OF[size]}
+        seen.set(shotKey(varied), j)
+        notes.push(`shot ${j + 1} repeated shot ${first + 1} - now a ${FRAMING_OF[size]} of it`)
+        return varied
+    })
+    return notes
+}
+
 export function readBeatPlan(
     raw: unknown,
     beat: StoryBeat,
@@ -419,7 +456,7 @@ export function readBeatPlan(
     const seen = new Map<string, number>()
     shots.forEach((s, j) => {
         if (!s.action) problem(j, `shot ${j + 1}: every shot needs an action`)
-        const key = normalized(s.action) && JSON.stringify([normalized(s.action), s.size, s.characters, s.people])
+        const key = shotKey(s)
         const first = key ? seen.get(key) : undefined
         if (first !== undefined)
             problem(j, `shot ${j + 1}: the action repeats shot ${first + 1} word for word - write what happens next, a new movement or a new detail`)

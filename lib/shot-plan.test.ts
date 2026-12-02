@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'bun:test'
-import {asBeatShots, parseShotLines, readBeatPlan, shotCast} from './shot-plan.ts'
+import {asBeatShots, parseShotLines, readBeatPlan, shotCast, varyRepeatedShots} from './shot-plan.ts'
 
 describe('the blocking answer', () => {
     test('staging, starts and ends', () => {
@@ -7,7 +7,7 @@ describe('the blocking answer', () => {
         expect(parsed).toEqual({staging: 'A hall, the door on the left.', starts: {Runa: 'stands at the door'}, ends: {Runa: 'sits by the fire'}, shots: []})
     })
 })
-import type {Character, StoryBeat} from './project.ts'
+import type {BeatShots, Character, ShotPlan, StoryBeat} from './project.ts'
 
 const cael: Character = {id: 'cael', name: 'Cael', role: 'singer'}
 const maren: Character = {id: 'maren', name: 'Maren', role: 'miner'}
@@ -503,4 +503,23 @@ test('readBeatPlan: a shot that repeats an earlier one word for word is asked ag
         4,
     )!
     expect(r.issues).toEqual([{shot: 2, message: 'shot 3: the action repeats shot 1 word for word - write what happens next, a new movement or a new detail'}])
+})
+
+test('varyRepeatedShots: a shot still the same as another becomes the same action in another size that holds its people', () => {
+    const shot = (size: ShotPlan['size'], characters: string[]): ShotPlan => ({action: '{Cael} waits', size, framing: 'x', characters})
+    const plan: BeatShots = {
+        shots: [
+            shot('close', ['cael']),
+            shot('medium', ['cael']),
+            shot('close', ['cael']),
+            shot('wide', ['cael', 'maren', 'ann', 'bo']),
+            shot('wide', ['cael', 'maren', 'ann', 'bo']),
+        ],
+    }
+    expect(varyRepeatedShots(plan)).toEqual([
+        'shot 3 repeated shot 1 - now a wide shot of it',
+        'shot 5 repeats shot 4 and no other size holds its people - it stays',
+    ])
+    expect(plan.shots.map(s => s.size)).toEqual(['close', 'medium', 'wide', 'wide', 'wide'])
+    expect(plan.shots[2]!.framing).toBe('wide shot')
 })
