@@ -74,7 +74,7 @@ The **Next** bar plans the next stage and stops, for example **Plan the cast**. 
 
 ![The Look page with the look of the video and, for every character, look and description](images/workspace/look.jpg)
 
-**Casting photos:** Once the look is there, **Render the pictures** renders the pictures of every character and place before the shots are planned. On **References** you look at them, change a prompt or render a picture again - without the shots being planned yet. Only the members of a group come with the shots, because how many there are is decided in the beats. In the terminal: `--until=look --render=images`.
+**Casting photos:** Once the look is there, **Render the pictures** renders the pictures of every character and place before the shots are planned. On **References** you look at them, change a prompt or render a picture again - without the shots being planned yet. The look stage plans the beats of the story first: a character or place the beats never show gets no look and no picture, and the members of a group come with it, because the beats decide how many are seen at once. In the terminal: `--until=look --render=images`.
 
 **Changing the cast:** see [Casting and the library](#casting-and-the-library). Best right after **Plan the cast**: then nothing is built on it yet.
 

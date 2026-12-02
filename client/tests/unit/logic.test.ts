@@ -271,7 +271,7 @@ test('the stages a changed input or setting makes again', async () => {
   const steps = [
     {step: 'story', state: 'done'},
     {step: 'lookBrief', state: 'redo'},
-    {step: 'beats', state: 'redo'},
+    {step: 'mapping', state: 'redo'},
     {step: 'music', state: 'redo'},
   ]
   expect(changedStages(steps, 'music')).toEqual(['look', 'plan'])
