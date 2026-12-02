@@ -351,7 +351,10 @@ export function readBeatPlan(
             const hide = (t: string) => {
                 // the parts between commas, semicolons and full stops; a part about an unseen person goes
                 const kept = t.split(/(?<=[.;,])\s+/).filter(part => !mentions(part))
-                const cut = kept.join(' ').replace(/[,;]\s*$/, '').trim()
+                const cut = kept
+                    .join(' ')
+                    .replace(/[,;]\s*$/, '')
+                    .trim()
                 return cut ? (/[.!?]$/.test(cut) ? cut : `${cut}.`) : strangers.reduce((s, c) => s.split(`{${c.name}}`).join('someone off camera'), t)
             }
             action = hide(action)
@@ -411,8 +414,16 @@ export function readBeatPlan(
             ...(said(e.rest) ? {rest: said(e.rest)} : {}),
         }
     })
+    // a call of later shots sees the shots written before it and copied them word for word (narziss: beat-16 shots 5-7 = 1-3):
+    // the video model renders the same clip twice. The same action in another size or with other people is another clip.
+    const seen = new Map<string, number>()
     shots.forEach((s, j) => {
         if (!s.action) problem(j, `shot ${j + 1}: every shot needs an action`)
+        const key = normalized(s.action) && JSON.stringify([normalized(s.action), s.size, s.characters, s.people])
+        const first = key ? seen.get(key) : undefined
+        if (first !== undefined)
+            problem(j, `shot ${j + 1}: the action repeats shot ${first + 1} word for word - write what happens next, a new movement or a new detail`)
+        else if (key) seen.set(key, j)
     })
 
     const ends: Record<string, string> = {}
