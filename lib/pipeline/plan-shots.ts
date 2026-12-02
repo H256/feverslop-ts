@@ -10,7 +10,6 @@ import {mapBeatsToSlots, splitFightSlots} from '../music.ts'
 import {playingCases, playingIssues} from '../playing-check.ts'
 import {crowdViewCases, crowdViewIssues} from '../crowd-view-check.ts'
 import {handsCases, handsIssues} from '../hands-check.ts'
-import {directionCases, directionIssues} from '../direction-check.ts'
 import {placementCases, placementIssues} from '../placement-check.ts'
 import {type BeatShots, type Blocking, type ShotPlan} from '../project.ts'
 import {readTokens, resolveUnknownTokens} from '../refs.ts'
@@ -430,19 +429,11 @@ export async function planShots(run: ShotRun) {
                                 return []
                             })
                           : []
-                      // a body that leans or steps "forward" with no target: the model moved it toward the camera (lib/direction-check.ts)
-                      const aimless = read
-                          ? await directionIssues(onlyChanged(directionCases(read.plan.shots, cast.characters)), checkAsk('direction')).catch((e: unknown) => {
-                                log.warn(`${beat.id}: the check of the directions failed (${messageOf(e)}) - they stay unchecked`)
-                                return []
-                            })
-                          : []
-                      // experimental (#1250): the clip names each player's and singer's stage spot itself (lib/compose.ts) - no check
-                      const moved: Issue[] = []
-                      // experimental (#1250): a body moving without a target is the model's creative part - a note, no second answer
-                      for (const issue of aimless) log.line(styles.muted(`        · ${beat.id}, ${issue.message}`))
+                      // experimental (#1250): no direction check - a body moving without a target is the
+                      // model's creative part, and as a note only it cost 25-35 calls a project for nothing; the clip names each
+                      // player's and singer's stage spot itself (lib/compose.ts), so no spot check either
                       if (read)
-                          for (const issue of [...idle, ...busy, ...crowdView, ...placed, ...moved]) {
+                          for (const issue of [...idle, ...busy, ...crowdView, ...placed]) {
                               read.issues.push(issue)
                               read.problems.push(issue.message)
                           }
