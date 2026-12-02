@@ -51,7 +51,7 @@ The wizard asks, in order:
 9. **Aspect ratio of the video** - 16:9 (default), 9:16, 2:1, 2:3 or another one (`videoAspect`)
 10. **Render settings** - *Defaults*; *Quick test* (`sequenceSheets: false`, `videoResolution: 0.5`, a 60 s song when
     it is generated and no length was given); *Quality* (`h3-ref2video-2pass`, 2 MP); *Custom* → image workflow
-    (`kroma-image`, `krea2-image`), video workflow (`h3-ref2video`, `-full`, `-2pass`, `-prism-2pass`, `-cpu-clip`), image/video
+    (`krea2-image`, `kroma-image`), video workflow (`h3-ref2video-prism-2pass`, `h3-ref2video`, `-full`, `-2pass`, `-cpu-clip`), image/video
     resolution, and `continuity`: never (default), where the story marks one unbroken take, or always - a continuing
     clip starts on the last frame of the one before, read [Continuous scenes](../README.md#continuous-scenes) first.
     With continuity on, `contextFrames`: the clip starts on the last frame (default), or on the last 22 or 39 frames of
@@ -86,7 +86,7 @@ Writes `input/lyrics.txt` + `input/song.wav`. Listen to it under `projects/<id>/
 bun index.ts <id> --render=all
 ```
 
-= reference pictures (`kroma-image`) + clips (MiniMax H3) + `<project-id>.mp4`. Needs a reachable ComfyUI server (`bun run setup render`).
+= reference pictures (`krea2-image`) + clips (MiniMax H3) + `<project-id>.mp4`. Needs a reachable ComfyUI server (`bun run setup render`).
 
 ## 5. Listen to the result
 

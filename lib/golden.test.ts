@@ -15,7 +15,7 @@ import {buildFilmClipRequests, type FilmClipRequest} from './film/compose.ts'
 import {packClips} from './film/coverage.ts'
 import {toCast, toScreenplay} from './film/screenplay.ts'
 import type {SceneCoverage} from './film/types.ts'
-import {filmDefaults, loadFilmConfig} from './film/config.ts'
+import {filmDefaults, loadFilmConfig, type FilmConfig} from './film/config.ts'
 import {filmRenderConfig} from './film/pictures.ts'
 import {FilmRenderer, filmClipFingerprint, startedOnContext} from './film/render.ts'
 import {Renderer} from './render.ts'
@@ -35,6 +35,14 @@ const built = (result: WorkflowResult) => ({
 const workflow = async (name: string, opts: object) => built((await import(`../comfy/workflows/${name}.ts`)).default(opts))
 
 // the inputs of a music-video clip as lib/render.ts gives them - every field set, the variants below change one thing each
+// the render runs below pin the turbo workflows their snapshots were taken with: they test rendering and joining, not
+// the default workflows (each workflow's graph has its own snapshot above)
+const pinned = {...defaults, imageWorkflow: 'kroma-image', videoWorkflow: 'h3-ref2video', sequenceWorkflow: 'h3-sequence-to-sheet'}
+const pinnedFilm = (config: FilmConfig): RenderConfig => ({
+    ...filmRenderConfig({...config, imageWorkflow: 'kroma-image', videoWorkflow: 'h3-ref2video-film'}),
+    sequenceWorkflow: 'h3-sequence-to-sheet',
+})
+
 const musicOptions = {
     prompt: '<Subject 1> is the hall. <Subject 2> sings into the microphone, <Subject 3> plays the bass.',
     pictures: ['fs/p/assets/locations/hall.png', 'fs/p/assets/characters/ann.png', 'fs/p/assets/characters/bo.png'],
@@ -570,7 +578,7 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
             'stems/song.wav': 'song',
         })
         const Recording = recording(Renderer)
-        using renderer = new Recording('golden', projectDir, {...defaults, seed: 42, videoResolution: '320x192', ...config}, servers)
+        using renderer = new Recording('golden', projectDir, {...pinned, seed: 42, videoResolution: '320x192', ...config}, servers)
         const stems = {vocals: join(projectDir, 'stems/vocals.wav'), bass: join(projectDir, 'stems/bass.wav'), song: join(projectDir, 'stems/song.wav')}
         const second = musicClip('slot-008', {
             startsFrom: 'slot-007',
@@ -623,7 +631,7 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
             'stems/song.wav': 'song',
         })
         const Recording = recording(Renderer)
-        using renderer = new Recording('golden', projectDir, {...defaults, seed: -1, leakRetries: 2, videoResolution: '320x192'}, servers)
+        using renderer = new Recording('golden', projectDir, {...pinned, seed: -1, leakRetries: 2, videoResolution: '320x192'}, servers)
         renderer.leaky.add('slot-007')
         await renderer.renderClip(musicClip('slot-007'), {
             vocals: join(projectDir, 'stems/vocals.wav'),
@@ -649,10 +657,10 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
             })
             const musicDir = folder('sheets-music')
             const Music = recording(Renderer)
-            using music = new Music('golden', musicDir, {...defaults, seed: 42}, servers)
+            using music = new Music('golden', musicDir, {...pinned, seed: 42}, servers)
             const filmDir = folder('sheets-film')
             const Film = recording(FilmRenderer)
-            using film = new Film('film-golden', filmDir, {...filmRenderConfig(filmDefaults), seed: 42}, servers)
+            using film = new Film('film-golden', filmDir, {...pinnedFilm(filmDefaults), seed: 42}, servers)
             const {calls} = await ffmpegCalls(async () => {
                 await music.renderSequenceSheet(sheet('ann', 'character'))
                 await music.renderSequenceSheet(sheet('hall', 'location', {views: ['the stage from the hall', 'the door', 'the bar', 'the hall from above']}))
@@ -695,7 +703,7 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
         })
         const dir = folder('sheets-refresh')
         const Music = recording(Renderer)
-        using music = new Music('golden', dir, {...defaults, seed: -1}, servers)
+        using music = new Music('golden', dir, {...pinned, seed: -1}, servers)
         music.refresh.add('pictures')
         const anchor = join(dir, 'assets/sequence/locations/hall/anchor.png.json')
         const labels = () => music.jobs.map(j => (j.what as {label: string}).label)
@@ -713,7 +721,7 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
     test('film: a clip and one that goes on from its last frame', async () => {
         const projectDir = folder('film', {'assets/locations/hall.png': 'hall', 'assets/characters/ann.png': 'ann'})
         const Recording = recording(FilmRenderer)
-        using renderer = new Recording('film-golden', projectDir, {...filmRenderConfig(filmDefaults), seed: 42, videoResolution: '320x192'}, servers)
+        using renderer = new Recording('film-golden', projectDir, {...pinnedFilm(filmDefaults), seed: 42, videoResolution: '320x192'}, servers)
         const second = filmClip('clip-004', {
             startsFrom: 'clip-003',
             frameStart: 308,
@@ -740,7 +748,7 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
         using renderer = new Recording(
             'film-golden',
             projectDir,
-            {...filmRenderConfig({...filmDefaults, contextFrames: 22}), seed: 42, videoResolution: '320x192'},
+            {...pinnedFilm({...filmDefaults, contextFrames: 22}), seed: 42, videoResolution: '320x192'},
             servers,
         )
         const first = filmClip('clip-003')
@@ -773,7 +781,7 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
     test('film: a clip with the studio backdrop is put away and rendered again with another seed', async () => {
         const projectDir = folder('film-leaked', {'assets/locations/hall.png': 'hall', 'assets/characters/ann.png': 'ann'})
         const Recording = recording(FilmRenderer)
-        using renderer = new Recording('film-golden', projectDir, {...filmRenderConfig({...filmDefaults, leakRetries: 1}), videoResolution: '320x192'}, servers)
+        using renderer = new Recording('film-golden', projectDir, {...pinnedFilm({...filmDefaults, leakRetries: 1}), videoResolution: '320x192'}, servers)
         renderer.leaky.add('clip-003')
         await (renderer as unknown as FilmRenderer).renderFilmClip(filmClip('clip-003'))
         const seeds = renderer.jobs.map(j => (j.meta as {seed: number}).seed)
@@ -824,7 +832,7 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
         ]
         const target = join(projectDir, 'film.mp4')
         const Recording = recording(FilmRenderer)
-        using renderer = new Recording('film-golden', projectDir, filmRenderConfig(filmDefaults), servers)
+        using renderer = new Recording('film-golden', projectDir, pinnedFilm(filmDefaults), servers)
         const {result, calls} = await ffmpegCalls(async () => {
             const joined = await assembleFilm({clips, projectDir, target})
             const spans = clips.map((c, i) => ({id: c.id, start: joined.starts[i]!, end: joined.starts[i]! + (joined.used[i]! - joined.skipped[i]!) / 24}))

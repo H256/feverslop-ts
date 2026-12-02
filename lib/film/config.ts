@@ -92,7 +92,7 @@ export const filmDefaults: FilmConfig = {
     videoResolution: -1,
     videoAspect: defaults.videoAspect,
     imageWorkflow: defaults.imageWorkflow,
-    videoWorkflow: 'h3-ref2video-film',
+    videoWorkflow: 'h3-ref2video-film-prism-2pass',
     sequenceSheets: true,
     locationViews: false,
     continuity: 'never',

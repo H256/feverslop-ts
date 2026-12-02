@@ -44,20 +44,20 @@ To write your own workflows, see [custom-workflows.md](custom-workflows.md).
 
    | Workflow                          | Models                                                                                                                                                                                                              | Custom nodes                                               |
    |-----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
-   | `kroma-image` (pictures, default) | `kroma-v0.3.1-turbo-opd.safetensors`, `qwen3vl_4b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`                                                                                                             | `SeedNode`, `SaveImageAdvanced`, `VRAMCleanup`                                          |
-   | `krea2-image` (pictures)          | `krea2_turbo_fp8_scaled.safetensors`, `qwen3vl_4b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`                                                                                                             | `VRAMCleanup`                                               |
+   | `kroma-image` (pictures)          | `kroma-v0.3.1-turbo-opd.safetensors`, `qwen3vl_4b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`                                                                                                             | `SeedNode`, `SaveImageAdvanced`, `VRAMCleanup`                                          |
+   | `krea2-image` (pictures, default) | `krea2_turbo_fp8_scaled.safetensors`, `qwen3vl_4b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`                                                                                                             | `VRAMCleanup`                                               |
    | `h3-ref2video` (clips)            | `minimax_h3_ref2va_pruned_int8_convrot.safetensors`, `minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors` (LoRA), `qwen3vl_32b_minimax_h3_int8_convrot.safetensors`, `minimax_h3_video_vae_fp16.safetensors`, `minimax_h3_audio_vae_fp32.safetensors` | `VHS_VideoCombine`, `VRAMCleanup`                           |
    | `h3-sequence-to-sheet` (reference sheets) | `minimax_h3_fl2va_pruned_int8_convrot.safetensors`, `minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors` (LoRA), `qwen3vl_32b_minimax_h3_int8_convrot.safetensors`, `minimax_h3_video_vae_fp16.safetensors` | `VHS_VideoCombine`, `VRAMCleanup`                           |
    | `h3-ref2video-full` (clips)       | as `h3-ref2video`, without the LoRA | as `h3-ref2video` |
    | `h3-ref2video-2pass` (clips, the *Quality* preset of `bun run init`) | as `h3-ref2video` without the LoRA, and `minimax_h3_latent_upscaler_3d_bf16.safetensors` (for `MinimaxH3LatentUpscaler3D`) | as `h3-ref2video` |
-   | `h3-ref2video-prism-2pass` (clips), `h3-sequence-to-sheet-prism` (sheets) | `PRISM_DMAD_PDMD_int8.safetensors` (in `diffusion_models/`) instead of the H3 model, the other files as above | as above, and the RES4LYF nodes for the `beta57` scheduler |
+   | `h3-ref2video-prism-2pass` (clips, default), `h3-sequence-to-sheet-prism` (sheets, default) | `PRISM_DMAD_PDMD_int8.safetensors` (in `diffusion_models/`) instead of the H3 model, the other files as above | as above, and the RES4LYF nodes for the `beta57` scheduler |
    | `frame-interpolate` (`finalFps`, 48 fps of refinish) | the `interpolationModel`, `rife_v4.26_heavy.safetensors` by default, in `models/frame_interpolation/` | `VHS_LoadVideo`, `VHS_VideoCombine` |
    | `h3-refine`, `h3-latent-upscale` (refinish) | the files of `h3-ref2video-2pass` (`h3-latent-upscale`: only the latent upscaler and the video VAE) | `VHS_LoadVideo`, `VHS_VideoCombine`, `VRAMCleanup` |
    | `video-upscale` (refinish, `--upscale=model`) | the upscale model, `RealESRGAN_x2plus.pth` by default, in `models/upscale_models/` | `VHS_LoadVideo`, `VHS_VideoCombine` |
    | `yue2-song` (`--render=song`) | `yue2_3b_int8_convrot.safetensors` | the YuE2 nodes (`YuE2GenerateABC`, `YuE2GenerateMusic`, `EmptyYuE2LatentAudio`), `SaveAudioAdvanced` |
 
-   The `VHS_*` nodes come with ComfyUI-VideoHelperSuite. Only what a project uses is needed: the defaults are `kroma-image`,
-   `h3-ref2video` and `h3-sequence-to-sheet`; the song, the extra frame rates and refinish only when you use them.
+   The `VHS_*` nodes come with ComfyUI-VideoHelperSuite. Only what a project uses is needed: the defaults are `krea2-image`,
+   `h3-ref2video-prism-2pass` and `h3-sequence-to-sheet-prism` (the PRISM checkpoint, the latent upscaler, the text encoder and the VAEs - no LoRA); the song, the extra frame rates and refinish only when you use them.
    `bun run comfy:types` and `bun run typecheck` (step 3) say what a server is missing.
 
    `krea2-image` and every H3 workflow (clips, sheets, refine) also use ComfyUI's built-in `Model Attention Backend` node set to `comfy kitchen attention`
@@ -113,11 +113,11 @@ Every project can have a `projects/<project-id>/config.json`. All fields are opt
   "seed": -1,
   "imageResolution": -1,
   "videoResolution": -1,
-  "imageWorkflow": "kroma-image",
-  "videoWorkflow": "h3-ref2video",
+  "imageWorkflow": "krea2-image",
+  "videoWorkflow": "h3-ref2video-prism-2pass",
   "songAudio": true,
   "sequenceSheets": true,
-  "sequenceWorkflow": "h3-sequence-to-sheet",
+  "sequenceWorkflow": "h3-sequence-to-sheet-prism",
   "llm": {}
 }
 ```
@@ -128,8 +128,8 @@ Every project can have a `projects/<project-id>/config.json`. All fields are opt
 | `seed`            | `-1`             | `-1` = a new random seed for every render, `0` or more = fixed: each clip gets its own seed derived from it and the clip id, the same on every run |
 | `imageResolution` | `-1`             | see [Resolution](#resolution)                                                           |
 | `videoResolution` | `-1`             | see [Resolution](#resolution)                                                           |
-| `imageWorkflow`   | `"kroma-image"`  | a file name in `comfy/workflows/`, without `.ts` - `"krea2-image"` for the previous one |
-| `videoWorkflow`   | `"h3-ref2video"` | a file name in `comfy/workflows/`, without `.ts`                                        |
+| `imageWorkflow`   | `"krea2-image"`  | a file name in `comfy/workflows/`, without `.ts` - `"kroma-image"` for the two-pass Kroma pictures |
+| `videoWorkflow`   | `"h3-ref2video-prism-2pass"` | a file name in `comfy/workflows/`, without `.ts`                                        |
 | `videoAspect`     | `"16:9"`         | the clips' aspect ratio - `"9:16"` for portrait clips, or any ratio like `"2:1"`, `"2:3"`; see the table below |
 | `videoSteps`      | `-1`             | the sampling steps of a clip: `-1` = the workflow's own (8 with the turbo LoRA, 20 of `h3-ref2video-full`, 4 + 2 of the PRISM two-pass, 20 + 4 of `h3-ref2video-2pass`), else a whole number from 1 - the one pass of a single-pass workflow or **pass 1** of a two-pass one. Another value makes the rendered clips stale (`bun run config` says which) |
 | `videoRefineSteps`| `-1`             | the steps of **pass 2** of a two-pass workflow (its denoise stays 0.2); `-1` = the workflow's own. A single-pass workflow ignores it. The PRISM checkpoint is a distilled merge: more steps than its 4 + 2 over-drew the skin in a close-up, fewer (3 + 2) drew it softer |
@@ -138,7 +138,7 @@ Every project can have a `projects/<project-id>/config.json`. All fields are opt
 | `interpolationModel` | `"rife_v4.26_heavy.safetensors"` | a file in `models/frame_interpolation/` - RIFE 4.25/4.26 or `film_net_fp16.safetensors`, from Hugging Face `Comfy-Org/frame_interpolation`; on every server that renders |
 | `songAudio`       | `true`           | final video: `true` = the original song as soundtrack, `false` = the clips' own audio   |
 | `sequenceSheets`  | `true`           | `true` = every character/location gets a multi-angle reference sheet instead of one flat hero image - see [Reference sheets](#reference-sheets); `false` = the old single-picture render |
-| `sequenceWorkflow`| `"h3-sequence-to-sheet"` | a file name in `comfy/workflows/`, without `.ts`                                |
+| `sequenceWorkflow`| `"h3-sequence-to-sheet-prism"` | a file name in `comfy/workflows/`, without `.ts`                                |
 | `videoWorkflowWan2gp` | `""` | the wan2gp template a music-video clip renders with on a wan2gp server, as `"<task>/<name>"` (e.g. `"gen_video_with_refs/MiniMax H3 Ref2VA Pruned PDD 8 Steps"`); empty: clips go to ComfyUI servers only - see [wan2gp](wan2gp.md) |
 | `pinStartFrame`   | `true`           | continuing clips (README: [Continuous scenes](../README.md#continuous-scenes)): `true` = the clip is locked to the last frame of the clip before it as its real first frame (`MiniMaxH3AddGuide` with `image`, `h3-ref2video` only), `false` = that frame is only one of the reference pictures |
 | `contextFrames`   | `0`              | `22` or `39`: a continuing clip gets the last frames of the clip before as a frame batch, locked to its start (`MiniMaxH3AddGuide` at frame 0, ComfyUI's own nodes); rendered that much longer, the head cut off again (`lib/render.ts`, `trimHead`). Instead of the one pinned frame |
@@ -318,9 +318,9 @@ wizard). Walks through:
 ### Workflows
 
 `imageWorkflow`, `videoWorkflow` and `sequenceWorkflow` pick the workflow file used for rendering. The included ones
-are `kroma-image` (default) and `krea2-image` for pictures; `h3-ref2video` (default), `h3-ref2video-full`,
-`h3-ref2video-2pass`, `h3-ref2video-prism-2pass` and `h3-ref2video-cpu-clip` for clips; `h3-sequence-to-sheet` (default) and
-`h3-sequence-to-sheet-prism` (4 steps with the PRISM checkpoint, the recipes are in `comfy/h3-sequence-sheet.ts`) for the reference sheets and
+are `krea2-image` (default) and `kroma-image` for pictures; `h3-ref2video-prism-2pass` (default), `h3-ref2video`, `h3-ref2video-full`,
+`h3-ref2video-2pass` and `h3-ref2video-cpu-clip` for clips; `h3-sequence-to-sheet-prism` (default) and
+`h3-sequence-to-sheet` (the FL2VA model with its turbo LoRA; the PRISM one takes 4 steps with the PRISM checkpoint, the recipes are in `comfy/h3-sequence-sheet.ts`) for the reference sheets and
 `yue2-song` for the song (see the table in the [README](../README.md#workflows)). `frame-interpolate` is used for
 `finalFps` and is not chosen in `config.json`. Any file in `comfy/workflows/` that follows the
 workflow contract can be used - see [custom-workflows.md](custom-workflows.md). Different projects can use different
