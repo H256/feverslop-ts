@@ -50,6 +50,10 @@
 .sung.changed {
   border-left-color: var(--accent);
 }
+.sung.off .words {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
 .sung.empty {
   border-left-color: var(--danger);
 }

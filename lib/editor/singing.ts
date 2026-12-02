@@ -55,6 +55,7 @@ export function singingView(dir: string, data: Project, requests: Request[]): Si
             ...(l.parts ? {parts: l.parts} : {}),
             words: (timing.get(l.line)?.words ?? []).map(w => ({text: w.text, start: w.start, end: w.end})),
             estimated: (timing.get(l.line)?.confidence ?? 1) < 0.5,
+            ...(timing.get(l.line)?.off ? {off: true} : {}),
             section: timing.get(l.line)?.section,
             start: timing.get(l.line)?.start,
             end: timing.get(l.line)?.end,

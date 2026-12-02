@@ -15,7 +15,7 @@ const props = defineProps<{line: SingingLine; draft: SingingDraft; playing?: str
 const emit = defineEmits<{listen: [key: string, start?: number, end?: number]; move: [by: number]}>()
 const parts = computed(() => props.draft.partsOf(props.line))
 const changed = computed(() => props.draft.isChanged(props.line))
-const nobody = computed(() => parts.value.some(p => !p.singers.size))
+const nobody = computed(() => !props.line.off && parts.value.some(p => !p.singers.size))
 const where = computed(() =>
   props.line.beats.length ? `${props.line.beats.join(', ')} · ${plural(props.line.clips.length, 'clip')}` : 'in no clip of the plan',
 )
@@ -46,7 +46,13 @@ function key(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div :id="`line-${line.line}`" :class="['sung', {changed, empty: nobody, 'has-parts': parts.length > 1}]" tabindex="0" :data-line="line.line" @keydown="key">
+  <div
+    :id="`line-${line.line}`"
+    :class="['sung', {off: line.off, changed, empty: nobody, 'has-parts': parts.length > 1}]"
+    tabindex="0"
+    :data-line="line.line"
+    @keydown="key"
+  >
     <button
       :class="['tbtn listen', {on: playing === String(line.line)}]"
       tabindex="-1"
@@ -73,13 +79,15 @@ function key(event: KeyboardEvent) {
           <span class="word" :style="firstSinger(n) ? {'--h': draft.hueOf(firstSinger(n)!)} : {}">{{ word.text }}</span>
         </template>
       </div>
-      <small v-if="nobody" class="bad">{{ parts.length > 1 ? 'A part of this line has no singer' : 'Nobody sings this line' }}</small>
+      <small v-if="line.off" class="bad">Left out on the Timing page: not sung - no singer moves their lips to it</small>
+      <small v-else-if="nobody" class="bad">{{ parts.length > 1 ? 'A part of this line has no singer' : 'Nobody sings this line' }}</small>
       <small v-else>{{ note }}</small>
       <small v-if="parts.length > 1 && line.estimated" class="estimated"
         >The times of these words are only estimated: the change can sit off - listen to the parts</small
       >
     </div>
-    <div v-if="parts.length < 2" class="who">
+    <div v-if="line.off" />
+    <div v-else-if="parts.length < 2" class="who">
       <SingerChip
         v-for="(id, n) in draft.pool.value"
         :key="id"
