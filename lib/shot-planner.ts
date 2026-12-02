@@ -4,7 +4,7 @@ import {type BeatSinging, isContinuous} from './compose.ts'
 import type {ProjectConfig} from './config.ts'
 import type {AskOptions} from './llm.ts'
 import {formatTime} from './frames.ts'
-import {MAX_FOREGROUND, SHOT_ROOM, type ShotHow, type ShotProps} from './shot-plan.ts'
+import {MAX_FOREGROUND, SHOT_ROOM, shotCast, type ShotHow, type ShotProps} from './shot-plan.ts'
 
 // a limit of lib/shot-plan.ts as the prompt says it
 const inWords = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n)
@@ -161,7 +161,7 @@ const PLAN_RULES: {rule: string; when?: (b: BeatNeeds) => boolean}[] = [
         rule: `Every character in a text field (staging, action, state, frame, motion, rest, camera, view, end) is written as their "name" from "cast" in braces - {Kara}, {Orcs} - exactly as spelled there, also a group character acting as several individuals, and never the "id" or a generic stand-in ("the orc", "an old woman") for someone of the cast: the braces bind the sentence to that character's reference picture, so every shot reads on its own. The names in "characters:" and after "person:" and "end:" are plain, without braces.`,
     },
     {
-        rule: `A beat may list "music": for each of its shots, in order, who is heard singing in the song at that point ("sings") and whose instrument is heard ("plays"), and the players whose instrument is not heard in it ("silent": "playing: no" for them, their hands do not play, whatever the beat says they do). It is the song itself and it decides, whatever the beat's "summary" or "moments" say.`,
+        rule: `A beat may list "music": for each of its shots, in order, who is heard singing in the song at that point ("sings") and whose instrument is heard ("plays"), and the players whose instrument is not heard in it ("silent": "playing: no" for them, their hands do not play, whatever the beat says they do). It is the song itself and it decides, whatever the beat's "summary" or "moments" say. Where a shot lists "size" and "shows", they are fixed by the song too: that is the shot's "size" and exactly its "characters" - nobody else is seen or named in it (in a wide shot the crowd may be there too); whoever "offCamera" lists is not written in its action, rest or people at all, not even as heard or behind the others; "framing" and "camera" fit that size.`,
         when: b => b.sings || b.plays,
     },
     {
@@ -184,7 +184,7 @@ const PLAN_RULES: {rule: string; when?: (b: BeatNeeds) => boolean}[] = [
         when: b => b.plays,
     },
     {
-        rule: `The place may have a "set": where the band plays ("stage") and the fixed "spots" of some people in it. It is the same in every beat and wins over any other placing: an instrument that stands in the place is at its spot and its player is only ever at it, on the side it is played from, never at its back or somewhere else in the place; a crowd with a spot is there - off the stage, facing the band, never on the stage, among the players or beside them - and its gaze goes to the band, not up into the air; a player who carries the instrument or a singer with a spot plays or sings from that place on the stage, in every shot the same, and leaves it only where a moment of the beat moves them - the shot then says where to, and the next shots start from there; the others of the band play on the stage. Every shot keeps to it, whatever the camera does. A shot of the crowd together with the band looks along the line between them, over the crowd toward the stage: the crowd in front, the band on the stage behind it, and its "view" says so ("from behind the crowd, over their heads toward the stage") - a camera only "near the door wall, looking up at the stage" got the crowd drawn on the stage around the band; never across from the side, where they stand side by side and run into each other, and never from the stage into the crowd - the picture of the place shows the stage side, and the crowd was drawn on it.`,
+        rule: `The place may have a "set": where the band plays ("stage") and the fixed "spots" of some people in it. It is the same in every beat and wins over any other placing: an instrument that stands in the place is at its spot and its player is only ever at it, on the side it is played from, never at its back or somewhere else in the place; a crowd with a spot is there - off the stage, facing the band, never on the stage, among the players or beside them - and its gaze goes to the band, not up into the air; a player who carries the instrument or a singer with a spot plays or sings from that place on the stage, in every shot the same - the clip names that place itself, so their "state" says what they do there, never where else they are; the others of the band play on the stage. Every shot keeps to it, whatever the camera does. A shot of the crowd together with the band looks along the line between them, over the crowd toward the stage: the crowd in front, the band on the stage behind it, and its "view" says so ("from behind the crowd, over their heads toward the stage") - a camera only "near the door wall, looking up at the stage" got the crowd drawn on the stage around the band; never across from the side, where they stand side by side and run into each other, and never from the stage into the crowd - the picture of the place shows the stage side, and the crowd was drawn on it.`,
         when: b => b.props || b.group,
     },
     {
@@ -292,7 +292,7 @@ Rules:
 - "end": for every character of the beat, where they are and what they do and hold when the beat is over - where its summary and moments take them. The next beat starts from it.
 - A character holds their one prop ("castProps") unless the beat has them drop, lose or swap it; a prop that stands in a place stays there, and they are at it to use it.
 - How a person looks - hair, skin, face, build, costume and their colors - is set by their picture and by "looks": a text field never describes it otherwise. Where the beat's "summary" or "moments" give someone other hair or other clothes, that is left out; hair, skin and costume are named only as "looks" has them, or not at all. The same for a prop of "castProps": it keeps its shape, size, colors and decoration in every shot - nothing on it glows, flares, burns, lights up or changes; light and effects are in the place around it.
-- The place may have a "set": where the band plays ("stage") and the fixed "spots" of some people in it. It is the same in every beat and wins over any other placing: an instrument that stands in the place is at its spot and its player is only ever at it, on the side it is played from, never at its back or somewhere else in the place; a crowd with a spot is there - off the stage, facing the band, never on the stage, among the players or beside them - and its gaze goes to the band, not up into the air; a player who carries the instrument or a singer with a spot plays or sings from that place on the stage, in every shot the same, and leaves it only where a moment of the beat moves them - the shot then says where to, and the next shots start from there; the others of the band play on the stage.
+- The place may have a "set": where the band plays ("stage") and the fixed "spots" of some people in it. It is the same in every beat and wins over any other placing: an instrument that stands in the place is at its spot and its player is only ever at it, on the side it is played from, never at its back or somewhere else in the place; a crowd with a spot is there - off the stage, facing the band, never on the stage, among the players or beside them - and its gaze goes to the band, not up into the air; a player who carries the instrument or a singer with a spot plays or sings from that place on the stage, in every shot the same - the clip names that place itself, so their "state" says what they do there, never where else they are; the others of the band play on the stage.
 - Every character in a text is written as their "name" from "cast" in braces - {Kara}, {Orcs} - exactly as spelled there; the name right after "start:" and "end:" is plain, without braces.
 
 Answer in exactly this line format and nothing else - one field per line, no JSON, no markdown:
@@ -441,6 +441,18 @@ export function planPrompt(
                 }),
             // the players not heard in the shot, by name: left out of "plays" only, they were written playing anyway (#1250)
             ...(props.some(p => !p.activePerShot[j]) ? {silent: props.filter(p => !p.activePerShot[j]).map(p => nameOf(p.characterId))} : {}),
+            // experimental (#1250): who the shot shows and how big it is, decided from the song (shotCast)
+            ...((cast =>
+                cast
+                    ? {
+                          size: cast.size,
+                          shows: cast.ids.map(nameOf),
+                          // named, or the model wrote them into the shot anyway (19 repair rounds in a Gemma run)
+                          ...(b.characterIds.some(id => !cast.ids.includes(id))
+                              ? {offCamera: b.characterIds.filter(id => !cast.ids.includes(id)).map(nameOf)}
+                              : {}),
+                      }
+                    : {})(shotCast(j, singing, props, clipOpens?.[b.id]))),
         }))
     }
     // what the beats of this call have: the rules only some beats need are left out of the others (#825)

@@ -115,18 +115,28 @@ const sungBy = (singers: ShotSingers | undefined, j: number) => singers?.singers
  * else plays. Asked again once: the clip prompt follows the music, and a plan that says otherwise (a verse of the lead sung "in
  * tight harmony", a guitar "resting on his thigh" while it is heard) wins over it in the picture.
  */
-function musicChecks(j: number, people: NonNullable<ShotPlan['people']>, characters: Character[], singers?: ShotSingers, props?: ShotProps): string[] {
+// experimental (#1250): the song decides the singing and playing flags - the code sets them instead of asking the model
+// again; only what the code cannot write (a hidden face, the words of a playing phrase) stays a problem
+function musicChecks(
+    j: number,
+    people: NonNullable<ShotPlan['people']>,
+    characters: Character[],
+    singers?: ShotSingers,
+    props?: ShotProps,
+): {problems: string[]; notes: string[]} {
     const problems: string[] = []
+    const notes: string[] = []
     const singing = sungBy(singers, j)
-    const who = singing.length ? singing.map(id => nameOfId(characters, id)).join(' and ') : 'nobody'
     for (const [id, p] of Object.entries(people)) {
         const name = nameOfId(characters, id)
-        if (p.singing === true && !singing.includes(id))
-            problems.push(
-                `shot ${j + 1}: ${name} is marked singing, but ${who} sings in this shot - singing: no for ${name}, and no singing, joining in or mouthing the words by ${name} anywhere in the shot`,
-            )
-        if (p.singing !== true && singing.includes(id))
-            problems.push(`shot ${j + 1}: ${name} sings in this shot - singing: yes, the mouth in view, singing into the microphone if ${name} has one`)
+        if (p.singing === true && !singing.includes(id)) {
+            delete p.singing
+            notes.push(`shot ${j + 1}: ${name} does not sing in it - singing: no`)
+        }
+        if (p.singing !== true && singing.includes(id)) {
+            p.singing = true
+            notes.push(`shot ${j + 1}: ${name} sings in it - singing: yes`)
+        }
         // a singer seen from behind cannot be lip-synced: the planner turns the camera or the singer, the composer papers over nothing (#822)
         if (p.faceHidden && singing.includes(id))
             problems.push(
@@ -135,20 +145,22 @@ function musicChecks(j: number, people: NonNullable<ShotPlan['people']>, charact
         const instrument = props?.find(e => e.characterId === id)
         if (!instrument) continue
         const heard = instrument.activePerShot[j] === true
-        if (heard && p.playing !== true)
-            problems.push(
-                `shot ${j + 1}: ${name}'s ${instrument.prop} is heard in this shot - playing: <what ${name}'s ${handsOf(characters.find(c => c.id === id) ?? {})} do on the ${instrument.prop} in this shot>, and ${name} plays it in the shot, staged however fits the moment`,
-            )
-        else if (heard && !p.plays)
-            problems.push(
-                `shot ${j + 1}: ${name}'s ${instrument.prop} is heard in this shot - playing: says only yes; write what ${name}'s ${handsOf(characters.find(c => c.id === id) ?? {})} do on the ${instrument.prop} in this shot instead`,
-            )
-        if (!heard && p.playing === true)
-            problems.push(
-                `shot ${j + 1}: ${name}'s ${instrument.prop} is not heard in this shot - playing: no, and ${name} does something else with it or with their ${handsOf(characters.find(c => c.id === id) ?? {})}`,
-            )
+        const hands = handsOf(characters.find(c => c.id === id) ?? {})
+        if (heard && (p.playing !== true || !p.plays)) {
+            p.playing = true
+            // shortcut: one steady phrase for every instrument - the planner's own words read better; upgrade if the clips look generic
+            p.plays ??= `the ${hands} play the ${instrument.prop} in one calm, steady motion`
+            notes.push(`shot ${j + 1}: ${name}'s ${instrument.prop} is heard in it - playing set`)
+        }
+        if (!heard) {
+            if (p.playing === true) notes.push(`shot ${j + 1}: ${name}'s ${instrument.prop} is not heard in it - playing: no`)
+            delete p.playing
+            delete p.plays
+            // a fixed pose instead of an invented action ("grips the rails" on an open stage) - the instrument held still
+            p.motion = `keeps the ${hands} resting still on the ${instrument.prop}`
+        }
     }
-    return problems
+    return {problems, notes}
 }
 
 /**
@@ -209,6 +221,38 @@ function crowdedShot(
     return {message, leave}
 }
 
+/**
+ * Experimental (#1250): who is in shot j of a beat and how big the shot is, from the song alone - the model writes what they
+ * do. A shot that opens a clip is wide with everyone heard (the clip starts on the place); a part one player leads with
+ * nobody singing is a close shot of that player; otherwise close, medium and wide take turns, the singers first and the
+ * players heard in it after them, turned by the shot's number so not always the same player is in front. Undefined where
+ * nobody sings or plays, and in a video without players (a story video): the model's own choice.
+ * shortcut: a fixed close / medium / wide turn - upgrade to the song's loudness (quiet holds close, loud goes wide) if the cuts feel mechanical
+ */
+export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, opens: number[] = []): {size: (typeof SIZES)[number]; ids: string[]} | undefined {
+    const sing = sungBy(singers, j)
+    const heard = (props ?? []).filter(p => p.activePerShot[j])
+    const players = heard.map(p => p.characterId).filter(id => !sing.includes(id))
+    const turned = players.map((_, k) => players[(k + j) % players.length]!)
+    // a wide shot shows the whole band on the stage - the silent ones too, at rest (the model named them all, and rightly)
+    const band = [...new Set([...sing, ...players, ...(singers?.singerIds ?? []), ...(props ?? []).map(p => p.characterId)])]
+    // only a band video: in a story video the singer is one of the story's people, and a shot of the singer alone pushed the
+    // others out (herz-aus-blut: the doctor in 27 shots instead of 53) - there the model chooses
+    if (!props?.length || (!sing.length && !players.length)) return undefined
+    // a clip opens on the place: wide or medium, never closer (the planner's opensClip rule) - medium, or nearly every shot was wide
+    if (opens.includes(j + 1)) return j % 2 ? {size: 'wide', ids: band} : {size: 'medium', ids: [...sing, ...turned].slice(0, SHOT_ROOM.medium!)}
+    const lead = heard.find(p => p.howPerShot?.[j]?.leads)
+    if (lead && !sing.length) return {size: 'close', ids: [lead.characterId]}
+    const turn = j % 3
+    if (turn === 0) {
+        const close = sing.length ? sing.slice(0, SHOT_ROOM.close!) : turned.slice(0, 1)
+        // every other close turn of one person is an extreme close-up - without it they were gone (14 of 118 shots on main, 1 here)
+        return {size: close.length === 1 && j % 6 === 0 ? 'extreme' : 'close', ids: close}
+    }
+    if (turn === 1) return {size: 'medium', ids: [...sing, ...turned].slice(0, SHOT_ROOM.medium!)}
+    return {size: 'wide', ids: band}
+}
+
 export function readBeatPlan(
     raw: unknown,
     beat: StoryBeat,
@@ -216,6 +260,7 @@ export function readBeatPlan(
     needed: number,
     singers?: ShotSingers,
     props?: ShotProps,
+    opens?: number[],
 ): ReadPlan | undefined {
     const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : undefined
     const rawShots = Array.isArray(raw) ? raw : o && Array.isArray(o.shots) ? o.shots : undefined
@@ -228,7 +273,7 @@ export function readBeatPlan(
 
     const shots = rawShots.map((entry, j): ShotPlan => {
         const e: Record<string, unknown> = entry && typeof entry === 'object' && !Array.isArray(entry) ? (entry as Record<string, unknown>) : {action: entry}
-        const action = text(e.action)
+        let action = text(e.action)
         const names = Array.isArray(e.characters) ? e.characters.map(text).filter(Boolean) : []
         const ids = [
             ...new Set(
@@ -258,6 +303,15 @@ export function readBeatPlan(
                 }
             }
         }
+        // experimental (#1250): the song decides who is in the shot and how big it is (shotCast) - the model was told, the code
+        // holds to it; in a wide shot the model may add whoever is not of the band (the crowd)
+        const forced = shotCast(j, singers, props, opens)
+        if (forced) {
+            const band = new Set([...(singers?.singerIds ?? []), ...(props ?? []).map(p => p.characterId)])
+            const want = [...forced.ids, ...(forced.size === 'wide' ? ids.filter(id => !band.has(id) && !forced.ids.includes(id)) : [])]
+            for (const id of Object.keys(people)) if (!want.includes(id)) delete people[id]
+            ids.splice(0, ids.length, ...want)
+        }
         const trimmed = trimForeground(people, action, characters, sungBy(singers, j))
         if (trimmed.dropped.length) {
             people = trimmed.people
@@ -275,19 +329,36 @@ export function readBeatPlan(
         )
         for (const token of written.unknown)
             problem(j, `shot ${j + 1}: "{${token}}" is not one of the characters - write the names of the cast in braces, exactly as in "cast"`)
-        const strangers = onScreen.filter(c => !ids.includes(c.id) && written.ids.includes(c.id))
+        // anybody of the cast the text names and the shot does not show - also somebody not in this beat at all (Gemma wrote the
+        // band into beats of only two of them); only people of the beat can be put in the shot
+        const named = characters.filter(c => !ids.includes(c.id) && written.ids.includes(c.id))
+        const strangers = named.filter(c => onScreen.includes(c))
         // the shot has room for them (its size holds them, a wide shot holds everybody): the code puts them in the shot and the
         // beat costs no second answer (#1262) - a shot without a size is asked again
-        const shotSize = SIZES.find(s => s === text(e.size).toLowerCase())
+        const shotSize = forced?.size ?? SIZES.find(s => s === text(e.size).toLowerCase())
         const holds = shotSize === 'wide' ? Number.MAX_SAFE_INTEGER : shotSize ? SHOT_ROOM[shotSize]! : 0
-        if (strangers.length && ids.length + strangers.length <= holds) {
+        if (strangers.length && !forced && ids.length + strangers.length <= holds) {
             ids.push(...strangers.map(c => c.id))
             notes.push(`shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')} - put in the shot's characters`)
-        } else if (strangers.length)
-            problem(
-                j,
-                `shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')}, who ${strangers.length > 1 ? 'are' : 'is'} not in the shot's characters - leave them out of the text, or put them in the shot`,
-            )
+        }
+        const unseen = named.filter(c => !ids.includes(c.id))
+        if (unseen.length) {
+            // experimental (#1250): a small model names people the shot does not show (Gemma: 42 of 118 shots even after a repair
+            // round) - the code cuts the parts of the text about them, no second answer; "rest" about them is dropped. Only the
+            // name swapped for "someone off camera" put a person with a borrowed face at the synth (render test, slot-022)
+            const strangers = unseen
+            const mentions = (t: string) => strangers.some(c => t.includes(`{${c.name}}`))
+            const hide = (t: string) => {
+                // the parts between commas, semicolons and full stops; a part about an unseen person goes
+                const kept = t.split(/(?<=[.;,])\s+/).filter(part => !mentions(part))
+                const cut = kept.join(' ').replace(/[,;]\s*$/, '').trim()
+                return cut ? (/[.!?]$/.test(cut) ? cut : `${cut}.`) : strangers.reduce((s, c) => s.split(`{${c.name}}`).join('someone off camera'), t)
+            }
+            action = hide(action)
+            e.rest = mentions(text(e.rest)) ? '' : text(e.rest)
+            for (const p of Object.values(people)) for (const k of ['state', 'frame', 'motion'] as const) if (p[k]) p[k] = hide(p[k]!)
+            notes.push(`shot ${j + 1}: the text named ${strangers.map(c => c.name).join(', ')}, who are not seen - written out`)
+        }
         // the planner's own word that the shot is outside the place of the beat (#823): the clip has a picture of the place only - a
         // camera in the corridor looking at a closed door showed the model nothing it had a picture of
         if (/^\s*no\b/i.test(text(e.inside)))
@@ -308,9 +379,10 @@ export function readBeatPlan(
                 `shot ${j + 1}: ${nameOfId(characters, id)} sings in this shot and is in the picture - an entry in "people" for ${nameOfId(characters, id)}: where they are, how the camera sees them, what they do, singing: yes`,
             )
         const unison = unisonChecks(j, people, characters)
-        for (const message of [...unison.problems, ...musicChecks(j, people, characters, singers, props)]) problem(j, message)
-        notes.push(...unison.notes)
-        const size = SIZES.find(s => s === text(e.size).toLowerCase())
+        const music = musicChecks(j, people, characters, singers, props)
+        for (const message of [...unison.problems, ...music.problems]) problem(j, message)
+        notes.push(...unison.notes, ...music.notes)
+        const size = forced?.size ?? SIZES.find(s => s === text(e.size).toLowerCase())
         // a framing that cannot hold its people: the video model squeezes them together - it pulled a drummer away from
         // her kit, dropped the singer and shrank the faces when a "medium close-up" had all four of a band in it
         const room = size ? SHOT_ROOM[size] : undefined

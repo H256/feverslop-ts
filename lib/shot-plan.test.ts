@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'bun:test'
-import {asBeatShots, parseShotLines, readBeatPlan} from './shot-plan.ts'
+import {asBeatShots, parseShotLines, readBeatPlan, shotCast} from './shot-plan.ts'
 
 describe('the blocking answer', () => {
     test('staging, starts and ends', () => {
@@ -47,21 +47,17 @@ describe('readBeatPlan', () => {
             'no one moves',
         )
     })
-    test('asks again for an unknown name and a stranger in the text; a singer heard off screen is a note, not a question', () => {
+    test('asks again for an unknown name; a stranger in the text is written out by the code (#1250, experimental)', () => {
         const r = readBeatPlan({shots: [{action: '{Maren} swings', characters: ['Cael', 'Nobody']}]}, beat, [cael, maren], 1, {
             singerIds: ['cael'],
             singingPerShot: [true],
         })!
-        // the unknown name, the stranger Maren, and Cael singing in the picture without an entry of his own
-        expect(r.problems.length).toBe(3)
+        // the unknown name, and Cael singing in the picture without an entry of his own
+        expect(r.problems.length).toBe(2)
         expect(r.problems.join(' ')).toContain('Cael sings in this shot and is in the picture - an entry in "people" for Cael')
+        expect(r.plan.shots[0]!.action).toBe('someone off camera swings')
         // who the text is about is read from its tokens - a plain name is plain text
-        const q = readBeatPlan({shots: [{action: '{Maren} swings', characters: ['Cael']}]}, beat, [cael, maren], 1)!
-        expect(q.problems[0]).toContain('Maren')
-        expect(readBeatPlan({shots: [{action: 'Maren swings', characters: ['Cael']}]}, beat, [cael, maren], 1)!.problems).toEqual([])
-        const none = readBeatPlan({shots: [{action: 'x', characters: ['Maren']}]}, beat, [cael, maren], 1, {singerIds: ['cael'], singingPerShot: [true]})!
-        expect(none.problems).toEqual([])
-        expect(none.notes.join(' ')).toContain('heard off screen')
+        expect(readBeatPlan({shots: [{action: 'Maren swings', characters: ['Cael']}]}, beat, [cael, maren], 1)!.plan.shots[0]!.action).toBe('Maren swings')
     })
     test('a token that is nobody of the cast is asked again, braces in the characters list are read', () => {
         const r = readBeatPlan({staging: '{Ghost} by the door', shots: [{action: '{Cael} turns to {Bob}', characters: ['{Cael}']}]}, beat, [cael, maren], 1)!
@@ -163,15 +159,12 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         expect(r.problems).toEqual([])
         expect(r.notes).toEqual([])
     })
-    test('more than four own entries are cut to four by the code: singers first, then the order of the action', () => {
+    // without a song: with one, shotCast decides who is in the shot (#1250, experimental)
+    test('more than four own entries are cut to four by the code: in the order of the action, then as they came', () => {
         const people: Record<string, Record<string, string>> = Object.fromEntries(names.map((n, i) => [n, own(i)]))
-        people.Dina = {...people.Dina, singing: 'yes'}
-        const r = readBeatPlan({shots: [{action: '{Fay} leads, then {Edda} follows', characters: names, framing: 'wide shot', people}]}, beat, cast, 1, {
-            singerIds: ['dina'],
-            singingPerShot: [true],
-        })!
+        const r = readBeatPlan({shots: [{action: '{Fay} leads, then {Edda} follows', characters: names, framing: 'wide shot', people}]}, beat, cast, 1)!
         expect(r.problems).toEqual([])
-        expect(Object.keys(r.plan.shots[0]!.people!).sort()).toEqual(['dina', 'edda', 'fay', 'anna'].sort())
+        expect(Object.keys(r.plan.shots[0]!.people!).sort()).toEqual(['edda', 'fay', 'anna', 'bea'].sort())
         expect(r.plan.shots[0]!.characters).toHaveLength(6)
         expect(r.notes[0]).toContain('kept without one')
     })
@@ -180,56 +173,34 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         expect(r.problems).toEqual([])
         expect(r.notes[0]).toContain('5 people')
     })
-    test('somebody who does not sing is marked as singing by the planner: asked again', () => {
+    // experimental (#1250): the song decides the singing and playing flags - the code sets them, nothing is asked again
+    test('somebody marked as singing where nobody sings, and a singer marked as not singing, are set right', () => {
         const r = readBeatPlan(
             {
                 shots: [
-                    {
-                        action: 'They march',
-                        characters: ['Anna', 'Bea'],
-                        people: {Anna: {state: 'leads', motion: 'marches on', singing: 'yes'}, Bea: {state: 'follows', motion: 'falls back', singing: 'yes'}},
-                    },
+                    {action: 'Anna waits', characters: ['Anna'], people: {Anna: {state: 'leads', motion: 'marches on', singing: 'yes'}}},
+                    {action: 'Anna leads', characters: ['Anna'], people: {Anna: {state: 'leads', motion: 'marches', singing: 'no'}}},
                 ],
             },
             beat,
             cast,
-            1,
-            {singerIds: ['anna', 'bea'], singingPerShot: [true], singersPerShot: [['anna']]},
+            2,
+            {singerIds: ['anna'], singingPerShot: [false, true], singersPerShot: [[], ['anna']]},
         )!
-        expect(r.problems).toHaveLength(1)
-        expect(r.problems[0]).toContain('Bea is marked singing, but Anna sings in this shot')
+        expect(r.problems).toEqual([])
+        expect(r.plan.shots[0]!.people!.anna!.singing).toBeUndefined()
+        expect(r.plan.shots[1]!.people!.anna!.singing).toBe(true)
     })
-    test('a singer of the shot marked as not singing is asked again', () => {
-        const r = readBeatPlan(
-            {shots: [{action: 'Anna leads', characters: ['Anna'], people: {Anna: {state: 'leads', motion: 'marches', singing: 'no'}}}]},
-            beat,
-            cast,
-            1,
-            {singerIds: ['anna'], singingPerShot: [true], singersPerShot: [['anna']]},
-        )!
-        expect(r.problems[0]).toContain('Anna sings in this shot - singing: yes')
-    })
-    test('an instrument that is heard is played, one that is not heard is not', () => {
+    test('an instrument that is heard is played, one that is not heard rests - the planner\'s own phrase stays', () => {
         const props = [{characterId: 'anna', prop: 'guitar', activePerShot: [true, false]}]
         const shot = (playing: string) => ({action: 'Anna', characters: ['Anna'], people: {Anna: {state: 'at the front', motion: 'steps forward', playing}}})
         const wrong = readBeatPlan({shots: [shot('no'), shot('yes')]}, beat, cast, 2, undefined, props)!
-        expect(wrong.issues.map(i => i.shot)).toEqual([0, 1])
-        expect(wrong.problems[0]).toContain("Anna's guitar is heard in this shot - playing: <what Anna's hands do on the guitar in this shot>")
-        expect(wrong.problems[1]).toContain("Anna's guitar is not heard in this shot - playing: no")
+        expect(wrong.problems).toEqual([])
+        expect(wrong.plan.shots[0]!.people!.anna).toMatchObject({playing: true, plays: 'the hands play the guitar in one calm, steady motion'})
+        expect(wrong.plan.shots[1]!.people!.anna!.playing).toBeUndefined()
+        expect(wrong.plan.shots[1]!.people!.anna!.motion).toBe('keeps the hands resting still on the guitar')
         const right = readBeatPlan({shots: [shot('picks a fast run, the fretting hand sliding up the neck.'), shot('no')]}, beat, cast, 2, undefined, props)!
-        expect(right.problems).toEqual([])
-        expect(right.plan.shots[0]!.people!.anna).toMatchObject({playing: true, plays: 'picks a fast run, the fretting hand sliding up the neck'})
-        expect(right.plan.shots[1]!.people!.anna!.playing).toBeUndefined()
-    })
-    test('a heard instrument with only "yes" is asked again for what the hands do', () => {
-        const props = [{characterId: 'anna', prop: 'guitar', activePerShot: [true, true]}]
-        const shot = (playing: string) => ({action: 'Anna', characters: ['Anna'], people: {Anna: {state: 'at the front', motion: 'steps forward', playing}}})
-        const r = readBeatPlan({shots: [shot('yes'), shot('yes, strums the chords hard')]}, beat, cast, 2, undefined, props)!
-        expect(r.issues.map(i => i.shot)).toEqual([0])
-        expect(r.problems[0]).toContain("playing: says only yes; write what Anna's hands do on the guitar")
-        expect(r.plan.shots[0]!.people!.anna).toMatchObject({playing: true})
-        expect(r.plan.shots[0]!.people!.anna!.plays).toBeUndefined()
-        expect(r.plan.shots[1]!.people!.anna!.plays).toBe('strums the chords hard')
+        expect(right.plan.shots[0]!.people!.anna!.plays).toBe('picks a fast run, the fretting hand sliding up the neck')
     })
     test('a framing that cannot hold its people is asked again - close two, medium three, wide any', () => {
         const shot = (size: string, n: number) => ({
@@ -258,41 +229,29 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         expect(r.problems[0]).toContain('shot 1: 2 people (Anna, Bea) in an extreme close-up, which holds at most 1')
         expect(r.plan.shots[1]!.size).toBe('extreme')
     })
-    test('an overfull shot names who leaves it - the singers and the heard players stay, then who the action names first', () => {
-        // a guitar solo: nobody sings, guitar, bass and drums are heard - the singer of the band is the one to go
-        const props = ['bea', 'cora', 'dina'].map(id => ({characterId: id, prop: 'drum', activePerShot: [true, true]}))
-        const four = ['Anna', 'Bea', 'Cora', 'Dina']
-        const shot = (size: string, action: string) => ({
-            action,
-            size,
-            characters: four,
-            people: Object.fromEntries(four.map((name, k) => [name, {...own(k), playing: name === 'Anna' ? 'no' : 'hits it hard'}])),
-        })
-        const solo = readBeatPlan(
-            {shots: [shot('medium', '{Anna} sways next to {Cora}'), shot('close', '{Dina} drives the beat, {Bea} answers')]},
-            beat,
-            cast,
-            2,
-            undefined,
-            props,
-        )!
-        expect(solo.problems[0]).toContain(
-            'the shot is about Bea, Cora, Dina: take Anna out of its "characters" and "people" and do not name them in its "action" or "rest"',
-        )
-        expect(solo.problems[0]).not.toContain('wide shot')
-        // two heard players have to go from a close shot: a wide shot is offered too
-        expect(solo.problems[1]).toContain('the shot is about Bea, Dina: take Anna, Cora out')
-        expect(solo.problems[1]).toContain('or make it a wide shot, since Cora is heard in it')
-        // a line is sung: the singer stays, whatever the action names first
-        const sung = readBeatPlan(
-            {shots: [shot('close', '{Dina} drums, {Bea} plays')]},
-            beat,
-            cast,
-            1,
-            {singerIds: ['anna'], singingPerShot: [true]},
-            props.map(p => ({...p, activePerShot: [false]})),
-        )!
-        expect(sung.problems.find(p => p.includes('holds at most'))).toContain('the shot is about Anna, Dina: take Bea, Cora out')
+    // experimental (#1250): who a shot shows and how big it is comes from the song (shotCast) - nothing is left to thin out
+    test('shotCast: a clip opener is medium or wide, a solo is a close shot, else close, medium and wide take turns', () => {
+        const props = ['bea', 'cora', 'dina'].map(id => ({characterId: id, prop: 'drum', activePerShot: [true, true, true, true]}))
+        const singers = {singerIds: ['anna'], singingPerShot: [true, true, true, true]}
+        expect(shotCast(0, singers, props, [1])).toEqual({size: 'medium', ids: ['anna', 'bea', 'cora']})
+        expect(shotCast(1, singers, props, [2])).toEqual({size: 'wide', ids: ['anna', 'bea', 'cora', 'dina']})
+        expect(shotCast(0, singers, props)).toEqual({size: 'extreme', ids: ['anna']})
+        expect(shotCast(3, singers, props)).toEqual({size: 'close', ids: ['anna']})
+        expect(shotCast(1, singers, props)!.size).toBe('medium')
+        expect(shotCast(2, singers, props)).toEqual({size: 'wide', ids: ['anna', 'bea', 'cora', 'dina']})
+        const solo = [{characterId: 'bea', prop: 'guitar', activePerShot: [true], howPerShot: [{articulation: 'sustained' as const, leads: true}]}]
+        expect(shotCast(0, undefined, solo)).toEqual({size: 'close', ids: ['bea']})
+        expect(shotCast(0, undefined, [])).toBeUndefined()
+        // a story video: singers but nobody plays an instrument - the model decides
+        expect(shotCast(0, singers, [])).toBeUndefined()
+    })
+    test('the reader holds the shot to shotCast: whoever else the planner put in it leaves', () => {
+        const props = [{characterId: 'bea', prop: 'drum', activePerShot: [true]}]
+        const people = {Anna: {state: 'sings'}, Bea: {state: 'drums'}, Cora: {state: 'waits'}}
+        const r = readBeatPlan({shots: [{action: '{Anna} sings', size: 'wide', characters: ['Anna', 'Bea', 'Cora'], people}]}, beat, cast, 1, {singerIds: ['anna'], singingPerShot: [true]}, props)!
+        expect(r.plan.shots[0]!.size).toBe('extreme')
+        expect(r.plan.shots[0]!.characters).toEqual(['anna'])
+        expect(Object.keys(r.plan.shots[0]!.people!)).toEqual(['anna'])
     })
 })
 
@@ -333,7 +292,7 @@ describe('readBeatPlan - no word lists', () => {
         expect(r.plan.shots[1]!.size).toBeUndefined()
         expect(r.plan.shots[1]!.risky).toBeUndefined()
     })
-    test('a person marked as singing in a shot where nobody sings is asked again', () => {
+    test('a person marked as singing in a shot where nobody sings is set right by the code', () => {
         const r = readBeatPlan(
             {shots: [{action: 'Anna waits', characters: ['Anna'], people: {Anna: {state: 'stands', motion: 'sways', singing: 'yes'}}}]},
             beat,
@@ -341,8 +300,8 @@ describe('readBeatPlan - no word lists', () => {
             1,
             {singerIds: [], singingPerShot: [false]},
         )!
-        expect(r.problems.some(p => p.includes('but nobody sings in this shot'))).toBe(true)
-        expect(r.plan.shots[0]!.people!.a!.singing).toBe(true)
+        expect(r.problems).toEqual([])
+        expect(r.plan.shots[0]!.people!.a!.singing).toBeUndefined()
     })
     test('the line format carries size, risky and singing', () => {
         const parsed = parseShotLines(
@@ -510,12 +469,20 @@ describe('a name in the text of someone not in the shot (#1262)', () => {
     test('a wide shot holds everybody', () => {
         expect(shot('wide').problems).toEqual([])
     })
-    test('a full shot keeps the problem', () => {
-        const r = shot('extreme')
-        expect(r.plan.shots[0]!.characters).toEqual(['cael'])
-        expect(r.problems.some(p => p.includes('the text names Maren'))).toBe(true)
+    // experimental (#1250): no room - the code writes them out of the text instead of asking again
+    test('a full shot, or one without a size, writes them out of the text', () => {
+        for (const size of ['extreme', '']) {
+            const r = shot(size)
+            expect(r.plan.shots[0]!.characters).toEqual(['cael'])
+            expect(r.problems).toEqual([])
+            expect(r.plan.shots[0]!.action).toBe('{Cael} turns to someone off camera')
+        }
     })
-    test('a shot without a size is asked again', () => {
-        expect(shot('').problems.some(p => p.includes('the text names Maren'))).toBe(true)
+    test('the part of the text about them goes; only a text with nothing else left keeps "someone off camera"', () => {
+        expect(shot('extreme', {action: '{Cael} sings, and {Maren} leans into the synth.'}).plan.shots[0]!.action).toBe('{Cael} sings.')
+        expect(shot('extreme', {action: '{Cael} sings, his eyes closed; {Maren} nods.'}).plan.shots[0]!.action).toBe('{Cael} sings, his eyes closed.')
+    })
+    test('a "rest" about them only is dropped', () => {
+        expect(shot('extreme', {rest: '{Maren} waits'}).plan.shots[0]!.rest).toBeUndefined()
     })
 })
