@@ -14,7 +14,7 @@ import {dryRun, redoReasons, sectionsChanged} from './lib/pipeline/dry-run.ts'
 import {buildRequests} from './lib/pipeline/requests.ts'
 import {planWan2gpPrompts} from './lib/pipeline/wan2gp-prompts.ts'
 import {hearSong} from './lib/pipeline/song.ts'
-import {planBeats} from './lib/pipeline/beats.ts'
+import {planBeats, planMembers} from './lib/pipeline/beats.ts'
 import {planLook} from './lib/pipeline/look.ts'
 import {planShots} from './lib/pipeline/plan-shots.ts'
 import {chooseSingers} from './lib/pipeline/singers-choice.ts'
@@ -566,6 +566,29 @@ if (singing) {
 
 stopAfter(until, 'cast', project.file, `bun index.ts ${projectId}`)
 
+// the beats of the story along the song, the members of a group, the clips of the song (lib/pipeline/beats.ts)
+const {beats, timeline} = await planBeats({
+    project,
+    config,
+    args,
+    maxClipSec,
+    music,
+    lyrics,
+    lyricSections,
+    lyricsTiming,
+    propActivity,
+    singing,
+    storyBase,
+    cast,
+})
+
+// only the characters and places the beats use get a look, a description, a layout and a picture - the story invents more (#1286);
+// a singer is on screen while singing, also where a beat forgot them
+const shown = {
+    characters: [...new Set([...beats.flatMap(b => b.characterIds), ...(singing?.singers ?? [])])],
+    locations: [...new Set(beats.map(b => b.locationId))],
+}
+
 // the look of the whole, of the cast and of the places (lib/pipeline/look.ts)
 const {lookBrief, characterLooks, characterDescriptions, locationLooks, locationDescriptions, locationAnchors, locationLayouts} = await planLook({
     project,
@@ -576,6 +599,7 @@ const {lookBrief, characterLooks, characterDescriptions, locationLooks, location
     castLibrary,
     propPictures: config.propPictures,
     singers: singing?.singers ?? [],
+    shown,
 })
 
 // the user's own pictures set at init become their anchors (#1252)
@@ -583,7 +607,7 @@ await takeInitPictures(project.dir, config.sequenceSheets, pictureAsset)
 
 /**
  * The pictures the requests expect, with the Krea 2 prompt to generate each one - a group character (memberCounts[c.id] > 1)
- * gets one job per member instead of one shared job, see groupMemberId. Before the beats nobody counts as a group of several.
+ * gets one job per member instead of one shared job, see groupMemberId. Only the characters and places the beats show.
  */
 function pictureJobs(
     memberCounts: Record<string, number>,
@@ -591,46 +615,59 @@ function pictureJobs(
     descriptionVariants: Record<string, string[]>,
 ): PictureJob[] {
     return [
-        ...cast.locations.map(l => ({
-            kind: 'location' as const,
-            id: l.id,
-            file: pictureAsset('location', l.id),
-            name: l.name,
-            prompt: locationLooks[l.id] ?? '',
-            description: locationDescriptions[l.id] ?? '',
-        })),
-        ...cast.characters.flatMap(c => {
-            const count = memberCounts[c.id] ?? 1
-            const looks = lookVariants[c.id] ?? [characterLooks[c.id] ?? '']
-            const descriptions = descriptionVariants[c.id] ?? [characterDescriptions[c.id] ?? '']
-            return Array.from({length: count}, (_, i) => {
-                const id = count > 1 ? groupMemberId(c.id, i) : c.id
-                return {
-                    kind: 'character' as const,
-                    id,
-                    file: pictureAsset('character', id),
-                    name: c.name,
-                    prompt: looks[i] ?? looks[0] ?? '',
-                    description: descriptions[i] ?? descriptions[0] ?? '',
-                }
-            })
-        }),
+        ...cast.locations
+            .filter(l => shown.locations.includes(l.id))
+            .map(l => ({
+                kind: 'location' as const,
+                id: l.id,
+                file: pictureAsset('location', l.id),
+                name: l.name,
+                prompt: locationLooks[l.id] ?? '',
+                description: locationDescriptions[l.id] ?? '',
+            })),
+        ...cast.characters
+            .filter(c => shown.characters.includes(c.id))
+            .flatMap(c => {
+                const count = memberCounts[c.id] ?? 1
+                const looks = lookVariants[c.id] ?? [characterLooks[c.id] ?? '']
+                const descriptions = descriptionVariants[c.id] ?? [characterDescriptions[c.id] ?? '']
+                return Array.from({length: count}, (_, i) => {
+                    const id = count > 1 ? groupMemberId(c.id, i) : c.id
+                    return {
+                        kind: 'character' as const,
+                        id,
+                        file: pictureAsset('character', id),
+                        name: c.name,
+                        prompt: looks[i] ?? looks[0] ?? '',
+                        description: descriptions[i] ?? descriptions[0] ?? '',
+                    }
+                })
+            }),
         // config.propPictures: one plain picture per prop, no sheet (#944)
         ...Object.values(props).map(prop => propPictureJob(prop, lookBrief)),
     ]
 }
 
+// the members of a group: how many the beats show at once, each with a look of their own (lib/pipeline/beats.ts)
+const {memberCounts, characterLookVariants, characterDescriptionVariants} = await planMembers({
+    project,
+    config,
+    cast,
+    beats,
+    lookBrief,
+    characterLooks,
+    characterDescriptions,
+})
+
 if (until === 'look') {
-    // the casting photos: every character and place as the look describes them, before the beats - a group's members come out
-    // of the beats (how many are seen at once), so a group has its pictures with the shot plan
-    const lookPictures = pictureJobs({}, {}, {}).filter(p => p.kind !== 'character' || !cast.characters.find(c => c.id === p.id)?.isGroup)
-    const groups = cast.characters.filter(c => c.isGroup)
+    // the casting photos: every character and place the beats show, as the look describes them, before the shots - a group with
+    // each member the beats show at once
+    const lookPictures = pictureJobs(memberCounts, characterLookVariants, characterDescriptionVariants)
     // a plan with clips has its own list, with the group members: it stays until the shots are planned again
     if (!existsSync(clipRequestsDir(project.dir)) || !readdirSync(clipRequestsDir(project.dir)).some(f => f.endsWith('.json'))) {
         mkdirSync(join(project.dir, 'output'), {recursive: true})
         await Bun.write(join(project.dir, 'output', 'assets.json'), JSON.stringify(lookPictures, null, 2))
     }
-    if (groups.length) log.step('Groups', styles.muted(`${groups.map(g => g.name).join(', ')}: the pictures of their members come with the shot plan`))
     if (render.has('images')) {
         using renderer = new Renderer(project.id, project.dir, config, settings.comfy)
         log.section('8e · RENDERING THE CAST AND THE PLACES')
@@ -648,25 +685,6 @@ if (until === 'look') {
         log.step('Pictures', `${lookPictures.length} ${styles.muted(`- render them before the shots: bun index.ts ${projectId} --until=look --render=images`)}`)
 }
 stopAfter(until, 'look', project.file, `bun index.ts ${projectId}`)
-
-// the beats of the story along the song, the members of a group, the clips of the song (lib/pipeline/beats.ts)
-const {beats, memberCounts, characterLookVariants, characterDescriptionVariants, timeline} = await planBeats({
-    project,
-    config,
-    args,
-    maxClipSec,
-    music,
-    lyrics,
-    lyricSections,
-    lyricsTiming,
-    propActivity,
-    singing,
-    storyBase,
-    cast,
-    lookBrief,
-    characterLooks,
-    characterDescriptions,
-})
 
 // the activity the shots are cut and planned by, measured as they are planned (#1115): a project with a plan of its shots - or of
 // some, kept while the others are planned again - keeps the activity they were cut by, so its cuts and its plan stay together

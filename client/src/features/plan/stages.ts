@@ -34,7 +34,10 @@ export const STAGE_STEPS: Record<ProjectKind, Record<PlanStage, string[]>> = {
   music: {
     story: ['story', 'summary'],
     cast: ['cast', 'props', 'singing'],
+    // the beats come before the looks: only who and what they show gets a look and a picture
     look: [
+      'beats',
+      'timeline',
       'lookBrief',
       'characterLooks',
       'characterLookVariants',
@@ -45,7 +48,7 @@ export const STAGE_STEPS: Record<ProjectKind, Record<PlanStage, string[]>> = {
       'locationAnchors',
       'locationLayouts',
     ],
-    plan: ['beats', 'timeline', 'mapping', 'propActivity', 'shotActivity', 'blocking', 'shotMoments', 'shotViews', 'wan2gpPrompts'],
+    plan: ['mapping', 'propActivity', 'shotActivity', 'blocking', 'shotMoments', 'shotViews', 'wan2gpPrompts'],
   },
   film: {
     story: ['brief', 'outline', 'screenplay', 'scriptNotes', 'scriptFixes'],

@@ -39,10 +39,41 @@ export type LookRun = {
     propPictures: boolean
     // the singers (step singing): each gets a place on the stage of their own, like the players
     singers?: string[]
+    // the characters and places the beats use: only these get a look, a description and a layout. The story step invents people and
+    // places the beats never show (narziss: 7 of 11) - each cost calls here and a picture later. None: the whole cast.
+    shown?: {characters: string[]; locations: string[]}
 }
 
 export async function planLook(run: LookRun) {
-    const {project, args, style, storySummary, cast, castLibrary, propPictures} = run
+    const {project, args, style, storySummary, castLibrary, propPictures, shown} = run
+    // the whole cast stays for the names (other looks to contrast with, the performers of a place): only the entities asked for are filtered
+    const cast = {
+        characters: shown ? run.cast.characters.filter(c => shown.characters.includes(c.id)) : run.cast.characters,
+        locations: shown ? run.cast.locations.filter(l => shown.locations.includes(l.id)) : run.cast.locations,
+    }
+    /**
+     * A step over the shown entities: asked for all of them the first time; kept from before, only an entity it has no answer for yet is
+     * asked and added (a redone beats show somebody new). Depending on the beats instead would redo every look - each character drawn anew.
+     */
+    async function stepOver<T>(
+        step: StepName,
+        title: string,
+        entities: (Character | Location)[],
+        askAll: (list: (Character | Location)[], before: Record<string, T>) => Promise<Record<string, T>>,
+    ): Promise<Record<string, T>> {
+        let ran = false
+        const values = (await project.step(step, title, async () => {
+            ran = true
+            return (await askAll(entities, {})) as never
+        })) as Record<string, T>
+        const missing = ran ? [] : entities.filter(e => !(e.id in values))
+        if (!missing.length) return values
+        log.step('Added', `${step}: ${missing.map(e => styles.name(e.id)).join(', ')} ${styles.muted('- shown by the beats since')}`)
+        const merged = {...values, ...(await askAll(missing, values))}
+        ;(project.data as Record<string, unknown>)[step] = merged
+        await project.save()
+        return merged
+    }
     const casted = (kind: AssetKind, id: string) => castLibrary.get(copyKey(kind, id))
     // the steps below that a library asset stands in for: its texts replace theirs, also in a step kept from an earlier run
     // (the entry was changed since) - what was planned with the old ones is named at the end
@@ -66,14 +97,14 @@ export async function planLook(run: LookRun) {
     ): Promise<Record<string, T>> {
         const entities: (Character | Location)[] = kind === 'character' ? cast.characters : cast.locations
         const label = kind === 'character' ? 'Character' : 'Location'
-        const values = (await project.step(step, title, async () => {
-            const answers = await llmMap(entities, async (entity, i) => {
-                log.step(`${label} ${i + 1}/${entities.length}`, styles.name(entity.id))
+        const values = await stepOver<T>(step, title, entities, async list => {
+            const answers = await llmMap(list, async (entity, i) => {
+                log.step(`${label} ${i + 1}/${list.length}`, styles.name(entity.id))
                 const asset = casted(kind, entity.id)
                 return (asset && pick(asset)) || askOne(entity)
             })
-            return Object.fromEntries(entities.flatMap((entity, i) => (answers[i] === undefined ? [] : [[entity.id, answers[i]]]))) as never
-        })) as Record<string, T>
+            return Object.fromEntries(list.flatMap((entity, i) => (answers[i] === undefined ? [] : [[entity.id, answers[i]]])))
+        })
         castTexts(step, kind, values, pick)
         return values
     }
@@ -109,20 +140,22 @@ export async function planLook(run: LookRun) {
         return again
     }
 
-    const characterLooks = await project.step('characterLooks', '7 · CRAFTING CHARACTER LOOKS', async () => {
-        const looks: Record<string, string> = {}
-        for (const [i, char] of cast.characters.entries()) {
-            log.step(`Character ${i + 1}/${cast.characters.length}`, styles.name(char.id))
+    const characterLooks = await stepOver<string>('characterLooks', '7 · CRAFTING CHARACTER LOOKS', cast.characters, async (list, before) => {
+        // the looks so far, of this run and from before: each new one is set apart from them
+        const looks: Record<string, string> = {...before}
+        for (const [i, entity] of list.entries()) {
+            const char = entity as Character
+            log.step(`Character ${i + 1}/${list.length}`, styles.name(char.id))
             const fromLibrary = casted('character', char.id)
             if (fromLibrary) {
                 looks[char.id] = fromLibrary.description
                 continue
             }
-            const otherLooks = cast.characters.filter(c => c.id !== char.id && looks[c.id]).map(c => ({name: c.name, look: looks[c.id]!}))
+            const otherLooks = run.cast.characters.filter(c => c.id !== char.id && looks[c.id]).map(c => ({name: c.name, look: looks[c.id]!}))
             const options = characterLookPrompt(lookBrief, asDrawn(char, propPictures), otherLooks)
             looks[char.id] = await project.each('characterLooks', char.id, options, () => lookWithPropInUse(char, options))
         }
-        return looks
+        return Object.fromEntries(list.flatMap(e => (looks[e.id] === undefined ? [] : [[e.id, looks[e.id]!]])))
     })
     castTexts('characterLooks', 'character', characterLooks, asset => asset.description)
     for (const [id, look] of Object.entries(characterLooks)) log.box(id, look)

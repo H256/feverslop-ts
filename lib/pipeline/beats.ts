@@ -36,29 +36,10 @@ export type BeatsRun = {
     singing: Singing | undefined
     storyBase: string
     cast: {characters: Character[]; locations: Location[]}
-    lookBrief: string
-    characterLooks: Record<string, string>
-    characterDescriptions: Record<string, string>
 }
 
 export async function planBeats(run: BeatsRun) {
-    const {
-        project,
-        config,
-        args,
-        maxClipSec,
-        music,
-        lyrics,
-        lyricSections,
-        lyricsTiming,
-        propActivity,
-        singing,
-        storyBase,
-        cast,
-        lookBrief,
-        characterLooks,
-        characterDescriptions,
-    } = run
+    const {project, config, args, maxClipSec, music, lyrics, lyricSections, lyricsTiming, propActivity, singing, storyBase, cast} = run
     ////////// BREAKING THE STORY INTO BEATS
     // one beat per ~15 s of the song, so that no beat has to be stretched over far more clips than it has story for
     const beatCount = Math.max(6, Math.round(music.durationSec / 15))
@@ -109,8 +90,8 @@ export async function planBeats(run: BeatsRun) {
                         story: storyBase,
                         performance,
                         stretches,
-                        // the picture's look next to the role: a role that keeps the story's "black wet hair" no longer wins
-                        looks: characterDescriptions,
+                        // the looks come after the beats; a redo of the beats has them: a role that keeps the story's "black wet hair" no longer wins
+                        looks: project.data.characterDescriptions ?? {},
                     }),
                 )
 
@@ -188,6 +169,67 @@ export async function planBeats(run: BeatsRun) {
         },
     )
 
+    ////////// CUTTING THE SONG INTO CLIPS
+    // switched alignLyrics on or off since the timeline was built
+    if (project.data.timeline && (project.data.timeline.aligned ?? false) !== Boolean(lyricsTiming)) project.invalidate('timeline')
+    const timeline = await project.step('timeline', '10 · CUTTING THE SONG INTO CLIPS', async () =>
+        buildTimeline(music, lyricSections, maxClipSec, lyricsTiming, config.vocalGap),
+    )
+    log.step(
+        'Clips',
+        `${timeline.slots.length} clips of ${timeline.barsPerSlot} bars (${((timeline.barsPerSlot * 240) / music.bpm).toFixed(1)}s) - max ${timeline.maxClipSec}s`,
+    )
+    if (timeline.aligned) {
+        log.step('Sections', styles.muted('from the lyrics timing (estimate from the audio in brackets)'))
+        timeline.sections.forEach((s, i) => {
+            const estimate = music.sections[i]
+            log.line(
+                `   ${styles.name(s.label.padEnd(12))} ${formatTime(s.start, true)} – ${formatTime(s.end, true)} ${styles.muted(estimate ? `(${formatTime(estimate.start, true)} – ${formatTime(estimate.end, true)})` : '')}`,
+            )
+        })
+        log.step('Sung in clips', `${timeline.slots.filter(s => s.vocals?.length).length} of ${timeline.slots.length}`)
+    }
+    return {beats, timeline}
+}
+
+/** Whether the looks of a group before the redo start with the ones asked so far - then the next one was asked from the same input. */
+export const sameStart = (before: string[] | undefined, now: string[]) => !!before && before.length > now.length && now.every((look, n) => before[n] === look)
+
+/**
+ * One fact of a beat's "stateAfter" as the planner wrote it: whether it is of the place, the earlier facts it ends. A plain
+ * string (the model forgot the object) is read as written. A fact of where someone is, what they do or a sound is not kept
+ * (its words are dropped), it may still end earlier ones; a fact from before "kind" says "place" itself. `about`: the thing it
+ * describes, kept only with a kept fact.
+ */
+export function parseFact(f: unknown): Fact {
+    if (!f || typeof f !== 'object') return {fact: String(f), place: false}
+    const raw = f as Record<string, unknown>
+    const ends = (Array.isArray(raw.ends) ? raw.ends : []).map(textOf).filter(e => e.trim())
+    const kind = typeof raw.kind === 'string' ? raw.kind : undefined
+    const kept = kind === undefined || KEPT_FACT_KINDS.includes(kind)
+    const about = kept && typeof raw.about === 'string' ? raw.about.trim() : ''
+    return {
+        fact: kept ? textOf(raw.fact) : '',
+        place: kind === undefined ? raw.place === true : kind === 'place',
+        ...(ends.length ? {ends} : {}),
+        ...(about ? {about} : {}),
+    }
+}
+
+/** What the members of a group are made from: the beats (how many are seen at once) and the looks of the cast. */
+export type MembersRun = {
+    project: ProjectStore
+    config: ProjectConfig
+    cast: {characters: Character[]; locations: Location[]}
+    beats: StoryBeat[]
+    lookBrief: string
+    characterLooks: Record<string, string>
+    characterDescriptions: Record<string, string>
+}
+
+/** The members of each group (steps 9c, 9d): after the looks - the beats say how many are seen at once, the group's look is the first member's. */
+export async function planMembers(run: MembersRun) {
+    const {project, config, cast, beats, lookBrief, characterLooks, characterDescriptions} = run
     ////////// GENERATING GROUP MEMBER VARIANT LOOKS
     // group characters (cast.characters[].isGroup) that ever show more than one individual on screen at once (beats
     // groupSize) get one extra look prompt per member here, so they don't all render from the same shared reference
@@ -244,49 +286,5 @@ export async function planBeats(run: BeatsRun) {
         return descriptions
     })
 
-    ////////// CUTTING THE SONG INTO CLIPS
-    // switched alignLyrics on or off since the timeline was built
-    if (project.data.timeline && (project.data.timeline.aligned ?? false) !== Boolean(lyricsTiming)) project.invalidate('timeline')
-    const timeline = await project.step('timeline', '10 · CUTTING THE SONG INTO CLIPS', async () =>
-        buildTimeline(music, lyricSections, maxClipSec, lyricsTiming, config.vocalGap),
-    )
-    log.step(
-        'Clips',
-        `${timeline.slots.length} clips of ${timeline.barsPerSlot} bars (${((timeline.barsPerSlot * 240) / music.bpm).toFixed(1)}s) - max ${timeline.maxClipSec}s`,
-    )
-    if (timeline.aligned) {
-        log.step('Sections', styles.muted('from the lyrics timing (estimate from the audio in brackets)'))
-        timeline.sections.forEach((s, i) => {
-            const estimate = music.sections[i]
-            log.line(
-                `   ${styles.name(s.label.padEnd(12))} ${formatTime(s.start, true)} – ${formatTime(s.end, true)} ${styles.muted(estimate ? `(${formatTime(estimate.start, true)} – ${formatTime(estimate.end, true)})` : '')}`,
-            )
-        })
-        log.step('Sung in clips', `${timeline.slots.filter(s => s.vocals?.length).length} of ${timeline.slots.length}`)
-    }
-    return {beats, memberCounts, characterLookVariants, characterDescriptionVariants, timeline}
-}
-
-/** Whether the looks of a group before the redo start with the ones asked so far - then the next one was asked from the same input. */
-export const sameStart = (before: string[] | undefined, now: string[]) => !!before && before.length > now.length && now.every((look, n) => before[n] === look)
-
-/**
- * One fact of a beat's "stateAfter" as the planner wrote it: whether it is of the place, the earlier facts it ends. A plain
- * string (the model forgot the object) is read as written. A fact of where someone is, what they do or a sound is not kept
- * (its words are dropped), it may still end earlier ones; a fact from before "kind" says "place" itself. `about`: the thing it
- * describes, kept only with a kept fact.
- */
-export function parseFact(f: unknown): Fact {
-    if (!f || typeof f !== 'object') return {fact: String(f), place: false}
-    const raw = f as Record<string, unknown>
-    const ends = (Array.isArray(raw.ends) ? raw.ends : []).map(textOf).filter(e => e.trim())
-    const kind = typeof raw.kind === 'string' ? raw.kind : undefined
-    const kept = kind === undefined || KEPT_FACT_KINDS.includes(kind)
-    const about = kept && typeof raw.about === 'string' ? raw.about.trim() : ''
-    return {
-        fact: kept ? textOf(raw.fact) : '',
-        place: kind === undefined ? raw.place === true : kind === 'place',
-        ...(ends.length ? {ends} : {}),
-        ...(about ? {about} : {}),
-    }
+    return {memberCounts, characterLookVariants, characterDescriptionVariants}
 }
