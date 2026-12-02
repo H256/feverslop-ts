@@ -242,7 +242,11 @@ export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, op
     const lead = heard.find(p => p.howPerShot?.[j]?.leads)
     if (lead && !sing.length) return {size: 'close', ids: [lead.characterId]}
     const turn = j % 3
-    if (turn === 0) return {size: 'close', ids: sing.length ? sing.slice(0, SHOT_ROOM.close!) : turned.slice(0, 1)}
+    if (turn === 0) {
+        const close = sing.length ? sing.slice(0, SHOT_ROOM.close!) : turned.slice(0, 1)
+        // every other close turn of one person is an extreme close-up - without it they were gone (14 of 118 shots on main, 1 here)
+        return {size: close.length === 1 && j % 6 === 0 ? 'extreme' : 'close', ids: close}
+    }
     if (turn === 1) return {size: 'medium', ids: [...sing, ...turned].slice(0, SHOT_ROOM.medium!)}
     return {size: 'wide', ids: band}
 }

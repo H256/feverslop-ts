@@ -235,10 +235,11 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         const singers = {singerIds: ['anna'], singingPerShot: [true, true, true, true]}
         expect(shotCast(0, singers, props, [1])).toEqual({size: 'medium', ids: ['anna', 'bea', 'cora']})
         expect(shotCast(1, singers, props, [2])).toEqual({size: 'wide', ids: ['anna', 'bea', 'cora', 'dina']})
-        expect(shotCast(0, singers, props)).toEqual({size: 'close', ids: ['anna']})
+        expect(shotCast(0, singers, props)).toEqual({size: 'extreme', ids: ['anna']})
+        expect(shotCast(3, singers, props)).toEqual({size: 'close', ids: ['anna']})
         expect(shotCast(1, singers, props)!.size).toBe('medium')
         expect(shotCast(2, singers, props)).toEqual({size: 'wide', ids: ['anna', 'bea', 'cora', 'dina']})
-        const solo = [{characterId: 'bea', prop: 'guitar', activePerShot: [true], howPerShot: [{articulation: 'through' as const, leads: true}]}]
+        const solo = [{characterId: 'bea', prop: 'guitar', activePerShot: [true], howPerShot: [{articulation: 'sustained' as const, leads: true}]}]
         expect(shotCast(0, undefined, solo)).toEqual({size: 'close', ids: ['bea']})
         expect(shotCast(0, undefined, [])).toBeUndefined()
     })
@@ -246,7 +247,7 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         const props = [{characterId: 'bea', prop: 'drum', activePerShot: [true]}]
         const people = {Anna: {state: 'sings'}, Bea: {state: 'drums'}, Cora: {state: 'waits'}}
         const r = readBeatPlan({shots: [{action: '{Anna} sings', size: 'wide', characters: ['Anna', 'Bea', 'Cora'], people}]}, beat, cast, 1, {singerIds: ['anna'], singingPerShot: [true]}, props)!
-        expect(r.plan.shots[0]!.size).toBe('close')
+        expect(r.plan.shots[0]!.size).toBe('extreme')
         expect(r.plan.shots[0]!.characters).toEqual(['anna'])
         expect(Object.keys(r.plan.shots[0]!.people!)).toEqual(['anna'])
     })
