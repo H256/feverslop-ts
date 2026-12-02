@@ -125,6 +125,14 @@ describe('singingView', () => {
         expect(view.characters.find(c => c.id === 'ben')!.beats).toEqual(['b1'])
         expect(view.beats[0]).toEqual({id: 'b1', characterIds: ['ann', 'ben'], planned: true, clips: ['c-1', 'c-2']})
     })
+
+    test('a line left out on the Timing page is marked off', () => {
+        const data = project()
+        data.lyricsTiming!.lines[1]!.off = true
+        const view = singingView('/nowhere', data, requests)!
+        expect(view.lines[1]!.off).toBe(true)
+        expect(view.lines[2]!.off).toBeUndefined()
+    })
 })
 
 describe('applySinging - a singer change within a line', () => {

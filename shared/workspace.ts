@@ -499,6 +499,7 @@ export type SingingLine = {
     singers: string[]
     parts?: SingingPart[] // the singer changes within the line: from word n on
     words: {text: string; start: number; end: number}[] // the line's words with their song times - where a part can start
+    off?: boolean // left out on the Timing page: not sung, its singers do not count
     estimated: boolean // the times are barely found in the transcript, only spread over the line: a split can be off
     beats: string[] // the beats of the clips it is sung in
     clips: string[]
