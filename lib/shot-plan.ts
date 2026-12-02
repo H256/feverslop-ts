@@ -327,7 +327,10 @@ export function readBeatPlan(
         )
         for (const token of written.unknown)
             problem(j, `shot ${j + 1}: "{${token}}" is not one of the characters - write the names of the cast in braces, exactly as in "cast"`)
-        const strangers = onScreen.filter(c => !ids.includes(c.id) && written.ids.includes(c.id))
+        // anybody of the cast the text names and the shot does not show - also somebody not in this beat at all (Gemma wrote the
+        // band into beats of only two of them); only people of the beat can be put in the shot
+        const named = characters.filter(c => !ids.includes(c.id) && written.ids.includes(c.id))
+        const strangers = named.filter(c => onScreen.includes(c))
         // the shot has room for them (its size holds them, a wide shot holds everybody): the code puts them in the shot and the
         // beat costs no second answer (#1262) - a shot without a size is asked again
         const shotSize = forced?.size ?? SIZES.find(s => s === text(e.size).toLowerCase())
@@ -335,19 +338,22 @@ export function readBeatPlan(
         if (strangers.length && !forced && ids.length + strangers.length <= holds) {
             ids.push(...strangers.map(c => c.id))
             notes.push(`shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')} - put in the shot's characters`)
-        } else if (strangers.length) {
+        }
+        const unseen = named.filter(c => !ids.includes(c.id))
+        if (unseen.length) {
             // experimental (#1250): a small model names people the shot does not show (Gemma: 42 of 118 shots even after a repair
             // round) - the code cuts the parts of the text about them, no second answer; "rest" about them is dropped. Only the
             // name swapped for "someone off camera" put a person with a borrowed face at the synth (render test, slot-022)
-            const named = (t: string) => strangers.some(c => t.includes(`{${c.name}}`))
+            const strangers = unseen
+            const mentions = (t: string) => strangers.some(c => t.includes(`{${c.name}}`))
             const hide = (t: string) => {
                 // the parts between commas, semicolons and full stops; a part about an unseen person goes
-                const kept = t.split(/(?<=[.;,])\s+/).filter(part => !named(part))
+                const kept = t.split(/(?<=[.;,])\s+/).filter(part => !mentions(part))
                 const cut = kept.join(' ').replace(/[,;]\s*$/, '').trim()
                 return cut ? (/[.!?]$/.test(cut) ? cut : `${cut}.`) : strangers.reduce((s, c) => s.split(`{${c.name}}`).join('someone off camera'), t)
             }
             action = hide(action)
-            e.rest = named(text(e.rest)) ? '' : text(e.rest)
+            e.rest = mentions(text(e.rest)) ? '' : text(e.rest)
             for (const p of Object.values(people)) for (const k of ['state', 'frame', 'motion'] as const) if (p[k]) p[k] = hide(p[k]!)
             notes.push(`shot ${j + 1}: the text named ${strangers.map(c => c.name).join(', ')}, who are not seen - written out`)
         }
