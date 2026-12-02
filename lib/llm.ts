@@ -233,7 +233,19 @@ export function configureThinking(thinking: Thinking | undefined) {
 export function thinkingFor(thinking: Thinking, step: string | undefined, own: ReasoningStrength): ReasoningStrength {
     const named = (THINKING_STEPS as readonly string[]).includes(step ?? '') ? (step as keyof Thinking) : 'other'
     const set = thinking[named]
-    return !set || set === 'default' ? (STEP_DEFAULTS[named] ?? own) : set === 'off' ? 'none' : set
+    return !set || set === 'default'
+        ? (STEP_DEFAULTS[named] ?? (named === 'other' ? OTHER_DEFAULTS[step ?? ''] : undefined) ?? own)
+        : set === 'off'
+          ? 'none'
+          : set
+}
+// steps of "other" that think off too (#1250): looks, descriptions and layouts of a 10-character project on a 27B 11.1 -> 1.2
+// min, the same fields filled and as detailed; 4 of 15 look calls had thought until the limit and been asked again
+const OTHER_DEFAULTS: Record<string, ReasoningStrength> = {
+    characterLooks: 'none',
+    characterDescriptions: 'none',
+    locationDescriptions: 'none',
+    locationLayouts: 'none',
 }
 // the planning steps think off unless a project says otherwise (#1250): the shots ~9x faster on a 35B model and judged as
 // good or better; beats and blocking on a 27B 6.0 -> 0.8 and 7.8 -> 0.9 min for 21 beats, the beats more varied and closer
