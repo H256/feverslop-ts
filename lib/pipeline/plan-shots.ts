@@ -14,7 +14,7 @@ import {placementCases, placementIssues} from '../placement-check.ts'
 import {type BeatShots, type Blocking, type ShotPlan} from '../project.ts'
 import {readTokens, resolveUnknownTokens} from '../refs.ts'
 import {LOCATION_VIEWS} from '../sequenceSheet.ts'
-import {asBeatShots, type Issue, parseShotLines, readBeatPlan} from '../shot-plan.ts'
+import {asBeatShots, type Issue, parseShotLines, readBeatPlan, varyRepeatedShots} from '../shot-plan.ts'
 import {blockingPrompt, filmableRules, type PlanContext, plannerCalls, planPrompt, repairRuns} from '../shot-planner.ts'
 import type {ProjectConfig} from '../config.ts'
 import type {Character, Location, LocationLayout, LyricsTiming, MusicMap, ProjectStore, PropStem, Singing, StoryBeat, Timeline} from '../project.ts'
@@ -393,7 +393,15 @@ export async function planShots(run: ShotRun) {
                       <T>(options: AskOptions) =>
                           askJson<T>({...options, label: `${beat.id} · check ${kind}`})
                   const readAnswer = async (answer: RawBeat) => {
-                      const read = readBeatPlan(answer, beat, cast.characters, shotCounts[beat.id] ?? 1, beatSinging[beat.id], beatProps?.[beat.id], planContext.clipOpens?.[beat.id])
+                      const read = readBeatPlan(
+                          answer,
+                          beat,
+                          cast.characters,
+                          shotCounts[beat.id] ?? 1,
+                          beatSinging[beat.id],
+                          beatProps?.[beat.id],
+                          planContext.clipOpens?.[beat.id],
+                      )
                       // a repaired answer: only its new shots are checked again - the others passed these checks unchanged (#1257)
                       const onlyChanged = <T extends {shot: number}>(cases: T[]) =>
                           answer.changed ? cases.filter(c => answer.changed!.includes(c.shot)) : cases
@@ -518,6 +526,10 @@ export async function planShots(run: ShotRun) {
                   } else log.warn('the rewrite did not come back with one entry per moment - the moments stay as they are')
               }
               await thinOut(crowded, result, cast.characters)
+              // a shot still the same clip as another of its beat - the repair copied again, or the beat was kept from a run before
+              // the check: the same action in another size, no call
+              for (const [beatId, plan] of Object.entries(result))
+                  for (const note of varyRepeatedShots(plan)) log.line(styles.muted(`        · ${beatId}, ${note}`))
               return result
           })
     if (shotMoments)
