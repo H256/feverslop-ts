@@ -26,7 +26,7 @@ afterAll(() => {
 
 // a server that has every node and model the default workflows name: its /object_info, as ComfyUI gives it
 const everything = (() => {
-    const names = ['kroma-image', 'h3-sequence-to-sheet', 'h3-ref2video', 'h3-ref2video-film'].map(workflowNeeds)
+    const names = ['krea2-image', 'h3-sequence-to-sheet-prism', 'h3-ref2video-prism-2pass', 'h3-ref2video-film-prism-2pass'].map(workflowNeeds)
     const info: Record<string, unknown> = Object.fromEntries(names.flatMap(n => n.nodes).map(node => [node, {input: {required: {}}}]))
     info.Loader = {input: {required: {file: [names.flatMap(n => n.models.map(m => `some/folder/${m}`))]}}}
     return info
@@ -108,7 +108,7 @@ describe('doctor', () => {
         const files = (lacking.Loader as {input: {required: {file: [string[]]}}}).input.required.file[0]
         lacking.Loader = {input: {required: {file: [files.filter(f => !f.endsWith('qwen_image_vae.safetensors'))]}}}
         const checks = await doctor({...there, objectInfo: async () => lacking})
-        const image = checks.find(c => c.what === 'Workflow kroma-image')!
+        const image = checks.find(c => c.what === 'Workflow krea2-image')!
         expect(image).toMatchObject({state: 'missing', found: 'models not there: qwen_image_vae.safetensors'})
         expect(image.fix).toContain('the same relative path')
         expect(checks.filter(c => c.what.startsWith('Workflow') && c.found.includes('MiniMaxH3AddGuide')).length).toBeGreaterThan(0)

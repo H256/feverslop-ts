@@ -33,7 +33,7 @@ test('without a terminal: what is missing is named; a dry run changes nothing', 
     const dry = run('demo', '--character=ann', '--picture=new.png', '--description=keep', '--dry-run')
     expect(dry.code).toBe(0)
     expect(dry.out).toContain('Dry run - nothing was changed')
-})
+}, 30_000) // six processes, each starting bun: past the 5 s default on a busy Windows machine
 
 test('a film too: what is missing is named, a narrator has no picture, a dry run changes nothing', () => {
     const film = (...args: string[]) => {
