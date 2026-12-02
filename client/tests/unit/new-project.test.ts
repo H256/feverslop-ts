@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 import {idProblem, languageLabel, newProjectDraft, newProjectProblem, newProjectRequest, suggestedId} from '../../src/features/projects/newProject'
+import {newFilmDraft, newFilmProblem, newFilmRequest} from '../../src/features/projects/newFilm'
 
 // #939: the form of a new music video in the words of a person, each choice still what `bun run init` takes
 describe('a new music video from the form', () => {
@@ -58,5 +59,16 @@ describe('a new music video from the form', () => {
     expect(newProjectRequest(sent).song).toBe('/tmp/workspace-song-x/song.mp3')
     expect(newProjectProblem({...sent, id: 'rain'}, ['rain'])).toContain('already')
     expect(newProjectProblem({...sent, id: ''})).toContain('The id')
+  })
+})
+
+describe('a new film is asked for a title, its id made from it', () => {
+  test('the id is the title as a folder name', () => {
+    const draft = {...newFilmDraft(), title: 'The Last Unicorn', text: 'a unicorn'}
+    expect(newFilmRequest(draft).id).toBe('the-last-unicorn')
+    expect(newFilmProblem(draft)).toBeUndefined()
+  })
+  test('a title without a letter or digit is refused', () => {
+    expect(newFilmProblem({...newFilmDraft(), title: '!!', text: 'x'})).toContain('title')
   })
 })

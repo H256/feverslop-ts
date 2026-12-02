@@ -21,7 +21,7 @@ import MachineServers from './MachineServers.vue'
 import NewFilmForm from './NewFilmForm.vue'
 import NewProjectForm from './NewProjectForm.vue'
 import {newFilmDraft, newFilmProblem, newFilmRequest} from './newFilm'
-import {machineSummary, newProjectDraft, newProjectProblem, newProjectRequest} from './newProject'
+import {machineSummary, newProjectDraft, newProjectProblem, newProjectRequest, suggestedId} from './newProject'
 
 usePageTitle('All projects', 'Workspace')
 const route = useRoute(), router = useRouter()
@@ -92,7 +92,7 @@ const newFilm = async () => {
       await workspace.createFilm(newFilmRequest(draft))
     },
   })
-  if (made) await router.push(`/p/film/${draft.id.trim()}/story`)
+  if (made) await router.push(`/p/film/${suggestedId(draft.title)}/story`)
 }
 
 const list = ref<HTMLElement>()

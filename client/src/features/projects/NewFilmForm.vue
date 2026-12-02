@@ -11,7 +11,7 @@ defineProps<{draft: NewFilmDraft; assets: LibraryEntry[]}>()
 
 <template>
   <div class="nf-form">
-    <FormField label="Film id"><input v-model="draft.id" type="text" placeholder="the-last-lighthouse" required /></FormField>
+    <FormField label="Film title"><input v-model="draft.title" type="text" placeholder="The Last Lighthouse" required /></FormField>
     <div class="nf-seg" role="group" aria-label="What the film starts from">
       <button type="button" :aria-pressed="draft.from === 'idea'" @click="draft.from = 'idea'">A story idea</button>
       <button type="button" :aria-pressed="draft.from === 'screenplay'" @click="draft.from = 'screenplay'">A screenplay</button>
