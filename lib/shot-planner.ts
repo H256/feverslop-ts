@@ -99,7 +99,7 @@ const PLAN_RULES: {rule: string; when?: (b: BeatNeeds) => boolean}[] = [
     },
     {rule: `${filmableRules} If the beat's "moments" or "summary" do that, replace it by the real action.`},
     {
-        rule: `Use the beat's "summary" and "moments" as the story to tell, but you are free to invent the intermediate physical action needed to fill every shot.`,
+        rule: `Use the beat's "summary" and "moments" as the story to tell, but you are free to invent the intermediate physical action needed to fill every shot. Each moment is shown once in the beat, in one shot: a beat with more shots ("shotsNeeded") than moments fills the others with what happens between and after them - a new movement, a change of position, something that changes in the place - never a moment, or a shot already written, again in other words or from another angle.`,
     },
     {
         rule: `Write only what a camera sees, in plain measures: "a step", "an arm's length", "close" - no inches or seconds, and no anatomy below the skin (muscles, throat, diaphragm, bones).`,
