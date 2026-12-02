@@ -226,7 +226,7 @@ function crowdedShot(
  * do. A shot that opens a clip is wide with everyone heard (the clip starts on the place); a part one player leads with
  * nobody singing is a close shot of that player; otherwise close, medium and wide take turns, the singers first and the
  * players heard in it after them, turned by the shot's number so not always the same player is in front. Undefined where
- * nobody sings or plays: the model's own choice.
+ * nobody sings or plays, and in a video without players (a story video): the model's own choice.
  * shortcut: a fixed close / medium / wide turn - upgrade to the song's loudness (quiet holds close, loud goes wide) if the cuts feel mechanical
  */
 export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, opens: number[] = []): {size: (typeof SIZES)[number]; ids: string[]} | undefined {
@@ -236,7 +236,9 @@ export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, op
     const turned = players.map((_, k) => players[(k + j) % players.length]!)
     // a wide shot shows the whole band on the stage - the silent ones too, at rest (the model named them all, and rightly)
     const band = [...new Set([...sing, ...players, ...(singers?.singerIds ?? []), ...(props ?? []).map(p => p.characterId)])]
-    if (!sing.length && !players.length) return undefined
+    // only a band video: in a story video the singer is one of the story's people, and a shot of the singer alone pushed the
+    // others out (herz-aus-blut: the doctor in 27 shots instead of 53) - there the model chooses
+    if (!props?.length || (!sing.length && !players.length)) return undefined
     // a clip opens on the place: wide or medium, never closer (the planner's opensClip rule) - medium, or nearly every shot was wide
     if (opens.includes(j + 1)) return j % 2 ? {size: 'wide', ids: band} : {size: 'medium', ids: [...sing, ...turned].slice(0, SHOT_ROOM.medium!)}
     const lead = heard.find(p => p.howPerShot?.[j]?.leads)

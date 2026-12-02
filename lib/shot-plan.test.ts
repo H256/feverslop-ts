@@ -242,6 +242,8 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         const solo = [{characterId: 'bea', prop: 'guitar', activePerShot: [true], howPerShot: [{articulation: 'sustained' as const, leads: true}]}]
         expect(shotCast(0, undefined, solo)).toEqual({size: 'close', ids: ['bea']})
         expect(shotCast(0, undefined, [])).toBeUndefined()
+        // a story video: singers but nobody plays an instrument - the model decides
+        expect(shotCast(0, singers, [])).toBeUndefined()
     })
     test('the reader holds the shot to shotCast: whoever else the planner put in it leaves', () => {
         const props = [{characterId: 'bea', prop: 'drum', activePerShot: [true]}]
