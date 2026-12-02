@@ -267,7 +267,7 @@ export function readBeatPlan(
 
     const shots = rawShots.map((entry, j): ShotPlan => {
         const e: Record<string, unknown> = entry && typeof entry === 'object' && !Array.isArray(entry) ? (entry as Record<string, unknown>) : {action: entry}
-        const action = text(e.action)
+        let action = text(e.action)
         const names = Array.isArray(e.characters) ? e.characters.map(text).filter(Boolean) : []
         const ids = [
             ...new Set(
@@ -331,11 +331,16 @@ export function readBeatPlan(
         if (strangers.length && !forced && ids.length + strangers.length <= holds) {
             ids.push(...strangers.map(c => c.id))
             notes.push(`shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')} - put in the shot's characters`)
-        } else if (strangers.length)
-            problem(
-                j,
-                `shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')}, who ${strangers.length > 1 ? 'are' : 'is'} not in the shot - leave them out of its text, they are not seen in it`,
-            )
+        } else if (strangers.length) {
+            // experimental (#1250): a small model names people the shot does not show (Gemma: 42 of 118 shots even after a repair
+            // round) - the code writes them out of the text, no second answer; "rest" about them only is dropped
+            const named = (t: string) => strangers.some(c => t.includes(`{${c.name}}`))
+            const hide = (t: string) => strangers.reduce((s, c) => s.split(`{${c.name}}`).join('someone off camera'), t)
+            action = hide(action)
+            e.rest = named(text(e.rest)) ? '' : text(e.rest)
+            for (const p of Object.values(people)) for (const k of ['state', 'frame', 'motion'] as const) if (p[k]) p[k] = hide(p[k]!)
+            notes.push(`shot ${j + 1}: the text named ${strangers.map(c => c.name).join(', ')}, who are not seen - written out`)
+        }
         // the planner's own word that the shot is outside the place of the beat (#823): the clip has a picture of the place only - a
         // camera in the corridor looking at a closed door showed the model nothing it had a picture of
         if (/^\s*no\b/i.test(text(e.inside)))
