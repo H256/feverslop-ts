@@ -337,9 +337,15 @@ export function readBeatPlan(
             notes.push(`shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')} - put in the shot's characters`)
         } else if (strangers.length) {
             // experimental (#1250): a small model names people the shot does not show (Gemma: 42 of 118 shots even after a repair
-            // round) - the code writes them out of the text, no second answer; "rest" about them only is dropped
+            // round) - the code cuts the parts of the text about them, no second answer; "rest" about them is dropped. Only the
+            // name swapped for "someone off camera" put a person with a borrowed face at the synth (render test, slot-022)
             const named = (t: string) => strangers.some(c => t.includes(`{${c.name}}`))
-            const hide = (t: string) => strangers.reduce((s, c) => s.split(`{${c.name}}`).join('someone off camera'), t)
+            const hide = (t: string) => {
+                // the parts between commas, semicolons and full stops; a part about an unseen person goes
+                const kept = t.split(/(?<=[.;,])\s+/).filter(part => !named(part))
+                const cut = kept.join(' ').replace(/[,;]\s*$/, '').trim()
+                return cut ? (/[.!?]$/.test(cut) ? cut : `${cut}.`) : strangers.reduce((s, c) => s.split(`{${c.name}}`).join('someone off camera'), t)
+            }
             action = hide(action)
             e.rest = named(text(e.rest)) ? '' : text(e.rest)
             for (const p of Object.values(people)) for (const k of ['state', 'frame', 'motion'] as const) if (p[k]) p[k] = hide(p[k]!)

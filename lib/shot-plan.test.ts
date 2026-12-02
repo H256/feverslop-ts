@@ -476,6 +476,10 @@ describe('a name in the text of someone not in the shot (#1262)', () => {
             expect(r.plan.shots[0]!.action).toBe('{Cael} turns to someone off camera')
         }
     })
+    test('the part of the text about them goes; only a text with nothing else left keeps "someone off camera"', () => {
+        expect(shot('extreme', {action: '{Cael} sings, and {Maren} leans into the synth.'}).plan.shots[0]!.action).toBe('{Cael} sings.')
+        expect(shot('extreme', {action: '{Cael} sings, his eyes closed; {Maren} nods.'}).plan.shots[0]!.action).toBe('{Cael} sings, his eyes closed.')
+    })
     test('a "rest" about them only is dropped', () => {
         expect(shot('extreme', {rest: '{Maren} waits'}).plan.shots[0]!.rest).toBeUndefined()
     })
