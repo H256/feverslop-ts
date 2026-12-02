@@ -1,9 +1,23 @@
 import {readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 
+// A process's start time never changes, and on Windows each read starts a PowerShell (1-2 s, synchronous):
+// the workspace server polls a running project's lock and froze while a render ran. A PID reused within the
+// cache time is not a realistic case.
+const IDENTITY_TTL_MS = 30_000
+const cache = new Map<number, {value: string | undefined; at: number}>()
+
 /** OS process creation identity. Never substitute liveness if the identity cannot be read. */
-export function processIdentity(pid: number): string | undefined {
+export function processIdentity(pid: number, now = Date.now()): string | undefined {
     if (!Number.isSafeInteger(pid) || pid <= 0) return undefined
+    const hit = cache.get(pid)
+    if (hit && now - hit.at < IDENTITY_TTL_MS) return hit.value
+    const value = readIdentity(pid)
+    cache.set(pid, {value, at: now})
+    return value
+}
+
+function readIdentity(pid: number): string | undefined {
     try {
         if (process.platform === 'linux') {
             const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
