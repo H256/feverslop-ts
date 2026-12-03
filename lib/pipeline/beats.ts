@@ -1,6 +1,7 @@
 import {computeMemberCounts} from '../compose.ts'
 import {formatTime} from '../frames.ts'
 import {ask, askJson, llmMap} from '../llm.ts'
+import {LOOP_LIMIT, repeatedBeats} from '../beat-repeats.ts'
 import {log, styles} from '../log.ts'
 import {buildTimeline} from '../music.ts'
 import {type Fact, KEPT_FACT_KINDS, type StoryBeat} from '../project.ts'
@@ -80,20 +81,29 @@ export async function planBeats(run: BeatsRun) {
                     ...(leads[c.propStem] ? {leads: leads[c.propStem]} : {}),
                 }))
                 const stretches = musicStretches(music, beatCount, players)
-                const extracted = await askJson<{beats: Omit<StoryBeat, 'id' | 'order'>[]}>(
-                    beatsPrompt({
-                        durationSec: music.durationSec,
-                        beatCount,
-                        characters: cast.characters,
-                        locations: cast.locations,
-                        lyrics,
-                        story: storyBase,
-                        performance,
-                        stretches,
-                        // the looks come after the beats; a redo of the beats has them: a role that keeps the story's "black wet hair" no longer wins
-                        looks: project.data.characterDescriptions ?? {},
-                    }),
-                )
+                const askBeats = () =>
+                    askJson<{beats: Omit<StoryBeat, 'id' | 'order'>[]}>(
+                        beatsPrompt({
+                            durationSec: music.durationSec,
+                            beatCount,
+                            characters: cast.characters,
+                            locations: cast.locations,
+                            lyrics,
+                            story: storyBase,
+                            performance,
+                            stretches,
+                            // the looks come after the beats; a redo of the beats has them: a role that keeps the story's "black wet hair" no longer wins
+                            looks: project.data.characterDescriptions ?? {},
+                        }),
+                    )
+                let extracted = await askBeats()
+                // the model sometimes repeats a few beats word for word to the end of the song (#1305): asked once more, the fewer repeats win
+                const repeats = repeatedBeats(extracted.beats.map(b => String(b.summary ?? '')))
+                if (repeats > LOOP_LIMIT) {
+                    log.warn(`${repeats} of ${extracted.beats.length} beats repeat an earlier one - asking again`)
+                    const again = await askBeats()
+                    if (repeatedBeats(again.beats.map(b => String(b.summary ?? ''))) < repeats) extracted = again
+                }
 
                 const BEAT_KINDS: string[] = ['establish', 'build', 'hit', 'release']
                 const characterIds = new Set(cast.characters.map(c => c.id))
