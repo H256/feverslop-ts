@@ -111,7 +111,8 @@ export type ShotPlan = {
 }
 // A beat's shots: the fixed layout of the place, where everybody is when the beat is over (the next beat starts from it)
 // tokens: the texts name every character as {Name} (lib/refs.ts); a plan from before that has plain names
-export type BeatShots = {staging?: string; ends?: Record<string, string>; shots: ShotPlan[]; tokens?: boolean}
+// merged: the shots, numbered as planned, that went into the shot before them - one longer shot, one cut less in its clip (compose)
+export type BeatShots = {staging?: string; ends?: Record<string, string>; shots: ShotPlan[]; tokens?: boolean; merged?: number[]}
 /** Where everybody of a beat is at its start and at its end, and the floor plan - by name, the texts with {Name} tokens. */
 export type Blocking = {staging: string; starts: Record<string, string>; ends: Record<string, string>}
 

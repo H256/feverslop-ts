@@ -279,7 +279,8 @@ function* scenesOf(slots: Slot[], mapping: Assignment[], beatById: Map<string, S
     }
 }
 
-type CutsInput = Pick<Input, 'slots' | 'mapping' | 'beats' | 'characters' | 'music' | 'propActivity' | 'shotMoments'>
+// unmerged: the cuts as the planner numbers its shots, before shots of the plan were merged into longer ones (lib/shot-merge.ts)
+type CutsInput = Pick<Input, 'slots' | 'mapping' | 'beats' | 'characters' | 'music' | 'propActivity' | 'shotMoments'> & {unmerged?: boolean}
 
 /**
  * The cuts of every clip in its own time, by slot id - before avoidWords moves them out of sung words: on the bars, and where the
@@ -296,7 +297,7 @@ export function breakCuts(input: CutsInput): Map<string, number[]> {
     return cutsOfClips(input).fixed
 }
 
-function cutsOfClips({slots, mapping, beats, characters, music, propActivity, shotMoments}: CutsInput) {
+function cutsOfClips({slots, mapping, beats, characters, music, propActivity, shotMoments, unmerged}: CutsInput) {
     const beatById = new Map(beats.map(b => [b.id, b]))
     const out = new Map<string, number[]>()
     const fixed = new Map<string, number[]>()
@@ -318,13 +319,19 @@ function cutsOfClips({slots, mapping, beats, characters, music, propActivity, sh
                   scene.map(slot => (slot.micro ? [] : breakChanges(slot, music.downbeats, breaks))),
               )
             : cutAt
-        const planned = shotMoments?.[beat.id] ? asBeatShots(shotMoments[beat.id]!).shots.length : undefined
-        const total = withBreaks.reduce((n, c) => n + c.length, 0)
-        const chosen = planned !== undefined && planned !== total ? onBars : withBreaks
+        const plan = shotMoments?.[beat.id] ? asBeatShots(shotMoments[beat.id]!) : undefined
+        // a shot merged into the one before it: its cut goes, the shot before runs on (lib/shot-merge.ts) - a clip's first cut stays
+        const merged = unmerged ? [] : (plan?.merged ?? [])
+        let number = 0
+        const withMerges = merged.length ? withBreaks.map(c => c.filter((_, j) => !(merged.includes(++number) && j > 0))) : withBreaks
+        // unmerged, a plan counts its merged shots too: it was planned for those cuts
+        const planned = plan ? plan.shots.length + (unmerged ? (plan.merged?.length ?? 0) : 0) : undefined
+        const total = withMerges.reduce((n, c) => n + c.length, 0)
+        const chosen = planned !== undefined && planned !== total ? onBars : withMerges
         scene.forEach((slot, k) => {
             out.set(slot.id, chosen[k]!)
             // only where the cuts of the breaks were taken: a beat that keeps the cuts on the bars has none
-            const changes = chosen === withBreaks && !slot.micro ? breakChanges(slot, music.downbeats, breaks) : []
+            const changes = chosen === withMerges && !slot.micro ? breakChanges(slot, music.downbeats, breaks) : []
             fixed.set(
                 slot.id,
                 chosen[k]!.filter(t => changes.includes(t)),
