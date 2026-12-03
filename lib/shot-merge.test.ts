@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 import {clipCuts, countShotsPerBeat} from './compose.ts'
 import type {BeatShots, Character, StoryBeat} from './project.ts'
-import {likeness, mergeClearRepeats, mergePairs, type ShotSpot} from './shot-merge.ts'
+import {beatBoundPair, likeness, mergeClearRepeats, mergePairs, type ShotSpot} from './shot-merge.ts'
 
 // narziss beat-11: shots 2 and 3 word for word "leans his upper body further forward", only the size different - one shot again
 const lean = '{Narcissus} leans his upper body further forward, his fingertips pressing into the water.'
@@ -15,10 +15,23 @@ describe('a shot that shows the shot before it again (narziss beat-11)', () => {
         expect(plan.shots.map(s => s.action)).toEqual(['{Narcissus} sits on the bank.', lean, 'A leaf falls onto the pond.'])
     })
 
-    test('never across clips, never the shot that opens a clip', () => {
+    test('never the shot that opens a clip', () => {
         const plan: BeatShots = {shots: [{action: lean}, {action: lean}]}
         expect(mergeClearRepeats(plan, spots([0, 1]))).toEqual([])
         expect(plan.merged).toBeUndefined()
+    })
+
+    test('across the first cut of a clip the earlier one goes, the shot before it runs on (narziss beat-11)', () => {
+        const plan: BeatShots = {shots: [{action: '{Narcissus} sits on the bank.'}, {action: lean}, {action: lean}]}
+        expect(mergeClearRepeats(plan, spots([0, 0, 1]))).toEqual([2])
+        expect(plan.shots.map(s => s.action)).toEqual(['{Narcissus} sits on the bank.', lean])
+    })
+
+    test('the last shot of a beat that the next beat opens with again goes (narziss beat-01/02)', () => {
+        const prev: BeatShots = {shots: [{action: '{Narcissus} sits on the bank.'}, {action: lean}]}
+        const next: BeatShots = {shots: [{action: lean}, {action: 'A leaf falls.'}]}
+        expect(beatBoundPair(prev, spots([0, 0]), next)).toMatchObject({drop: 2, likeness: 1})
+        expect(beatBoundPair(prev, spots([0, 1]), next)).toBeUndefined()
     })
 
     test('a pair whose words only partly match is a pair to ask about', () => {
