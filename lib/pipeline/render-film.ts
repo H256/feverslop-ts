@@ -73,7 +73,15 @@ export async function renderFilm(run: FilmRenderRun) {
             await renderer.renderFilmRetake(clip, retake)
         }
         if (render.has('images')) {
-            await renderPictures(renderer, pictures, {dir: film.dir, config: renderConfig, servers: serverNames(settings), render, only, args, look: film.data.lookBrief})
+            await renderPictures(renderer, pictures, {
+                dir: film.dir,
+                config: renderConfig,
+                servers: serverNames(settings),
+                render,
+                only,
+                args,
+                look: film.data.lookBrief,
+            })
         }
         // a sheet rendered just now gets its views read, and the clips their view, before they are rendered
         if (render.has('images') && render.has('videos') && config.sequenceSheets && !config.locationViews) requests = await replan()

@@ -77,6 +77,7 @@ export type FilmCharacter = {
     appearance: string // concrete and visible: age, build, face, hair, clothing
     voice: string // for the video model: gender, age, pitch, timbre, pace, accent
     voiceOnly?: boolean // never on screen - a narrator
+    hands?: string // what the body has for hands - "hooves", "paws" for a creature; unset for a person (#1292)
     states?: FilmCharacterState[] // other looks of the character that last for a stretch of the film (wounded, disguised) - each has a reference picture of its own
 }
 // id: slug, unique among the character's states. change: what is different from the normal look, in plain visible terms

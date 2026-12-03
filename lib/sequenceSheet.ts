@@ -44,9 +44,10 @@ export function characterSequencePrompt(
     description: string,
     frames = SEQUENCE_FRAMES,
     expression = expressionFor(description),
+    hands?: string,
 ): {prompt: string; beatTimes: number[]} {
     const beatTimes = beatTimestamps(6, frames)
-    const prompt = `Six distinct locked-off views joined by hard cuts. ${characterViews(description, beatTimes, 1, expression)} ${SHEET_BACKDROP} Clothing, hair, colours, proportions and every visible detail remain identical across every shot.`
+    const prompt = `Six distinct locked-off views joined by hard cuts. ${characterViews(description, beatTimes, 1, expression, undefined, hands)} ${SHEET_BACKDROP} Clothing, hair, colours, proportions and every visible detail remain identical across every shot.`
     return {prompt, beatTimes}
 }
 
@@ -101,9 +102,21 @@ export function expressionOf(prompt: string | undefined): string | undefined {
  * or comes after a cut. The last view has `expression`. `still`: a sentence after every view (a look
  * names its change in each shot - said once, before the views, it showed only in the close-up).
  */
-function characterViews(description: string, times: number[], first: number, expression: string, still?: string): string {
+function characterViews(description: string, times: number[], first: number, expression: string, still?: string, hands?: string): string {
     const cut = (view: number) => `[Shot ${first + view}] At ${formatTimestamp(times[view]!)}, the shot cuts to`
     const opening = first === 1 ? `[Shot 1] a full-body shot frames ${description}` : `${cut(0)} a full-body shot that frames ${description}`
+    // a creature (hooves, paws - the cast's "hands"): a person's pose and framing gave the unicorn arms and hands (#1292)
+    if (hands) {
+        const creature = [
+            `${opening}, the whole animal visible from its head to its ${hands}, facing the camera, generous empty margin on every side. It stands still on its own legs in its natural resting stance, every ${hands.replace(/s$/, '')} on the ground, and does not move, walk or turn at any point, and holds a calm look until the final shot.`,
+            `${cut(1)} a tight close-up of the head, from the top of the head to the muzzle or chin, still facing the camera, a calm look.`,
+            `${cut(2)} a left side view of the whole animal, its full body from head to tail and every leg visible with the same framing margin, the head turned to show its left profile.`,
+            `${cut(3)} a right side view of the whole animal, its full body from head to tail and every leg visible with the same framing margin, the head turned to show its right profile.`,
+            `${cut(4)} a rear view of the whole animal, from behind, its full body and every leg visible with the same framing margin.`,
+            `${cut(5)} a medium close-up of the head and neck, still facing the camera, the look now ${expression}: ${EXPRESSIONS[expression]}. Only the look changes; the animal does not flinch, recoil, turn away or move.`,
+        ]
+        return creature.map(view => (still ? `${view} ${still}` : view)).join(' ')
+    }
     const views = [
         `${opening}, the entire figure visible from head to toe, facing the camera, generous empty margin on every side. The figure stands still in a neutral upright pose with arms relaxed at the sides and does not move, walk, gesture or turn at any point, and holds a neutral expression until the final shot.`,
         `${cut(1)} a tight close-up of the face, framed from the top of the hair to the chin, still facing the camera, the mouth closed and a still neutral expression.`,

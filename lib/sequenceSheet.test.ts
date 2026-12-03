@@ -12,6 +12,11 @@ describe('the expression of a character sheet (#378)', () => {
         const drawn = new Set(Array.from({length: 40}, (_, n) => expressionFor(`character ${n}`)))
         expect(drawn.size).toBeGreaterThan(5)
     })
+    test('a creature sheet shows the body it has, no arms or a person pose (#1292)', () => {
+        const {prompt} = characterSequencePrompt('A unicorn', undefined, 'sad', 'hooves')
+        expect(prompt).toContain('every hoof on the ground')
+        expect(prompt).not.toContain('arms relaxed')
+    })
     test('a sheet made before keeps the one it was drawn with', () => {
         const {prompt} = characterSequencePrompt('Karl', undefined, 'sad')
         expect(prompt).toContain(`the expression now sad: ${EXPRESSIONS.sad}`)

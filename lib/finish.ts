@@ -77,7 +77,8 @@ async function renameWhenFree(from: string, to: string) {
         } catch (error) {
             const code = (error as NodeJS.ErrnoException).code
             if ((code !== 'EBUSY' && code !== 'EPERM') || attempt >= 5) {
-                if (code === 'EBUSY' || code === 'EPERM') throw new Error(`${to} is open in another program (a player?) - close it and finish again; the new video is kept as ${from}`)
+                if (code === 'EBUSY' || code === 'EPERM')
+                    throw new Error(`${to} is open in another program (a player?) - close it and finish again; the new video is kept as ${from}`)
                 throw error
             }
             await Bun.sleep(400)

@@ -114,6 +114,7 @@ export type PictureJob = {
     seed?: number
     views?: string[]
     look?: {base: string; change: string}
+    hands?: string // a character that is not a person (hooves, paws): its sheet shows the body it has, no arms (#1292)
 }
 
 type SheetConfig = Pick<RenderConfig, 'imageWorkflow' | 'imageResolution' | 'sequenceWorkflow'>
@@ -144,7 +145,7 @@ export function sheetPlan(picture: PictureJob, projectDir: string, config: Sheet
         ? characterLookSequencePrompt(look.change, LOOK_SEQUENCE_FRAMES, expression)
         : (savedRecipe ??
           (picture.kind === 'character'
-              ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression)
+              ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression, picture.hands)
               : locationSequencePrompt(picture.description, SEQUENCE_FRAMES, picture.views)))
     const anchor = look
         ? lookAnchorSpec(picture.id, baseAnchorTarget!, look.change)
