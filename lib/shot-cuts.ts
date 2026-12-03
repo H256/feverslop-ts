@@ -75,3 +75,27 @@ export function shotCuts(slot: Span & {bars: number}, count: number, downbeats: 
     // two changes closer than a shot (a short break near the clip's edge): the later one goes
     return cuts.reduce<number[]>((out, t) => (t - out[out.length - 1]! >= MIN_SHOT ? [...out, t] : out), [0])
 }
+
+/**
+ * Fewer shots for a beat than its cuts give (#1290): a beat has material for as many shots as it has moments - more shots
+ * repeat a moment in other words. The cut whose two shots together are shortest goes first, until `most` are left; a clip
+ * keeps at least one shot and the cuts in `keep` (a break of the band). `cuts`: per clip, its shot starts from 0, in its
+ * own time; `durations`: the clips' lengths.
+ */
+export function mergeShots(cuts: number[][], durations: number[], most: number, keep: number[][] = []): number[][] {
+    const out = cuts.map(c => [...c])
+    const total = () => out.reduce((n, c) => n + c.length, 0)
+    while (total() > most) {
+        let best: {k: number; j: number; length: number} | undefined
+        out.forEach((c, k) =>
+            c.forEach((t, j) => {
+                if (j === 0 || keep[k]?.includes(t)) return
+                const length = (c[j + 1] ?? durations[k]!) - c[j - 1]!
+                if (!best || length < best.length) best = {k, j, length}
+            }),
+        )
+        if (!best) break
+        out[best.k]!.splice(best.j, 1)
+    }
+    return out
+}

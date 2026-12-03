@@ -14,7 +14,8 @@ const beat = {
     id: 'b1',
     order: 1,
     summary: 'The band plays on.',
-    moments: ['They play.'],
+    // enough moments for every cut (#1290: a beat has no more shots than moments)
+    moments: Array.from({length: 12}, () => 'They play.'),
     locationId: 'stage',
     characterIds: ['lead', 'gtr'],
     intensity: 0.5,

@@ -25,7 +25,7 @@ import {MAX_REF_AUDIOS, MAX_REFERENCE_IMAGES} from '../comfy/helpers.ts'
 import type {Prop} from './props.ts'
 import type {ProjectConfig} from './config.ts'
 import {sequenceSheetDir, sheetFrame} from './sequenceSheet.ts'
-import {bandBreaks, barCuts, breakChanges, MIN_SHOT, shotCuts} from './shot-cuts.ts'
+import {bandBreaks, barCuts, breakChanges, mergeShots, MIN_SHOT, shotCuts} from './shot-cuts.ts'
 
 // Builds MiniMax H3 full-reference (ref2v) requests deterministically from the project data.
 // Format: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md
@@ -308,7 +308,16 @@ function cutsOfClips({slots, mapping, beats, characters, music, propActivity, sh
         )
         const onBars = scene.map((slot, k) => barCuts(slot, shotCountFor(slot, beat, k === 0), music.downbeats))
         // a piece of a fight clip is one shot
-        const withBreaks = scene.map((slot, k) => (slot.micro ? onBars[k]! : shotCuts(slot, shotCountFor(slot, beat, k === 0), music.downbeats, breaks)))
+        const cutAt = scene.map((slot, k) => (slot.micro ? onBars[k]! : shotCuts(slot, shotCountFor(slot, beat, k === 0), music.downbeats, breaks)))
+        // no more shots than the beat has moments (#1290): the cuts that would repeat one are merged into longer shots
+        const withBreaks = beat.moments?.length
+            ? mergeShots(
+                  cutAt,
+                  scene.map(slot => slot.end - slot.start),
+                  beat.moments.length,
+                  scene.map(slot => (slot.micro ? [] : breakChanges(slot, music.downbeats, breaks))),
+              )
+            : cutAt
         const planned = shotMoments?.[beat.id] ? asBeatShots(shotMoments[beat.id]!).shots.length : undefined
         const total = withBreaks.reduce((n, c) => n + c.length, 0)
         const chosen = planned !== undefined && planned !== total ? onBars : withBreaks
