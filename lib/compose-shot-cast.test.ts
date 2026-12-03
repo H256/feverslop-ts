@@ -122,6 +122,21 @@ describe('the cast of a clip is the people its shots show', () => {
         expect(second).not.toMatch(/<Subject [2-9]>/)
     })
 
+    // well-of-yout: the group walked away into the tunnel and the singer, turned to the lens to be lip-synced, walked backwards
+    test('a singer the plan shows from behind is in the picture, the line heard, not mouthed', () => {
+        const c = clip({
+            sung: true,
+            shots: [
+                {action: 'Lead walks into the tunnel with Drm.', characters: ['lead', 'drm'], people: {lead: {frame: 'back view', faceHidden: true}}},
+                {action: 'Drm hits the snare.', characters: ['drm']},
+            ],
+        })
+        const first = c.prompt.slice(c.prompt.lastIndexOf('[Shot 1] '), c.prompt.lastIndexOf('[Shot 2] '))
+        expect(c.shots[0]!.subjects).toContain('<Subject 2>')
+        expect(first).toContain('the voice of <Subject 2> (S1) is heard off screen')
+        expect(first).not.toContain('the face clearly visible')
+    })
+
     test('a singer the plan leaves out of a shot is heard off screen, not pulled into it', () => {
         const c = clip({
             sung: true,

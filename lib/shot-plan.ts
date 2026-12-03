@@ -137,11 +137,8 @@ function musicChecks(
             p.singing = true
             notes.push(`shot ${j + 1}: ${name} sings in it - singing: yes`)
         }
-        // a singer seen from behind cannot be lip-synced: the planner turns the camera or the singer, the composer papers over nothing (#822)
-        if (p.faceHidden && singing.includes(id))
-            problems.push(
-                `shot ${j + 1}: ${name} sings in this shot, but the face is hidden - a camera position and a "frame" in which the face and the mouth of ${name} are seen (three-quarter or profile), and face: seen`,
-            )
+        // a singer seen from behind is not turned to the lens: walking away with the others, turned round he walked backwards
+        // (well-of-yout); compose has the line heard off screen instead of mouthed
         const instrument = props?.find(e => e.characterId === id)
         if (!instrument) continue
         const heard = instrument.activePerShot[j] === true
