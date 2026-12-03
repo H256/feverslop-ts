@@ -218,9 +218,7 @@ describe('the music of a beat in the planner prompt', () => {
             beatSinging: {'beat-01': {singerIds: ['runa', 'kai'], singingPerShot: [true, true], singersPerShot: [['runa'], ['runa', 'kai']]}},
         }
         const {input} = planPrompt(withMusic, [{...beat, characterIds: ['runa', 'kai']}], undefined, undefined, [], {from: 0, to: 2, total: 2, written: []})
-        expect(input).toContain(
-            '"music":[{"shot":1,"sings":["Runa"],"plays":["Kai"],"size":"extreme","shows":["Runa"],"offCamera":["Kai"]},{"shot":2,"sings":["Runa","Kai"],"plays":[],"silent":["Kai"],"size":"medium","shows":["Runa","Kai"]}]',
-        )
+        expect(input).toContain('"music":[{"shot":1,"sings":["Runa"],"plays":["Kai"],"size":"extreme","shows":["Runa"],"offCamera":["Kai"]},{"shot":2,"sings":["Runa","Kai"],"plays":[],"silent":["Kai"],"size":"medium","shows":["Runa","Kai"]}]')
         expect(input).not.toContain('activePerShot')
     })
 
@@ -238,9 +236,7 @@ describe('the music of a beat in the planner prompt', () => {
             total: 2,
             written: [],
         })
-        expect(input).toContain(
-            '"music":[{"shot":1,"sings":[],"plays":["Kai (0.0-2.2 s)"],"size":"extreme","shows":["Kai"],"offCamera":["Runa"]},{"shot":2,"sings":[],"plays":["Kai"],"size":"medium","shows":["Kai"],"offCamera":["Runa"]}]',
-        )
+        expect(input).toContain('"music":[{"shot":1,"sings":[],"plays":["Kai (0.0-2.2 s)"],"size":"extreme","shows":["Kai"],"offCamera":["Runa"]},{"shot":2,"sings":[],"plays":["Kai"],"size":"medium","shows":["Kai"],"offCamera":["Runa"]}]')
         expect(instructions).toContain('A time after a name in "plays"')
     })
 
