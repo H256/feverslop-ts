@@ -1018,14 +1018,19 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                 // a shot of a player's hands on the instrument (plan.hands): that player alone - the face is out of the frame,
                 // so the singer of the line is not pulled in
                 const player = plan?.hands ? castSubjects.find(s => s.id === plan.hands && s.prop) : undefined
-                const singersInShot = player ? [] : planned?.length ? singersHeard.filter(s => planned.some(p => p.id === s.id)) : singersHeard
+                // the planner put nobody in it: the place alone - a face or a reflection in it would be drawn from whoever's picture the
+                // clip has (#1296: the villagers' woman as Narcissus' reflection)
+                const placeOnly = !player && plan?.characters !== undefined && !plan.characters.length
+                const singersInShot = player || placeOnly ? [] : planned?.length ? singersHeard.filter(s => planned.some(p => p.id === s.id)) : singersHeard
                 const focus = player
                     ? [player]
-                    : planned?.length
-                      ? planned
-                      : opensScene && j === 0
-                        ? [...new Set([...singersInShot, ...castSubjects])]
-                        : pickFocus(castSubjects, singersInShot, blockingCursor++, named)
+                    : placeOnly
+                      ? []
+                      : planned?.length
+                        ? planned
+                        : opensScene && j === 0
+                          ? [...new Set([...singersInShot, ...castSubjects])]
+                          : pickFocus(castSubjects, singersInShot, blockingCursor++, named)
                 // a shot with a line start frames the singer, with a calmer camera
                 // a clip that goes on from the last frame of the one before has no cut at its start: the camera move and the
                 // framing of that frame go on too, or the picture is seamless and the motion reverses (dolly in -> crane up)

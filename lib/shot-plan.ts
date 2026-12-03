@@ -446,7 +446,8 @@ export function readBeatPlan(
             ...(e.hold === true ? {hold: true} : {}),
             ...(size ? {size} : {}),
             ...(yes(e.risky) ? {risky: true} : {}),
-            ...(ids.length ? {characters: ids} : {}),
+            // [] is a shot of the place alone - left out, compose would pick somebody of the cast for it (#1296)
+            characters: ids,
             ...(Object.keys(people).length ? {people} : {}),
             ...(said(e.rest) ? {rest: said(e.rest)} : {}),
         }
