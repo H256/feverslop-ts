@@ -644,7 +644,7 @@ export function beatsPrompt({
         input: `Break the story into story beats for a music video. A beat is one continuous piece of action at ONE location.
 The beats have no timing yet - they are stretched onto the song later, so describe what happens, not how long it takes.
 
-The song is ${Math.round(durationSec)} seconds long. The story is spread evenly over that time, in order from the first second to the last - the song sections do not matter for the beats, a beat does not belong to a verse or a chorus.
+The song is ${Math.round(durationSec)} seconds long. The story is spread evenly over that time, in order from the first second to the last - the song sections do not matter for the beats, a beat does not belong to a verse or a chorus. A line of the lyrics in square brackets ([Verse 1], [Banshee shriek], [Guitar Solo]) names a part or says how it is sung or played, never what happens: no beat acts one out (not "{Name} sings a banshee shriek") - the voice is heard wherever the song has it, whatever beat is on screen then.
 Aim for about ${beatCount} beats that follow the story from start to end, each one with new action - a beat never repeats what an earlier beat already showed.
 ${
     stretches.length
