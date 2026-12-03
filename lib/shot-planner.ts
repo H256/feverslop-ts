@@ -147,6 +147,12 @@ const PLAN_RULES: {rule: string; when?: (b: BeatNeeds) => boolean}[] = [
         when: b => b.group || b.people >= 2,
     },
     {
+        // #1298: three people all "front view", side by side, the camera "from the front" - rendered as a line-up on a blank
+        // backdrop, the place gone; the same shot with different views and depths kept the tunnel and the walk (A/B, well-of-yout slot-004)
+        rule: `In a shot with two or more people they are never lined up side by side facing the camera: their "frame" gives each of them another view (front, three-quarter, profile, from behind) and another depth (nearest the camera, a step behind, at the back), and "camera" stands where it sees them so - beside a walk, over someone's shoulder, behind the group. Everybody in front view in one row is drawn as a line-up in front of a blank backdrop, and the place is lost.`,
+        when: b => b.group || b.people >= 2,
+    },
+    {
         rule: `In a shot with three or more people in the picture - above all a wide one - nobody just stands there, and a wide shot is not a group portrait. "stays", "holds still", "stands", "watches", "waits" and "looks at" are not what a person does there: only whoever sings, plays or works at one spot stays in place, and even their body does something the camera sees (the weight shifts, the hands work, the head turns to someone). Everybody else has a movement of the body - a step toward or away, a turn, a hand or a tool that lifts, lowers or is passed on, a crouch, a lean - with its direction relative to the others; what they look at belongs to that movement ("steps aside to let {Kae} pass, eyes on her"), it does not replace it. At least two different people in such a shot change where they are in the place, in different directions or at different moments, and the people at the back move as much as the ones in front.`,
         when: b => b.group || b.people >= 3,
     },
