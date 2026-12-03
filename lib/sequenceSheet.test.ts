@@ -14,7 +14,7 @@ describe('the expression of a character sheet (#378)', () => {
     })
     test('a creature sheet shows the body it has, no arms or a person pose (#1292)', () => {
         const {prompt} = characterSequencePrompt('A unicorn', undefined, 'sad', 'hooves')
-        expect(prompt).toContain('every hoof on the ground')
+        expect(prompt).toContain('all its hooves on the ground')
         expect(prompt).not.toContain('arms relaxed')
     })
     test('a sheet made before keeps the one it was drawn with', () => {

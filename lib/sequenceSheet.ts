@@ -108,7 +108,7 @@ function characterViews(description: string, times: number[], first: number, exp
     // a creature (hooves, paws - the cast's "hands"): a person's pose and framing gave the unicorn arms and hands (#1292)
     if (hands) {
         const creature = [
-            `${opening}, the whole animal visible from its head to its ${hands}, facing the camera, generous empty margin on every side. It stands still on its own legs in its natural resting stance, every ${hands.replace(/s$/, '')} on the ground, and does not move, walk or turn at any point, and holds a calm look until the final shot.`,
+            `${opening}, the whole animal visible from its head to its ${hands}, facing the camera, generous empty margin on every side. It stands still on its own legs in its natural resting stance, all its ${hands} on the ground, and does not move, walk or turn at any point, and holds a calm look until the final shot.`,
             `${cut(1)} a tight close-up of the head, from the top of the head to the muzzle or chin, still facing the camera, a calm look.`,
             `${cut(2)} a left side view of the whole animal, its full body from head to tail and every leg visible with the same framing margin, the head turned to show its left profile.`,
             `${cut(3)} a right side view of the whole animal, its full body from head to tail and every leg visible with the same framing margin, the head turned to show its right profile.`,
