@@ -367,19 +367,19 @@ export function characterLookPrompt(
         input: `
 Write a Krea 2 image prompt for a character reference sheet of the given character.
 The image must match the film look below - same medium, style, palette and lighting - but it is a clean reference plate, not a film frame: it must be sharp and clearly readable, so leave out anything that would degrade or obscure the detail.
-Consider the character's role in the story when designing the look.
+The role decides what the character is and how it comes across, and the picture shows that, whatever it is: someone the role makes frightening, sick, worn out, inhuman, gentle or comical is that in the picture too, seen in the body - posture, build, skin, eyes, hands, the state of their clothes, anything the role says about how they look - not only in clothes and hair. Never prettify a role into a neat costume, and never make one darker or stranger than its role.
 ${
     otherLooks.length
         ? `
-The rest of the cast is already designed (below). A video model has to tell these characters apart from a distance, in motion, and even when a described prop or accessory isn't in frame - so this character must be easy to tell from every one of them at a glance: a clearly different hair color and style, a different dominant color of the main garment, and one distinct mark of their own (a jacket, a headpiece, a tattoo, a piece of jewellery), not just a different hand-held prop.
-The clothing, build and age come from the character's role, the story's genre and world, not from the contrast: a rock band dresses like a rock band, a soldier like a soldier, an audience like its audience - real, wearable clothes that look good on them. Never exaggerated garment shapes, odd proportions or a body type picked only to differ.`
+The rest of the cast is already designed (below). A video model has to tell these characters apart from a distance, in motion, and even when a described prop or accessory isn't in frame - so this character must be easy to tell from every one of them at a glance: a clearly different hair color and style, a different dominant color of the main garment, and one distinct mark of their own (a jacket, a headpiece, a tattoo, a piece of jewellery), not just a different hand-held prop. The contrast never smooths away what the role makes them.
+The clothing, build and age come from the character's role, the story's genre and world, not from the contrast: a rock band dresses like a rock band, a soldier like a soldier, an audience like its audience - real, wearable clothes that fit who they are. Never exaggerated garment shapes, odd proportions or a body type picked only to differ.`
         : ''
 }
 
 Rules:
 - Natural language, one paragraph, 50-100 words.
 - Start with the medium and style from the film look (e.g. "35mm film photograph of...", "2D anime illustration of...").
-- Describe exactly ONE character, even if the name is plural.
+- Describe exactly ONE character, even if the name is plural - one of them, as the role describes them all.
 - Full body, standing, facing the camera, on a plain background in the film look's palette and light, so the image can be reused as a reference.
 - Describe only visible details: face, age, build, skin, hair, clothing, materials, colors, accessories, and how the light falls on them.
 ${bodyRules}${propRule(char)}- Keep the medium/style name itself (e.g. "35mm film photograph"), but never call for film grain, noise, motion blur, chromatic aberration, VHS/scan artifacts or similar degrading texture, even if the film look mentions them - sharp focus and crisp detail throughout.
