@@ -436,7 +436,7 @@ describe('the face of a person (#822)', () => {
         expect(r.plan.shots[0]!.people?.maren?.faceHidden).toBeUndefined()
         expect(r.problems).toEqual([])
     })
-    test('a singer whose face is hidden is asked again', () => {
+    test('a singer whose face is hidden is not asked again: walking away, turned to the lens he walked backwards', () => {
         const shot = (face: string) => ({
             action: '{Cael} walks to the door',
             characters: ['Cael'],
@@ -444,7 +444,7 @@ describe('the face of a person (#822)', () => {
         })
         const singers = {singerIds: ['cael'], singingPerShot: [true]}
         const hidden = readBeatPlan({shots: [shot('hidden')]}, beat, [cael, maren], 1, singers)!
-        expect(hidden.problems.join(' ')).toContain('the face is hidden')
+        expect(hidden.problems).toEqual([])
         expect(readBeatPlan({shots: [shot('seen')]}, beat, [cael, maren], 1, singers)!.problems).toEqual([])
     })
 })

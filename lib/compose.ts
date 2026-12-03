@@ -1075,7 +1075,8 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                         ...focus.flatMap(s => [s.label, ...s.companions, ...(s.propLabel ? [s.propLabel] : [])]),
                     ],
                     focus,
-                    singers: singersInShot,
+                    // whom the shot shows singing: a singer the plan shows from behind is in the picture, the line heard, not mouthed
+                    singers: singersInShot.filter(s => !plan?.people?.[s.id]?.faceHidden),
                     moment,
                     starting,
                     continuing,
