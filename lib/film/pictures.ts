@@ -46,6 +46,7 @@ export function filmPictures(
                 name: c.name,
                 prompt: data.characterLooks?.[c.id] ?? '',
                 description: data.characterDescriptions?.[c.id] ?? '',
+                ...(c.hands ? {hands: c.hands} : {}),
             })),
         ...cast.characters
             .filter(c => !c.voiceOnly)

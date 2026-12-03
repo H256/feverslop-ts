@@ -274,6 +274,7 @@ export function toCast(raw: {characters?: RawCharacter[]; locations?: Partial<Fi
             appearance: text(c.appearance),
             voice: text(c.voice),
             ...(c.voiceOnly === true ? {voiceOnly: true} : {}),
+            ...(text(c.hands) && text(c.hands).toLowerCase() !== 'hands' ? {hands: text(c.hands)} : {}),
             ...statesOf(c),
         }))
     const locationIds = new Set<string>()

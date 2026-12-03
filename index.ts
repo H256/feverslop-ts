@@ -640,6 +640,7 @@ function pictureJobs(
                         name: c.name,
                         prompt: looks[i] ?? looks[0] ?? '',
                         description: descriptions[i] ?? descriptions[0] ?? '',
+                        ...(c.hands && c.hands.trim().toLowerCase() !== 'hands' ? {hands: c.hands.trim()} : {}),
                     }
                 })
             }),
