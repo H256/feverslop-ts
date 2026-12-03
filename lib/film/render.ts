@@ -7,13 +7,12 @@ import {secondsAt} from '../frames.ts'
 import {log, styles} from '../log.ts'
 import {boundaryFrameAsset, CONTEXT_SETTLE} from '../compose.ts'
 import type {pictureFingerprint} from '../render.ts'
-import {Renderer, RETAKE_LEAD, type RenderWhat} from '../render.ts'
+import {loadWorkflow, Renderer, RETAKE_LEAD, type RenderWhat} from '../render.ts'
 import type {RetakeAsk} from '../retake.ts'
 import type {RenderSpec} from '../render-spec.ts'
 import {renderStateOf} from '../render-state.ts'
 import {type Freshness, freshness, recordedContextFrames} from '../provenance.ts'
 import {filmClipSpec, specId} from '../render-spec.ts'
-import {workflowDir} from '../config.ts'
 import type {FilmClipRequest} from './compose.ts'
 import {clipRequestRef} from '../previous-output.ts'
 
@@ -139,7 +138,7 @@ export class FilmRenderer extends Renderer {
     }
 
     private filmWorkflow() {
-        return import(join(workflowDir, `${this.config.videoWorkflow}.ts`)) as Promise<{
+        return loadWorkflow(this.config.videoWorkflow) as Promise<{
             default: (opts: FilmVideoWorkflowOptions) => ReturnType<typeof import('../../comfy/workflows/h3-ref2video-film.ts').default>
             renderFrames?: RenderFrames
             recommendedResolution?: RecommendedResolution
@@ -258,7 +257,7 @@ export class FilmRenderer extends Renderer {
         const prepare = async (forced?: number) => {
             const uploads = clip.assets.pictures.map(p => ({from: join(this.projectDir, p.file), to: `${this.remoteDir}/${p.file}`}))
             const seed = forced ?? clipSeed(this.config.seed, clip.id)
-            const module = (await import(join(workflowDir, `${this.config.videoWorkflow}.ts`))) as {
+            const module = (await loadWorkflow(this.config.videoWorkflow)) as {
                 default: (opts: FilmVideoWorkflowOptions) => ReturnType<typeof import('../../comfy/workflows/h3-ref2video-film.ts').default>
                 renderFrames?: RenderFrames
                 recommendedResolution?: RecommendedResolution
