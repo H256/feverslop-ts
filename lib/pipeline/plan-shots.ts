@@ -1,4 +1,5 @@
-import {countShotsPerBeat, propActivityPerBeat, shotsOfClips, singingPerBeat} from '../compose.ts'
+import {breakCuts, clipCuts, countShotsPerBeat, propActivityPerBeat, shotsOfClips, singingPerBeat} from '../compose.ts'
+import {MAYBE_SAME, mergeClearRepeats, mergePairs, mergeShot, remaining, SAME_MOVE, type ShotSpot} from '../shot-merge.ts'
 import {STEM_NAMES} from '../cast-stems.ts'
 import {playerStemPowers} from './stem-power.ts'
 import {applyDirectionOverlay, directionNotTaken, directionPlanNotes, directionPlanRules, dropStaleEdits, recordPlannedDirection} from '../direction/service.ts'
@@ -130,6 +131,48 @@ export async function planShots(run: ShotRun) {
         music,
         propActivity,
         shotMoments: plannedBefore ?? project.data.shotMoments,
+        // the planner numbers the shots before any were merged
+        unmerged: true,
+    }
+    // Neighbouring shots of a clip that show the same movement again become one longer shot (lib/shot-merge.ts): the clear ones by
+    // their words, no call; a pair whose words only partly match is asked, one call per beat that has any.
+    async function mergeRepeats(plans: Record<string, BeatShots>) {
+        const clips = shotsOfClips(cutsInput)
+        const [cutsOf, fixedOf] = [clipCuts(cutsInput), breakCuts(cutsInput)]
+        await Promise.all(
+            Object.entries(plans).map(async ([beatId, plan]) => {
+                const spots: ShotSpot[] = []
+                ;(clips.get(beatId) ?? []).forEach((c, k) => {
+                    const cuts = cutsOf.get(c.clip) ?? []
+                    c.shots.forEach((_, j) => spots.push({clip: k, opens: j === 0, fixed: (fixedOf.get(c.clip) ?? []).includes(cuts[j]!)}))
+                })
+                if (spots.length !== plan.shots.length + (plan.merged?.length ?? 0)) return
+                const merged = mergeClearRepeats(plan, spots)
+                const unsure = mergePairs(plan, spots).filter(p => p.likeness >= MAYBE_SAME && p.likeness < SAME_MOVE)
+                if (unsure.length) {
+                    const action = (b: number) => plan.shots[remaining(plan, spots.length).indexOf(b)]!.action
+                    const answer = await askJson<{same: boolean[]}>({
+                        instructions: `Each pair is two neighbouring shots of one scene of a music video, each a few seconds of video. Say for each pair whether the second shot shows the same movement or action as the first again - the same thing started over, only worded or framed differently - (true), or something that happens after it or another action (false). JSON: {"same": [one true or false per pair, in order]}.`,
+                        input: unsure.map((p, i) => `Pair ${i + 1}:\nfirst: ${action(p.a)}\nsecond: ${action(p.b)}`).join('\n\n'),
+                        schema: {type: 'object', properties: {same: {type: 'array', items: {type: 'boolean'}}}, required: ['same']},
+                        reasoning: 'low',
+                        temperature: 0,
+                        label: `${beatId} · repeated shots`,
+                    }).catch(() => ({same: [] as boolean[]}))
+                    unsure.forEach((p, i) => {
+                        if (answer.same[i] === true) {
+                            mergeShot(plan, p.b, spots.length)
+                            merged.push(p.b)
+                        }
+                    })
+                    merged.push(...mergeClearRepeats(plan, spots))
+                }
+                if (merged.length)
+                    log.line(
+                        styles.muted(`        · ${beatId}: shot ${merged.sort((x, y) => x - y).join(', ')} showed the shot before again - one longer shot`),
+                    )
+            }),
+        )
     }
     // the director's edits (direction.json): a plan made again keeps to them - the code enforces them on it as well (applyDirectionOverlay)
     const directionTarget = {id: project.id, dir: project.dir, kind: 'music' as const}
@@ -526,6 +569,7 @@ export async function planShots(run: ShotRun) {
                   } else log.warn('the rewrite did not come back with one entry per moment - the moments stay as they are')
               }
               await thinOut(crowded, result, cast.characters)
+              await mergeRepeats(result)
               // a shot still the same clip as another of its beat - the repair copied again, or the beat was kept from a run before
               // the check: the same action in another size, no call
               for (const [beatId, plan] of Object.entries(result))
