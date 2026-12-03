@@ -1,5 +1,5 @@
 import {breakCuts, clipCuts, countShotsPerBeat, propActivityPerBeat, shotsOfClips, singingPerBeat} from '../compose.ts'
-import {beatBoundPair, MAYBE_SAME, mergeClearRepeats, mergePairs, mergeShot, remaining, SAME_MOVE, type ShotSpot} from '../shot-merge.ts'
+import {beatBoundPair, likeness, MAYBE_SAME, mergeClearRepeats, mergePairs, mergeShot, remaining, SAME_MOVE, type ShotSpot} from '../shot-merge.ts'
 import {STEM_NAMES} from '../cast-stems.ts'
 import {playerStemPowers} from './stem-power.ts'
 import {applyDirectionOverlay, directionNotTaken, directionPlanNotes, directionPlanRules, dropStaleEdits, recordPlannedDirection} from '../direction/service.ts'
@@ -257,8 +257,9 @@ export async function planShots(run: ShotRun) {
                       const options = blockingPrompt(planContext, beat, before, beats[i + 1])
                       const blocking = await project.eachFound('blocking', beat.id, options, async (): Promise<Blocking | null | undefined> => {
                           log.step(`Blocking ${i + 1}/${beats.length}`, styles.name(beat.id))
+                          let note = ''
                           for (let attempt = 1; attempt <= 2; attempt++) {
-                              const answer = parseShotLines(await ask({...options, label: `${beat.id} · blocking`}))
+                              const answer = parseShotLines(await ask({...options, input: options.input + note, label: `${beat.id} · blocking`}))
                               const texts = [answer.staging ?? '', ...Object.values(answer.starts), ...Object.values(answer.ends)]
                               const {texts: fixed} = await resolveUnknownTokens(texts, cast.characters)
                               let next = 0
@@ -269,6 +270,16 @@ export async function planShots(run: ShotRun) {
                               }
                               // a beat without people (a place alone) has nobody to start or end anywhere
                               const complete = blocking.staging && (!beat.characterIds.length || Object.keys(blocking.ends).length)
+                              // an end that is the start again holds one pose through the beat - and through the next, which starts from
+                              // it (narziss: beats 03-16 "leaning forward", #1312); asked once more, the second answer is taken as it is
+                              const stuck = Object.keys(blocking.ends).filter(
+                                  who => blocking.starts[who] && likeness(blocking.starts[who], blocking.ends[who]!) >= SAME_MOVE,
+                              )
+                              if (complete && stuck.length && attempt < 2) {
+                                  log.warn(`${beat.id}: ${stuck.join(', ')} end${stuck.length > 1 ? '' : 's'} the beat as they start it - asking again`)
+                                  note = `\n\nYour last answer ended ${stuck.join(', ')} the way they start: ${stuck.map(who => `"${blocking.ends[who]}"`).join('; ')}. Write an "end" where the beat has moved them on.`
+                                  continue
+                              }
                               if (complete) return blocking
                               else
                                   log.warn(
