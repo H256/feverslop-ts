@@ -110,6 +110,18 @@ describe('the cast of a clip is the people its shots show', () => {
 
     // tides-261115, slot-019/026: the singer was pulled into a shot of the band the planner had left her out of - "in the frame",
     // without a place - and the video model merged her into the bassist, the singer holding the bass
+    test('a shot the planner put nobody in shows the place alone - nobody of the cast is picked for it (#1296)', () => {
+        const c = clip({
+            shots: [
+                {action: 'Drm hits the snare.', characters: ['drm']},
+                {action: 'The reflection of a face on the water shatters.', characters: []},
+            ],
+        })
+        const second = c.prompt.slice(c.prompt.lastIndexOf('[Shot 2] '))
+        expect(c.shots[1]!.subjects).toEqual(['<Subject 1>'])
+        expect(second).not.toMatch(/<Subject [2-9]>/)
+    })
+
     test('a singer the plan leaves out of a shot is heard off screen, not pulled into it', () => {
         const c = clip({
             sung: true,
