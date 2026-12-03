@@ -492,3 +492,24 @@ test('repair near the song end uses gaps without pushing the first word before z
         [19.95, 20],
     ])
 })
+
+describe('applyTiming - a sound sung without words (#1293)', () => {
+    test('added before the first line: sung in its clip as a wordless sound, not as lyrics', () => {
+        const data = project()
+        applyTiming(data, {lines: [], add: {afterLine: -1, expectedText: '', words: [{text: 'shriek', start: 0.1, end: 0.4}], wordless: true}}, requests)
+        const sound = data.lyricsTiming!.lines[0]!
+        expect(sound).toMatchObject({text: 'shriek', wordless: true, adlib: true, start: 0.1})
+        expect(sound.off).toBeUndefined()
+        expect(data.timeline!.slots[0]!.vocals!.find(v => v.line === sound.line)).toMatchObject({text: 'shriek', wordless: true})
+        expect(timingView('/nowhere', data, requests)!.lines[0]!.wordless).toBe(true)
+    })
+
+    test('a sound is one word', () => {
+        const data = project()
+        const words = [
+            {text: 'oh', start: 0.1, end: 0.2},
+            {text: 'ah', start: 0.2, end: 0.3},
+        ]
+        expect(() => applyTiming(data, {lines: [], add: {afterLine: -1, expectedText: '', words, wordless: true}}, requests)).toThrow('one word')
+    })
+})

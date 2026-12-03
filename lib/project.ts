@@ -181,11 +181,12 @@ export type TimedLine = {
     byHand?: boolean // its words placed by hand on the workspace's Timing page (confidence 1 then)
     presenceByHand?: boolean // explicitly enabled/disabled by the user; automatic omission must not undo that decision
     off?: boolean // left out on the Timing page: heard, but not sung (a misheard ad-lib) - no clip sings it
+    wordless?: boolean // a sound sung without words (a shriek, a hum), added on the Timing page: its one word is what it is, never sung as text
 }
 export type LyricsTiming = {lines: TimedLine[]}
 
 // The part of a sung line inside one clip, times relative to the clip's first frame
-export type SlotVocal = {line: number; text: string; start: number; end: number; words: TimedWord[]}
+export type SlotVocal = {line: number; text: string; start: number; end: number; words: TimedWord[]; wordless?: boolean}
 
 // Who sings: character ids, and per sung line (numbered like TimedLine.line) the singer(s). A line whose singer changes
 // within it has parts: each from a word of the line on (the index into TimedLine.words) with its own singers - `singers`

@@ -533,6 +533,7 @@ export type TimingLine = {
     estimated: boolean // the times are a guess: barely found in the transcript
     byHand: boolean // placed on this page
     adlib?: boolean // not in lyrics.txt: heard by the transcription - a suggestion, sung once taken (off: false)
+    wordless?: boolean // a sound sung without words (a shriek): its one word names it
     problem?: string // what is wrong against lyrics.txt: missing words, not placed, there twice (#738)
     unplaced?: boolean // found sung nowhere: its words are only laid out at its place in the lyrics, to be dragged where it is sung
     off?: boolean // left out: heard, but not sung - no clip sings it
@@ -565,7 +566,8 @@ export type LipsyncView = {
 // words: the line's words moved; off: the line left out (true) or sung again (false) - one of the two, or both
 // reset: the line as the automatic alignment has it, worked out again from the transcript - what was placed by hand goes
 export type TimingChange = {
-    add?: {afterLine: number; expectedText: string; words: TimingWord[]}
+    // afterLine -1: before the first line. wordless: one word naming a sound sung without words (a shriek), never sung as text
+    add?: {afterLine: number; expectedText: string; words: TimingWord[]; wordless?: boolean}
     lines: {
         line: number
         words?: (Pick<TimingWord, 'start' | 'end'> & Partial<Omit<TimingWord, 'start' | 'end'>>)[]

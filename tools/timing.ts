@@ -194,7 +194,7 @@ if (change) {
         const start = l.words[0]?.start ?? 0,
             end = l.words.at(-1)?.end ?? start
         log.info(
-            `${String(l.line + 1).padStart(4)}  ${formatTime(start, true)} – ${formatTime(end, true)}  ${l.text}${l.unplaced ? styles.muted('  (not found: laid out here, move it where it is sung)') : l.estimated ? styles.muted('  (a guess: barely heard)') : ''}${l.byHand ? styles.muted('  (by hand)') : ''}${l.adlib ? styles.warning(`  (heard, not in the lyrics${l.off ? ` - not sung, --on=${l.line + 1} sings it` : ''})`) : l.off ? styles.warning('  (left out - not sung)') : ''}${l.problem ? styles.warning(`  (${l.problem})`) : ''}`,
+            `${String(l.line + 1).padStart(4)}  ${formatTime(start, true)} – ${formatTime(end, true)}  ${l.text}${l.unplaced ? styles.muted('  (not found: laid out here, move it where it is sung)') : l.estimated ? styles.muted('  (a guess: barely heard)') : ''}${l.byHand ? styles.muted('  (by hand)') : ''}${l.wordless ? styles.muted('  (a sound, sung without words)') : ''}${l.adlib && !l.wordless ? styles.warning(`  (heard, not in the lyrics${l.off ? ` - not sung, --on=${l.line + 1} sings it` : ''})`) : l.off ? styles.warning('  (left out - not sung)') : ''}${l.problem ? styles.warning(`  (${l.problem})`) : ''}`,
         )
     }
     const problems = timing.lines.filter(l => l.problem)

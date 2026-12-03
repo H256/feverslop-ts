@@ -210,7 +210,7 @@ const addWords = toasts.guard(async () => {
   const expected = line.words.map(w => ({...w}))
   const at = ref(draft.word.value ?? expected.length)
   const text = ref('')
-  const separate = ref(false)
+  const mode = ref<'words' | 'line' | 'sound'>('words')
   const startAt = ref(0),
     endAt = ref(0)
   const place = () => {
@@ -246,33 +246,43 @@ const addWords = toasts.guard(async () => {
           h(
             'select',
             {
-              value: separate.value ? 'line' : 'words',
+              value: mode.value,
               onChange: (e: Event) => {
-                separate.value = (e.target as HTMLSelectElement).value === 'line'
+                mode.value = (e.target as HTMLSelectElement).value as typeof mode.value
               },
             },
-            [h('option', {value: 'words'}, 'Current line'), h('option', {value: 'line'}, 'New separate line in this section')],
+            [
+              h('option', {value: 'words'}, 'Current line'),
+              h('option', {value: 'line'}, 'New separate line in this section'),
+              h('option', {value: 'sound'}, 'A sound sung without words (a shriek, a hum)'),
+            ],
           ),
         ),
-        separate.value
-          ? h('p', {class: 'muted'}, `New line in ${line.section}. Set the time range where it is sung.`)
-          : h(FormField, {label: 'Insert at'}, () =>
-              h(
-                'select',
-                {
-                  value: at.value,
-                  onChange: (e: Event) => {
-                    at.value = Number((e.target as HTMLSelectElement).value)
-                    place()
+        mode.value === 'sound'
+          ? h(
+              'p',
+              {class: 'muted'},
+              'Name the sound in one word below and set where it is heard - also before the first line. Clips show it sung, never as words.',
+            )
+          : mode.value === 'line'
+            ? h('p', {class: 'muted'}, `New line in ${line.section}. Set the time range where it is sung.`)
+            : h(FormField, {label: 'Insert at'}, () =>
+                h(
+                  'select',
+                  {
+                    value: at.value,
+                    onChange: (e: Event) => {
+                      at.value = Number((e.target as HTMLSelectElement).value)
+                      place()
+                    },
                   },
-                },
-                [
-                  ...expected.map((w, n) => h('option', {value: n}, `Before ${n + 1}: ${w.text}`)),
-                  h('option', {value: expected.length}, 'After the last word'),
-                ],
+                  [
+                    ...expected.map((w, n) => h('option', {value: n}, `Before ${n + 1}: ${w.text}`)),
+                    h('option', {value: expected.length}, 'After the last word'),
+                  ],
+                ),
               ),
-            ),
-        h(FormField, {label: 'Missing words'}, () =>
+        h(FormField, {label: mode.value === 'sound' ? 'The sound (one word)' : 'Missing words'}, () =>
           h('input', {
             type: 'text',
             required: true,
@@ -293,10 +303,15 @@ const addWords = toasts.guard(async () => {
         throw new Error('Enter words and allow at least 0.05 seconds per word.')
       const step = (endAt.value - startAt.value) / texts.length
       const words = texts.map((text, n) => ({text, start: startAt.value + n * step, end: startAt.value + (n + 1) * step, estimated: true}))
+      if (mode.value === 'sound' && texts.length !== 1) throw new Error('Name the sound in one word, for example "shriek".')
+      // a sound goes after the last line that starts before it - or before the first line
+      const before = props.view.lines.filter(l => l.words.length && l.words[0]!.start <= startAt.value).at(-1)
       const result = await api.saveTiming(
-        separate.value
-          ? {lines: [], add: {afterLine: line.line, expectedText: line.text, words}}
-          : {lines: [{line: line.line, off: false, insert: {at: at.value, expected, words}}]},
+        mode.value === 'sound'
+          ? {lines: [], add: {afterLine: before?.line ?? -1, expectedText: before?.text ?? '', words, wordless: true}}
+          : mode.value === 'line'
+            ? {lines: [], add: {afterLine: line.line, expectedText: line.text, words}}
+            : {lines: [{line: line.line, off: false, insert: {at: at.value, expected, words}}]},
       )
       refinement.value = undefined
       await props.refresh()
@@ -608,7 +623,7 @@ onMounted(() => {
               v-if="draft.line.value.adlib"
               class="chip stale"
               :title="draft.line.value.off ? 'Heard but not enabled. Sing it includes this line in clips.' : 'Enabled: this ad-lib is included in clips.'"
-              >{{ draft.line.value.off ? 'ad-lib, off' : 'ad-lib, sung' }}</span
+              >{{ draft.line.value.wordless ? 'sound' : 'ad-lib' }}{{ draft.line.value.off ? ', off' : ', sung' }}</span
             >
             <span v-else-if="draft.line.value.off" class="chip bad" title="Left out: heard, but not sung - no clip sings it">left out</span>
             <span v-if="draft.line.value.problem" class="chip bad" :title="`Against lyrics.txt: ${draft.line.value.problem}`">{{
