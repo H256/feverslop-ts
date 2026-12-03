@@ -7,7 +7,7 @@ import {cli} from '../lib/cli.ts'
 // per phase - collected from the project and its measurements. Writes <video>.youtube.txt (to paste into YouTube Studio)
 // and <video>.youtube.json (title, description, tags) next to the video. Nothing is uploaded.
 // usage: bun run description <id> [--film] [--from=<video>] [--no-story] [--new-story] [--no-facts] [--hardware=] [--line=TEXT]...
-//        [--no-lines] [--tag=TAG]... [--no-tags] [--save | --save-default] [--dry-run]
+//        [--no-lines] [--tag=TAG]... [--no-tags] [--save-default] [--dry-run]
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {basename, join} from 'node:path'
 import {probeVideo} from '../lib/assemble.ts'
@@ -39,7 +39,6 @@ const args = {
     film: parsed.flag('film'),
     from: parsed.text('from'),
     'new-story': parsed.flag('new-story'),
-    save: parsed.flag('save'),
     'save-default': parsed.flag('save-default'),
     'dry-run': parsed.flag('dry-run'),
 }
@@ -139,9 +138,13 @@ if (args['dry-run']) {
     log.step('Dry run', styles.muted('nothing written'))
     process.exit(0)
 }
-if (args.save || args['save-default']) {
-    const where = await savePostwork(args['save-default'] ? 'settings' : 'project', dir, 'description', given)
-    log.step('Kept', styles.muted(`the options given, in ${where}`))
+// what was given is kept for the project, always - the next run, and the workspace, start from it; --save-default also for every project
+if (Object.values(given).some(value => value !== undefined)) {
+    const where = [
+        await savePostwork('project', dir, 'description', given),
+        ...(args['save-default'] ? [await savePostwork('settings', dir, 'description', given)] : []),
+    ]
+    log.step('Kept', styles.muted(`the options given, in ${where.join(' and ')}`))
 }
 writeFileSync(`${target}.txt`, `${text.description}\n`)
 writeFileSync(

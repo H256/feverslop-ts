@@ -114,7 +114,7 @@ describe('post-work videos: where a step starts and what it writes', () => {
                 corner: 'top-left',
                 size: 6,
                 margin: 3,
-                save: true,
+                saveDefault: true,
             }),
         ).toEqual({
             script: 'tools/label.ts',
@@ -128,7 +128,7 @@ describe('post-work videos: where a step starts and what it writes', () => {
                 '--corner=top-left',
                 '--size=6',
                 '--margin=3',
-                '--save',
+                '--save-default',
             ],
         })
         expect(runCommand({...music, kind: 'film'}, {type: 'label'})).toEqual({script: 'tools/label.ts', args: ['demo', '--film']})

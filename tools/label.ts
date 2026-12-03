@@ -3,9 +3,9 @@ import {cli} from '../lib/cli.ts'
 // The AI marker over a finished video (#607, docs/postwork.md): a PNG in a corner - the EU icon for AI-generated content, or
 // one of your own - for the first seconds, at an interval or the whole time. Reads one final video of the project and writes
 // <name>-labeled.mp4 next to it; nothing else of the project is touched. The settings: "postwork": {"label": {...}} in the
-// settings file and the project's config.json, the options here beat both; --save keeps them for the project.
+// settings file and the project's config.json, the options here beat both and are kept for the project.
 // usage: bun run label <id> [--film] [--from=<video>] [--marker=generated-white|<png>] [--mode=credits|interval|always]
-//        [--seconds=5] [--interval=60] [--corner=top-right] [--size=6] [--margin=3] [--save | --save-default] [--dry-run]
+//        [--seconds=5] [--interval=60] [--corner=top-right] [--size=6] [--margin=3] [--save-default] [--dry-run]
 import {basename, join} from 'node:path'
 import {parseCommand, usageOf} from '../lib/command-schema.ts'
 import {labelCommand} from '../lib/postwork/commands.ts'
@@ -72,9 +72,13 @@ if (args.flag('dry-run')) {
 lockProject(dir, id!)
 keepLogIn(join(dir, 'logs', `${versionStamp()}.log`))
 beginRun(dir, 'tools/label.ts')
-if (args.flag('save') || args.flag('save-default')) {
-    const where = await savePostwork(args.flag('save-default') ? 'settings' : 'project', dir, 'label', given)
-    log.step('Kept', styles.muted(`the options given, in ${where}`))
+// what was given is kept for the project, always - the next run, and the workspace, start from it; --save-default also for every project
+if (Object.values(given).some(value => value !== undefined)) {
+    const where = [
+        await savePostwork('project', dir, 'label', given),
+        ...(args.flag('save-default') ? [await savePostwork('settings', dir, 'label', given)] : []),
+    ]
+    log.step('Kept', styles.muted(`the options given, in ${where.join(' and ')}`))
 }
 const done = await labelVideo(source, marker, label)
 log.step('Saved', `${basename(done.file)} ${styles.muted(`next to ${basename(source)}`)}`)

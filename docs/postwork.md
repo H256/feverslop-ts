@@ -63,8 +63,7 @@ bun run label my-song --dry-run                         # what it would do, and 
 | `--corner=` | `top-right` | `top-right`, `top-left`, `bottom-right`, `bottom-left` |
 | `--size=` | `6` | the marker's height in % of the video's height |
 | `--margin=` | `3` | its distance from the edges, in % of the video's height |
-| `--save` | | keep the options given for this project (`config.json`) |
-| `--save-default` | | keep them for every project (the settings file) |
+| `--save-default` | | keep the options given for every project too (the settings file); this project's `config.json` keeps them always |
 
 The sound and any subtitle track are copied as they are; the picture is encoded once more, at the quality of the final
 video.
@@ -81,7 +80,7 @@ up after it: the title again, lines of your own, and **what it was made with**.
 
 ```bash
 bun run credits my-song --artist="Klemens" --save-default        # your name once, for every project
-bun run credits my-song --title="Bone Saws Dirge" --line="Thanks to the band" --line="youtube.com/@me" --save
+bun run credits my-song --title="Bone Saws Dirge" --line="Thanks to the band" --line="youtube.com/@me"
 bun run credits my-film --film --director="K. W." --marker=generated-white
 bun run credits my-song --no-opening --sound=input/outro.mp3      # only the credits, with music under them
 bun run credits my-song --dry-run                                 # the credits as text, nothing written
@@ -115,7 +114,7 @@ The run prints the credits line by line before it draws them; `--dry-run` only p
 | `--end-seconds=` | `0` | 0: about 1.5 s per line, at least 8 |
 | `--sound=<path>` | silence | a sound file under the credits, faded out at their end |
 | `--font=<path>` | Lato (`assets/fonts/`) | a .ttf or .otf of your own |
-| `--save` / `--save-default` | | keep the options given for this project / for every project |
+| `--save-default` | | keep the options given for every project too; this project keeps them always |
 
 The cards have the size and frame rate of the video, black, white text, faded in and out. A line too long for the
 picture is broken at spaces into several of the same size - sooner in a vertical video - and the credits' length
@@ -137,7 +136,7 @@ bun run intro my-song --from=my-song-finished-labeled.mp4
 | `--from=<file>` | `<id>-finished.mp4`, else `<id>.mp4` | the video to put it in front of |
 | `--file=<path>` | `input/intro.mp4` (`.mov`, `.mkv`, `.webm`) of the project | the intro, absolute or relative to the project |
 | `--fade=` | `0` | seconds the intro fades into the video, picture and sound; 0 is a hard cut |
-| `--save` / `--save-default` | | keep the options given for this project / for every project |
+| `--save-default` | | keep the options given for every project too; this project keeps them always |
 
 The intro takes the size, the frame rate and the pixel shape of the video. Another aspect ratio gets black bars; it is
 never stretched or cropped. An intro without sound gets silence; the sound of an intro is cut or filled to the length of
@@ -195,7 +194,7 @@ upload. Set it in YouTube Studio; the run reminds you.
 | `--hardware=` | none | your own words after the graphics cards |
 | `--line=TEXT` | none | a line of your own at the end; repeat it for more, `--no-lines` for none |
 | `--tag=TAG` | `AIgenerated`, `feverslop`, `AIvideo` | a hashtag; repeat it for more, `--no-tags` for none |
-| `--save` / `--save-default` | | keep the options given for this project / for every project |
+| `--save-default` | | keep the options given for every project too; this project keeps them always |
 
 ## The settings
 
@@ -217,7 +216,8 @@ Every option of a step can be kept, so the command needs none of them. The later
 }
 ```
 
-`--save` writes the options given into the project's `config.json`, `--save-default` into the settings file (see
+Every run writes the options it was given into the project's `config.json`, so the next run and the workspace start from
+them; `--save-default` also writes them into the settings file, for every project (see
 `bun run setup show` for where it is). A wrong value is refused with what it should be, by the command and by the plan
 run that reads `config.json`. Nothing is capped.
 

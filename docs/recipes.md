@@ -84,7 +84,7 @@ say so. For a music video or a film a marker at the start is enough:
 
 ```bash
 bun run label <id>                       # the EU "AI GENERATED" icon, top right, the first 5 s: <id>-finished-labeled.mp4
-bun run label <id> --seconds=8 --save    # longer, and kept for this project
+bun run label <id> --seconds=8           # longer, and kept for this project
 ```
 
 The video it starts from stays as it is. See [docs/postwork.md](postwork.md) for the other markers, an interval, a PNG of
