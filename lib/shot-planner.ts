@@ -442,7 +442,7 @@ export function planPrompt(
             // the players not heard in the shot, by name: left out of "plays" only, they were written playing anyway (#1250)
             ...(props.some(p => !p.activePerShot[j]) ? {silent: props.filter(p => !p.activePerShot[j]).map(p => nameOf(p.characterId))} : {}),
             // experimental (#1250): who the shot shows and how big it is, decided from the song (shotCast)
-            ...((cast =>
+            ...(cast =>
                 cast
                     ? {
                           size: cast.size,
@@ -452,7 +452,7 @@ export function planPrompt(
                               ? {offCamera: b.characterIds.filter(id => !cast.ids.includes(id)).map(nameOf)}
                               : {}),
                       }
-                    : {})(shotCast(j, singing, props, clipOpens?.[b.id]))),
+                    : {})(shotCast(j, singing, props, clipOpens?.[b.id])),
         }))
     }
     // what the beats of this call have: the rules only some beats need are left out of the others (#825)
