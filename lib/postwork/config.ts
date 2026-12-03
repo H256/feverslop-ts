@@ -5,7 +5,7 @@ import {isAbsolute, join} from 'node:path'
 // reads one final video and writes a new one next to it - nothing of the project is rendered again.
 // Where they come from, the later one winning field by field: the defaults below, "postwork" in the settings file (the same
 // for every project: a marker, a channel name), "postwork" in the project's config.json (this project), the options of
-// the command. `--save` on a command writes what it was given into the project's config.json, `--save=settings` into the
+// the command. A command keeps what it was given in the project's config.json, always; `--save-default` also in the
 // settings file.
 
 export const CORNERS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'] as const

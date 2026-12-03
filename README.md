@@ -1065,7 +1065,7 @@ rendered again ([docs/postwork.md](docs/postwork.md)):
   the video it is for.
 
 Its settings can be kept in `"postwork"` of the settings file (every project) and of `config.json` (this project);
-`--save` keeps the options given.
+a run keeps the options given in `config.json`; `--save-default` also in the settings file.
 
 ### The asset library
 

@@ -184,7 +184,7 @@ describe('credits - a title card and the credits of a finished video (#609)', ()
                     extra: ['Thanks', 'Links'],
                     facts: false,
                     openingSeconds: 5,
-                    save: true,
+                    saveDefault: true,
                 },
             ),
         ).toEqual({
@@ -200,7 +200,7 @@ describe('credits - a title card and the credits of a finished video (#609)', ()
                 '--opening',
                 '--no-end',
                 '--opening-seconds=5',
-                '--save',
+                '--save-default',
             ],
         })
         expect(runCommand({id: 'demo', kind: 'film'}, {type: 'credits', director: 'K. W.', extra: []})).toEqual({

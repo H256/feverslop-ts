@@ -156,11 +156,20 @@ test('the workspace starts the command with the video chosen, and nothing withou
     expect(
         runCommand(
             {id: 'demo', kind: 'music'},
-            {type: 'description', from: 'demo-48fps-finished.mp4', story: true, newStory: true, facts: false, tags: ['AIgenerated'], extra: [], save: true},
+            {
+                type: 'description',
+                from: 'demo-48fps-finished.mp4',
+                story: true,
+                newStory: true,
+                facts: false,
+                tags: ['AIgenerated'],
+                extra: [],
+                saveDefault: true,
+            },
         ),
     ).toEqual({
         script: 'tools/description.ts',
-        args: ['demo', '--from=demo-48fps-finished.mp4', '--story', '--new-story', '--no-facts', '--no-lines', '--tag=AIgenerated', '--save'],
+        args: ['demo', '--from=demo-48fps-finished.mp4', '--story', '--new-story', '--no-facts', '--no-lines', '--tag=AIgenerated', '--save-default'],
     })
     expect(() => runCommand({id: 'demo', kind: 'music'}, {type: 'description', from: ''})).toThrow('no such from')
     expect(() => runCommand({id: 'demo', kind: 'film'}, {type: 'description', from: 'demo.mp4', hardware: 'a\nb'})).toThrow('no such hardware')

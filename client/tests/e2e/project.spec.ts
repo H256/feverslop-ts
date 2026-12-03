@@ -760,9 +760,6 @@ test('post-work: the AI marker is put on a finished video, from the settings of 
   await step(page).getByLabel('When').selectOption('interval')
   await step(page).getByLabel('Every (seconds)').fill('30')
   await step(page).getByLabel('Marker').selectOption('basic-black')
-  await step(page)
-    .getByRole('checkbox', {name: /Keep these settings/})
-    .check()
   await step(page).getByRole('button', {name: 'Put it on'}).click()
   await expect
     .poll(() => posted.at(-1)?.body)
@@ -777,7 +774,6 @@ test('post-work: the AI marker is put on a finished video, from the settings of 
         corner: 'top-right',
         size: 6,
         margin: 3,
-        save: true,
       },
     })
 })
@@ -829,9 +825,6 @@ test('post-work: a title card and credits are added to a finished video, with th
     .getByLabel(/Lines of your own/)
     .fill('Thanks to the band\n\nfeverslop.example')
   await step(page).getByLabel('Marker on the title card').selectOption('generated-white')
-  await step(page)
-    .getByRole('checkbox', {name: /this project/})
-    .check()
   await step(page).getByRole('button', {name: 'Add them'}).click()
   await expect
     .poll(() => posted.at(-1)?.body)
@@ -851,7 +844,6 @@ test('post-work: a title card and credits are added to a finished video, with th
         hardware: '',
         facts: true,
         sound: '',
-        save: true,
       },
     })
 })

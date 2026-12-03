@@ -6,10 +6,10 @@ import {cli} from '../lib/cli.ts'
 // that it contains AI-generated content, your own lines, and what it was made with - the language model, the models of the
 // workflows, the graphics cards - collected by code from the project and the measurements of its renders. Reads one final
 // video of the project and writes <name>-credits.mp4 next to it. The settings: "postwork": {"credits": {...}} of the
-// settings file and config.json; the options here beat both, --save keeps them for the project.
+// settings file and config.json; the options here beat both and are kept for the project.
 // usage: bun run credits <id> [--film] [--from=<video>] [--title=] [--artist=] [--director=] [--disclosure=] [--marker=]
 //        [--line=TEXT]... [--hardware=] [--no-facts] [--no-opening] [--no-end] [--opening-seconds=4] [--end-seconds=0]
-//        [--sound=<file>] [--font=<ttf>] [--save | --save-default] [--dry-run]
+//        [--sound=<file>] [--font=<ttf>] [--save-default] [--dry-run]
 import {existsSync} from 'node:fs'
 import {basename, isAbsolute, join} from 'node:path'
 import {versionStamp} from '../lib/archive.ts'
@@ -39,7 +39,6 @@ const [id] = parsed.positionals
 const args = {
     film: parsed.flag('film'),
     from: parsed.text('from'),
-    save: parsed.flag('save'),
     'save-default': parsed.flag('save-default'),
     'dry-run': parsed.flag('dry-run'),
 }
@@ -114,9 +113,13 @@ if (args['dry-run']) {
 lockProject(dir, id!)
 keepLogIn(join(dir, 'logs', `${versionStamp()}.log`))
 beginRun(dir, 'tools/credits.ts')
-if (args.save || args['save-default']) {
-    const where = await savePostwork(args['save-default'] ? 'settings' : 'project', dir, 'credits', given)
-    log.step('Kept', styles.muted(`the options given, in ${where}`))
+// what was given is kept for the project, always - the next run, and the workspace, start from it; --save-default also for every project
+if (Object.values(given).some(value => value !== undefined)) {
+    const where = [
+        await savePostwork('project', dir, 'credits', given),
+        ...(args['save-default'] ? [await savePostwork('settings', dir, 'credits', given)] : []),
+    ]
+    log.step('Kept', styles.muted(`the options given, in ${where.join(' and ')}`))
 }
 const done = await creditsVideo(source, {...(credits.opening ? {opening: lines.opening} : {}), ...(credits.end ? {end: lines.end} : {})}, credits, {
     ...fonts,
