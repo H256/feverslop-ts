@@ -7,7 +7,8 @@ const beat = {
     id: 'b1',
     order: 1,
     summary: 'They play.',
-    moments: ['They play.'],
+    // enough moments for every cut (#1290: a beat has no more shots than moments)
+    moments: Array.from({length: 12}, () => 'They play.'),
     locationId: 'clearing',
     characterIds: [],
     intensity: 0.5,

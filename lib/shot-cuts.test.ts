@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'bun:test'
-import {bandBreaks, barCuts, shotCuts} from './shot-cuts.ts'
+import {bandBreaks, barCuts, mergeShots, shotCuts} from './shot-cuts.ts'
 
 // tides-of-eternal-flame-261113, slot-025 (the bridge): guitar, bass and drums break off at 2:42.45 and come back at 2:46.65
 const slot = {start: 160.287, end: 168.229, bars: 4}
@@ -74,5 +74,29 @@ describe('shotCuts', () => {
 
     test('a break around the whole clip changes nothing', () => {
         expect(shotCuts(slot, 2, downbeats, [{start: 150, end: 170}])).toEqual([0, 3.973])
+    })
+})
+
+describe('mergeShots - no more shots than moments (#1290)', () => {
+    test('the shortest pair of shots is merged first, until the most are left', () => {
+        // two clips of 8 s, cut every 2 s: 8 shots for a beat of 5 moments
+        const cuts = [
+            [0, 2, 4, 6],
+            [0, 2, 4, 6],
+        ]
+        const merged = mergeShots(cuts, [8, 8], 5)
+        expect(merged.flat().length).toBe(5)
+        expect(merged.every(c => c[0] === 0)).toBe(true)
+        // the clips stay balanced: 3 and 2 shots, never 4 and 1
+        expect(merged.map(c => c.length).sort()).toEqual([2, 3])
+    })
+
+    test('a clip keeps one shot and a cut of a band break stays', () => {
+        expect(mergeShots([[0, 2, 4], [0]], [6, 4], 1)).toEqual([[0], [0]])
+        expect(mergeShots([[0, 2, 4]], [6], 1, [[4]])).toEqual([[0, 4]])
+    })
+
+    test('enough moments: the cuts stay as they are', () => {
+        expect(mergeShots([[0, 2, 4, 6]], [8], 6)).toEqual([[0, 2, 4, 6]])
     })
 })
