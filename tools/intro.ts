@@ -3,8 +3,8 @@ import {cli} from '../lib/cli.ts'
 // A clip in front of a finished video (#608, docs/postwork.md): a logo, a channel ident, a title card. Reads one final video
 // of the project and writes <name>-intro.mp4 next to it; the intro takes the size and frame rate of the video. The intro
 // is input/intro.mp4 of the project, or the path in "postwork": {"intro": {"file": ...}} of the settings file or config.json,
-// or --file=; --save keeps the options for the project, --save-default for every project.
-// usage: bun run intro <id> [--film] [--from=<video>] [--file=<video>] [--fade=0.5] [--save | --save-default] [--dry-run]
+// or --file=; the options given are kept for the project, --save-default also for every project.
+// usage: bun run intro <id> [--film] [--from=<video>] [--file=<video>] [--fade=0.5] [--save-default] [--dry-run]
 import {basename, join} from 'node:path'
 import {parseCommand, usageOf} from '../lib/command-schema.ts'
 import {introCommand} from '../lib/postwork/commands.ts'
@@ -73,9 +73,13 @@ if (args.flag('dry-run')) {
 lockProject(dir, id!)
 keepLogIn(join(dir, 'logs', `${versionStamp()}.log`))
 beginRun(dir, 'tools/intro.ts')
-if (args.flag('save') || args.flag('save-default')) {
-    const where = await savePostwork(args.flag('save-default') ? 'settings' : 'project', dir, 'intro', given)
-    log.step('Kept', styles.muted(`the options given, in ${where}`))
+// what was given is kept for the project, always - the next run, and the workspace, start from it; --save-default also for every project
+if (Object.values(given).some(value => value !== undefined)) {
+    const where = [
+        await savePostwork('project', dir, 'intro', given),
+        ...(args.flag('save-default') ? [await savePostwork('settings', dir, 'intro', given)] : []),
+    ]
+    log.step('Kept', styles.muted(`the options given, in ${where.join(' and ')}`))
 }
 const done = await introVideo(source, clip, intro)
 log.step('Saved', `${basename(done.file)} ${styles.muted(`- ${done.seconds.toFixed(1)} s of intro in front of ${basename(source)}`)}`)

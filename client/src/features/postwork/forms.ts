@@ -53,7 +53,6 @@ export type LabelDraft = {
   corner: ValueOf<typeof CORNERS>
   size: number
   margin: number
-  save: boolean
   saveDefault: boolean
 }
 export const newLabel = (settings: PostworkView['label'], from: string): LabelDraft => ({
@@ -65,7 +64,6 @@ export const newLabel = (settings: PostworkView['label'], from: string): LabelDr
   corner: settings.corner as LabelDraft['corner'],
   size: settings.size,
   margin: settings.margin,
-  save: false,
   saveDefault: false,
 })
 /** The run for it: every value said, so the video is what the form shows whatever the settings say. */
@@ -81,16 +79,15 @@ export const labelRequest = (draft: LabelDraft): RunRequest => ({
   margin: Number(draft.margin),
   ...kept(draft),
 })
-/** Where the options are kept as well: the project's config.json, the settings file - or nowhere. */
-const kept = (draft: {save: boolean; saveDefault: boolean}) => ({...(draft.save ? {save: true} : {}), ...(draft.saveDefault ? {saveDefault: true} : {})})
+/** Whether the options are kept for every project as well: the project's config.json keeps them always. */
+const kept = (draft: {saveDefault: boolean}) => (draft.saveDefault ? {saveDefault: true} : {})
 
 /** A clip in front of a finished video: its path - empty for input/intro.mp4 of the project - and the fade into the video. */
-export type IntroDraft = {from: string; file: string; fade: number; save: boolean; saveDefault: boolean}
+export type IntroDraft = {from: string; file: string; fade: number; saveDefault: boolean}
 export const newIntro = (settings: PostworkView['intro'], from: string): IntroDraft => ({
   from,
   file: settings.file,
   fade: settings.fade,
-  save: false,
   saveDefault: false,
 })
 /** The title card and the credits: the project's settings, changed in the form - the lines of your own one per line of a text box. */
@@ -108,7 +105,6 @@ export type CreditsDraft = {
   hardware: string
   facts: boolean
   sound: string
-  save: boolean
   saveDefault: boolean
 }
 export const newCredits = (settings: PostworkView['credits'], kind: 'music' | 'film', from: string): CreditsDraft => ({
@@ -125,7 +121,6 @@ export const newCredits = (settings: PostworkView['credits'], kind: 'music' | 'f
   hardware: settings.hardware,
   facts: settings.facts,
   sound: settings.sound,
-  save: false,
   saveDefault: false,
 })
 export const creditsRequest = (draft: CreditsDraft, kind: 'music' | 'film'): RunRequest => ({
@@ -165,7 +160,6 @@ export type DescriptionDraft = {
   hardware: string
   extra: string
   tags: string
-  save: boolean
   saveDefault: boolean
 }
 export const newDescription = (settings: PostworkView['description']): DescriptionDraft => ({
@@ -176,7 +170,6 @@ export const newDescription = (settings: PostworkView['description']): Descripti
   hardware: settings.hardware,
   extra: settings.extra.join('\n'),
   tags: settings.tags.join(' '),
-  save: false,
   saveDefault: false,
 })
 export const descriptionRequest = (draft: DescriptionDraft): RunRequest => ({

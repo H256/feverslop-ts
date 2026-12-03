@@ -3,15 +3,13 @@ import {describe, expect, test} from 'bun:test'
 import {mkdirSync, mkdtempSync, readdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {extraArgument, parseCommand, requestArgs, UsageError, usageArgs, usageOf} from './command-schema.ts'
+import {type CommandSchema, extraArgument, parseCommand, requestArgs, UsageError, usageArgs, usageOf} from './command-schema.ts'
 import {introCommand, labelCommand} from './postwork/commands.ts'
 
 // #826: one description per option - the parser, the usage and the workspace's arguments come from it.
 describe('a command by its schema', () => {
     test('the usage line, groups of either-or where their first option stands', () => {
-        expect(usageOf(introCommand)).toBe(
-            'usage: bun run intro <id> [--film] [--from=<video>] [--file=<video>] [--fade=0.5] [--save | --save-default] [--dry-run]',
-        )
+        expect(usageOf(introCommand)).toBe('usage: bun run intro <id> [--film] [--from=<video>] [--file=<video>] [--fade=0.5] [--save-default] [--dry-run]')
         expect(usageArgs(labelCommand)).toContain('[--corner=top-right|top-left|bottom-right|bottom-left]')
     })
 
@@ -19,7 +17,7 @@ describe('a command by its schema', () => {
         const args = parseCommand(labelCommand, ['my-project', '--film', '--corner=top-left', '--size=4.5', '--marker=logo.png'])
         expect(args.positionals).toEqual(['my-project'])
         expect(args.flag('film')).toBe(true)
-        expect(args.flag('save')).toBe(false)
+        expect(args.flag('save-default')).toBe(false)
         expect(args.text('corner')).toBe('top-left')
         expect(args.number('size')).toBe(4.5)
         expect(args.number('margin')).toBeUndefined()
@@ -37,8 +35,19 @@ describe('a command by its schema', () => {
         }
         expect(wrong(['x', '--corner=middle'])).toBe('--corner must be one of top-right, top-left, bottom-right, bottom-left, got "middle"')
         expect(wrong(['x', '--size=big'])).toBe('--size must be a number, got "big"')
-        expect(wrong(['x', '--save', '--save-default'])).toBe('--save and --save-default: one of them, not both')
         expect(wrong(['x', '--nope'])).toContain("Unknown option '--nope'")
+    })
+
+    test('two options of an either-or group together are a usage error', () => {
+        const schema: CommandSchema = {
+            command: 'demo',
+            script: 'tools/demo.ts',
+            positionals: '<id>',
+            either: [['a', 'b']],
+            options: {a: {kind: 'flag', help: 'a'}, b: {kind: 'flag', help: 'b'}},
+        }
+        expect(usageOf(schema)).toBe('usage: bun run demo <id> [--a | --b]')
+        expect(() => parseCommand(schema, ['x', '--a', '--b'])).toThrow('--a and --b: one of them, not both')
     })
 
     test('asking for an option the schema does not have is a mistake of the tool, said at once', () => {

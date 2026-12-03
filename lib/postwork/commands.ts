@@ -8,8 +8,8 @@ import {CORNERS, LABEL_MODES} from './config.ts'
 const VIDEO = /^[A-Za-z0-9][A-Za-z0-9._-]*\.mp4$/
 
 const kept = {
-    save: {kind: 'flag', help: 'keep the options given in the config.json of the project'},
-    'save-default': {kind: 'flag', help: 'keep them in the settings file, for every project'},
+    // the options given are kept in the project's config.json always
+    'save-default': {kind: 'flag', help: 'keep them in the settings file too, for every project'},
     'dry-run': {kind: 'flag', help: 'say what would be done, write nothing', terminalOnly: true},
 } as const
 
@@ -17,7 +17,6 @@ export const labelCommand: CommandSchema = {
     command: 'label',
     script: 'tools/label.ts',
     positionals: '<id>',
-    either: [['save', 'save-default']],
     options: {
         film: {kind: 'flag', help: 'the id is a film'},
         from: {kind: 'text', shown: '<video>', pattern: VIDEO, help: 'the final video to start from'},
@@ -42,7 +41,6 @@ export const introCommand: CommandSchema = {
     command: 'intro',
     script: 'tools/intro.ts',
     positionals: '<id>',
-    either: [['save', 'save-default']],
     options: {
         film: {kind: 'flag', help: 'the id is a film'},
         from: {kind: 'text', shown: '<video>', pattern: VIDEO, help: 'the final video to start from'},
@@ -57,7 +55,6 @@ export const creditsCommand: CommandSchema = {
     command: 'credits',
     script: 'tools/credits.ts',
     positionals: '<id>',
-    either: [['save', 'save-default']],
     options: {
         film: {kind: 'flag', help: 'the id is a film'},
         from: {kind: 'text', shown: '<video>', pattern: VIDEO, help: 'the final video to start from'},
@@ -83,7 +80,6 @@ export const descriptionCommand: CommandSchema = {
     command: 'description',
     script: 'tools/description.ts',
     positionals: '<id>',
-    either: [['save', 'save-default']],
     options: {
         film: {kind: 'flag', help: 'the id is a film'},
         from: {kind: 'text', shown: '<video>', pattern: VIDEO, help: 'the finished video you publish'},

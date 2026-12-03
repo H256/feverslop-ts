@@ -395,7 +395,7 @@ On the right, **What the steps made** lists the videos of the steps and every vi
 1. **From**: which video. When there is a finished one, it is chosen.
 2. **Marker**: an EU icon for AI-generated content (*AI GENERATED*, *AI MODIFIED* or *AI*, white or black, opaque or 50 % see-through), or *A PNG of my own* with its path.
 3. **When**: only at the start (enough for a music video or a film, an artistic work), at the start and then again at intervals, or all the time. Then the corner, the height and the margin.
-4. **Keep these settings for this project** writes them into `config.json`; the form opens with them next time. **Keep them for every project** writes them into the settings file.
+4. The settings are kept in the project's `config.json` on every run; the form opens with them next time. **Also keep them for every project** writes them into the settings file too.
 
 It runs on this machine, without a GPU, about as long as the video lasts. The new video appears on the right under **What the steps made** as *… + AI label*. Why and when such a marker is needed: [docs/postwork.md](postwork.md).
 
