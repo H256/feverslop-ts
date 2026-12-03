@@ -1075,10 +1075,16 @@ export function buildClipRequests(input: Input): ClipRequest[] {
         const sung = slot.lyrics.filter(l => !l.startsWith('('))
         const cueLines = (j: number) =>
             slot.vocals
-                ? slot.vocals.filter(v => inShot(j, v.start)).map(v => v.text)
+                ? slot.vocals.filter(v => inShot(j, v.start) && !v.wordless).map(v => v.text)
                 : sung.filter((_, n) => Math.floor((n * shots.length) / sung.length) === j)
         // `seen`: the singers of the shot's picture - a line nobody of them sings is heard off screen, and nobody in the frame mouths it
         const sings = (v: (typeof vocals)[number] & {continues?: boolean}, seen?: {id: string}[]) => {
+            // a wordless sound has no words to mouth: what it is, never quoted as lyrics
+            if (v.wordless) {
+                const shown = seen ? v.singers.filter(s => seen.some(o => o.id === s.id)) : v.singers
+                if (!shown.length) return `the voice of ${joinAnd(v.singers.map(voice))} is heard off screen, a wordless ${v.text}`
+                return `${joinAnd(shown.map(voice))} ${shown.length > 1 ? 'let' : 'lets'} out a wordless ${v.text}`
+            }
             const words = `<d>[${language}] ${v.continues && !v.text.endsWith('-') ? normalizeLyric(v.text).replace(/\.$/, '') : normalizeLyric(v.text)}</d>`
             const shown = seen ? v.singers.filter(s => seen.some(o => o.id === s.id)) : v.singers
             // nobody in the frame mouths it: the shot's "stays silent, lips together" says so for everyone in it

@@ -60,8 +60,12 @@ const EMPTY: Record<LineFilter, string> = {
 const stateOf = (line: TimingLine) =>
   line.adlib
     ? line.off
-      ? 'ad-lib'
-      : 'ad-lib, sung'
+      ? line.wordless
+        ? 'sound'
+        : 'ad-lib'
+      : line.wordless
+        ? 'sound, sung'
+        : 'ad-lib, sung'
     : line.problem
       ? 'check'
       : line.off

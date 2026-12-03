@@ -181,6 +181,7 @@ export function timingView(dir: string, data: Project, requests: Request[]): Tim
             estimated: l.words.some(w => w.estimated) || (!l.byHand && l.confidence < ESTIMATED_BELOW),
             byHand: !!l.byHand,
             ...(l.adlib ? {adlib: true} : {}),
+            ...(l.wordless ? {wordless: true} : {}),
             ...(problems.some(p => p.line === l.line) && !l.adlib
                 ? {
                       problem: problems
@@ -219,13 +220,16 @@ export function applyTiming(data: Project, change: TimingChange, requests: Reque
     if (!timing) throw new Error('the lyrics have no timing in this project - "alignLyrics" is off, or the plan has not aligned them yet')
     if (!Array.isArray(change?.lines)) throw new Error('no lines')
     if (change.add) {
-        const {afterLine, expectedText, words} = change.add
-        const anchor = timing.lines.find(l => l.line === afterLine)
-        if (!anchor || anchor.text !== expectedText) throw new Error('The selected lyric line changed. Reload before adding a segment.')
+        const {afterLine, expectedText, words, wordless} = change.add
+        const first = afterLine === -1
+        const anchor = first ? timing.lines[0] : timing.lines.find(l => l.line === afterLine)
+        if (!anchor || (!first && anchor.text !== expectedText)) throw new Error('The selected lyric line changed. Reload before adding a segment.')
         if (!Array.isArray(words) || !words.length) throw new Error('A new segment needs timed words')
+        if (wordless !== undefined && typeof wordless !== 'boolean') throw new Error('invalid wordless')
+        if (wordless && words.length !== 1) throw new Error('A wordless sound is one word naming it ("shriek")')
         const staged = structuredClone(data)
         const id = Math.max(-1, ...timing.lines.map(l => l.line)) + 1
-        staged.lyricsTiming!.lines.splice(timing.lines.indexOf(anchor) + 1, 0, {
+        staged.lyricsTiming!.lines.splice(first ? 0 : timing.lines.indexOf(anchor) + 1, 0, {
             line: id,
             section: anchor.section,
             sectionIndex: anchor.sectionIndex,
@@ -237,6 +241,7 @@ export function applyTiming(data: Project, change: TimingChange, requests: Reque
             byHand: true,
             adlib: true,
             off: true,
+            ...(wordless ? {wordless: true} : {}),
         })
         const result = applyTiming(staged, {lines: [...change.lines, {line: id, words, off: false}]}, requests, automatic)
         Object.assign(data, staged)

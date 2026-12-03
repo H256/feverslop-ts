@@ -509,7 +509,8 @@ export function refineSections(music: MusicMap, lyricSections: LyricSection[], t
     }
     const snapUp = (t: number) => downbeats.find(d => d >= t - tolerance) ?? music.durationSec
 
-    const linesOf = (i: number) => timing.lines.filter(l => l.sectionIndex === i)
+    // a wordless sound is placed by hand wherever it is heard - an intro's shriek says nothing about where a section's lines start
+    const linesOf = (i: number) => timing.lines.filter(l => l.sectionIndex === i && !l.wordless)
     // a first line with confidence 0 was never actually heard - it's fully interpolated, spread across
     // whatever activity happened to overlap a (possibly huge) gap between real matches elsewhere in the song,
     // and isn't grounded enough to anchor where the section itself starts - the acoustic estimate is safer
@@ -602,7 +603,18 @@ export function slotVocals(slot: Pick<Slot, 'start' | 'end'>, timing: LyricsTimi
         const selected = line.words.filter(w => w.end - w.start >= MIN_WORD_SEC && frameAt(w.start) >= first && frameAt(w.start) < last)
         const words = selected.map(relative)
         const trailing = !!line.words[line.words.indexOf(selected.at(-1)!) + 1]?.joined
-        return words.length ? [{line: line.line, text: vocalText(words, trailing), start: words[0]!.start, end: words.at(-1)!.end, words}] : []
+        return words.length
+            ? [
+                  {
+                      line: line.line,
+                      text: vocalText(words, trailing),
+                      start: words[0]!.start,
+                      end: words.at(-1)!.end,
+                      words,
+                      ...(line.wordless ? {wordless: true} : {}),
+                  },
+              ]
+            : []
     })
 }
 
