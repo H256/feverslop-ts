@@ -166,6 +166,12 @@ describe('the cast of a clip is the people its shots show', () => {
         expect(c.prompt).not.toContain('<d>')
     })
 
+    test('somebody without an entry of their own is named once, not also "in the frame"', () => {
+        const c = clip({shots: [{action: 'Drm hits the snare.', characters: ['drm', 'lead'], people: {drm: {state: 'sitting at the kit'}}}, twoShots[1]!]})
+        expect(c.prompt).toContain('is in it as well')
+        expect(c.prompt).not.toMatch(/<Subject d+>[^;.:]*, in the frame/)
+    })
+
     test('a plan that answers "no" for the others in the picture says nothing of them', () => {
         const c = clip({shots: [{action: 'Drm hits the snare.', characters: ['drm', 'lead'], rest: 'no'}, twoShots[1]!]})
         expect(c.prompt).not.toContain('in it as well: no')
