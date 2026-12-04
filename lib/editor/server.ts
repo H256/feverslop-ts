@@ -10,10 +10,11 @@ import {type EditorTarget, readListing} from './project.ts'
 import {RunControl} from './runs.ts'
 import {readServers} from './servers.ts'
 import {clientStatic, requireClientBuild, type EditorOptions} from './static.ts'
-import {PROJECT_PAGES, type NewFilm, type NewProject, type SetupChange} from '../../shared/workspace.ts'
+import {PROJECT_PAGES, type NewFilm, type NewProject, type SetupChange, type ModelAction} from '../../shared/workspace.ts'
 import {doctor} from '../doctor.ts'
 import {settingsView} from '../setup-options.ts'
 import {runSetup} from './setup-run.ts'
+import {ModelDownloads, readModels} from './models-run.ts'
 import {createFilm, createProject} from './new-project.ts'
 import {checkUploadSize, SONG_MAX_BYTES, takeCastPictureUpload, takeSongUpload, UploadRefused} from './upload.ts'
 import {failure, json, MEDIA_TYPES, mediaFile, notFound, refused} from './http.ts'
@@ -116,6 +117,7 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
     const thumbnailOf = boundedMemo<Promise<Uint8Array | undefined>>(300)
     const oneByOne = limiter(THUMBNAILS_AT_ONCE)
 
+    const downloads = new ModelDownloads()
     // every page is the built client: its router shows the page of the address
     const serveClient = clientStatic(options.publicDir)
     const page = (request: Request) => serveClient(request, 'index.html')
@@ -187,6 +189,21 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
                 if (parts[1] === 'setup' && post) {
                     try {
                         return json(await runSetup((await request.json()) as SetupChange))
+                    } catch (e) {
+                        return refused(e)
+                    }
+                }
+                // the model files of the workflows: bun run models --json, a download and its stop, and a file put away (#1270)
+                if (parts[1] === 'models' && !post) {
+                    try {
+                        return json({...(await readModels(url.searchParams.has('all'))), run: downloads.state()})
+                    } catch (e) {
+                        return refused(e)
+                    }
+                }
+                if (parts[1] === 'models' && post) {
+                    try {
+                        return json(await downloads.act((await request.json()) as ModelAction))
                     } catch (e) {
                         return refused(e)
                     }

@@ -15,8 +15,26 @@ export type SetupOptions = {
     token?: string
     engine?: string // render: what renders there, "comfy" (the default) or "wan2gp" (#1204)
     remove?: string // render (comfy): a server by its name or URL
+    set?: string // render: a server by its name or URL whose model folder or companion is set (#1270)
+    'models-dir'?: string // render --set: its models/ folder, writable from here - "-" takes it out
+    companion?: string // render --set: the URL of the companion service next to it - "-" takes it out
+    'companion-token'?: string
 }
-export const SETUP_OPTIONS = ['url', 'key', 'model', 'parallel', 'add', 'name', 'token', 'engine', 'remove'] as const
+export const SETUP_OPTIONS = [
+    'url',
+    'key',
+    'model',
+    'parallel',
+    'add',
+    'name',
+    'token',
+    'engine',
+    'remove',
+    'set',
+    'models-dir',
+    'companion',
+    'companion-token',
+] as const
 
 /** Whether the command line changes anything - else the wizard asks. */
 export const givesSetup = (options: SetupOptions) => SETUP_OPTIONS.some(name => options[name] !== undefined) || !!options.off
@@ -94,7 +112,33 @@ export function changeSettings(file: SettingsFile, command: string, options: Set
             )
             said.push(`Added ${options.name ?? url}`)
         }
-        if (!said.length) throw new Error('--add=<url> [--name=] [--token=] [--engine=wan2gp] or --remove=<name or url>')
+        if (options.set !== undefined) {
+            const servers = entries.length ? parseComfyEntries(entries, 'comfy') : []
+            const at = servers.findIndex(s => s.name === options.set || s.url === normalizeUrl(options.set!, '--set'))
+            if (at < 0) throw new Error(`--set: no server "${options.set}" - ${servers.map(s => s.name).join(', ') || 'none saved'}`)
+            const current = entries[at]!
+            const entry: Exclude<ComfyEntry, string> = typeof current === 'string' ? {url: current} : {...current}
+            const dir = options['models-dir']
+            const companion = options.companion
+            const token = options['companion-token']
+            if (dir === undefined && companion === undefined && token === undefined)
+                throw new Error('--set: with --models-dir=<folder> and/or --companion=<url> [--companion-token=] ("-" takes one out)')
+            if (dir === '-') delete entry.modelsDir
+            else if (dir !== undefined) entry.modelsDir = dir
+            if (companion === '-') delete entry.companion
+            else if (companion !== undefined || token !== undefined) {
+                const url = companion !== undefined ? normalizeUrl(companion, '--companion') : entry.companion?.url
+                if (!url) throw new Error('--companion-token: the server has no companion yet - give --companion=<url> too')
+                const kept = keyOf(token, entry.companion?.token)
+                entry.companion = {url, ...(kept ? {token: kept} : {})}
+            }
+            entries[at] = entry
+            said.push(
+                `${servers[at]!.name}: ${[entry.modelsDir && `models in ${entry.modelsDir}`, entry.companion && `companion ${entry.companion.url}`].filter(Boolean).join(', ') || 'no way to put files there'}`,
+            )
+        }
+        if (!said.length)
+            throw new Error('--add=<url> [--name=] [--token=] [--engine=wan2gp], --set=<name> --models-dir=|--companion= or --remove=<name or url>')
         if (entries.length) {
             parseComfyEntries(entries, 'comfy')
             next.comfy = entries
@@ -117,7 +161,14 @@ export async function settingsView(): Promise<SetupView> {
             parallel: llm.parallel,
             vision: llm.vision && {url: llm.vision.url, apiKey: masked(llm.vision.apiKey), model: llm.vision.model},
         },
-        comfy: comfy.map(server => ({name: server.name, url: server.url, auth: server.credentials?.type, ...(server.engine ? {engine: server.engine} : {})})),
+        comfy: comfy.map(server => ({
+            name: server.name,
+            url: server.url,
+            auth: server.credentials?.type,
+            ...(server.engine ? {engine: server.engine} : {}),
+            ...(server.modelsDir ? {modelsDir: server.modelsDir} : {}),
+            ...(server.companion ? {companion: server.companion.url} : {}),
+        })),
         sources: sources as Record<string, string>,
     }
 }

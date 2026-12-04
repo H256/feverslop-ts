@@ -5,6 +5,9 @@ import type {
   ListingStatus,
   StatsView,
   MachineCheck,
+  ModelAction,
+  ModelCatalog,
+  ModelRun,
   NewFilm,
   NewProject,
   SetupChange,
@@ -26,6 +29,10 @@ export const workspace = {
   setup: (signal?: AbortSignal) => getJson<SetupView>('/api/setup', signal),
   /** A change of them: bun run setup <command> --… */
   changeSetup: (change: SetupChange) => postJson<{said: string[]}>('/api/setup', change),
+  /** The model files of the workflows on each render server, as `bun run models --json` says it, and the download running (#1270). */
+  models: (all: boolean, signal?: AbortSignal) => getJson<ModelCatalog & {run: ModelRun}>(`/api/models${all ? '?all' : ''}`, signal),
+  /** bun run models pull | stop | remove */
+  changeModels: (action: ModelAction) => postJson<ModelRun>('/api/models', action),
   /** A new music video, made by `bun run init` with these as its options. */
   createProject: (project: NewProject) => postJson<{id: string}>('/api/projects/new', project),
   /** A song chosen in the form of a new music video, sent - the page cannot say where the file is (#939). `file` is where the server put it. */

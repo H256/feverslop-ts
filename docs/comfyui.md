@@ -9,6 +9,7 @@ To write your own workflows, see [custom-workflows.md](custom-workflows.md).
 ## Contents
 
 - [Setup](#setup)
+- [Model files](#model-files)
 - [Rendering](#rendering)
 - [Project config (`config.json`)](#project-config-configjson)
 - [What happens during a render](#what-happens-during-a-render)
@@ -65,6 +66,15 @@ To write your own workflows, see [custom-workflows.md](custom-workflows.md).
    on Krea2 the gain is smaller and untested, and the output changes slightly. To turn it off, set the node's
    `attention` to `'pytorch attention'` in the workflow file.
 
+   **What is there, and fetching what is not** (`bun run models`, the same under **This machine** on the start page):
+
+   ```bash
+   bun run models                      # per server: every file of the default workflows, there, missing or of the wrong size
+   bun run models pull --defaults      # fetches the missing ones - one at a time, resumable, size and SHA-256 checked
+   ```
+
+   See [Model files](#model-files).
+
 3. **Node types for your server.** `comfy/nodes.ts` describes every node and model installed on the server, so
    the workflows are checked against what is really there. It is generated from the first server of the settings (or
    `--comfy=<url>`); after installing nodes or models, regenerate it and check the workflows. Without the file our own
@@ -74,6 +84,42 @@ To write your own workflows, see [custom-workflows.md](custom-workflows.md).
    bun run comfy:types
    bun run typecheck
    ```
+
+## Model files
+
+`bun run models [<workflow>…] [--defaults|--all]` lists, per ComfyUI server, every file the workflows load - main model,
+text encoder, VAEs, upscaler, LoRA - and the custom nodes the server lacks. The list is read from the graph each workflow
+builds, so a workflow of your own is covered too. `bun run doctor` names the command for what is missing.
+
+`bun run models pull` fetches what is missing, one file at a time into `<file>.part`: stopped and run again, it goes on
+where it was. A file only gets its name once its size and SHA-256 match; one of the wrong size is reported and not
+replaced unless you say `--replace` (the old one goes to `models/.trash/`). Sources are listed in
+`lib/models/sources.ts` (Hugging Face and GitHub, mostly the Comfy-Org repositories; the PRISM checkpoint and the turbo
+and upscaler files come from their authors' own repositories - the page of each is linked). A file without a known source
+is listed with the place to copy it to. Custom nodes are not installed - install them with ComfyUI Manager.
+
+**How a file gets onto a server** depends on how its disk can be reached:
+
+| The server | Set it up once | What `pull` does |
+|---|---|---|
+| runs on this machine, or its `models/` folder is a share | `bun run setup render --set=<name> --models-dir=<…/ComfyUI/models>` | downloads into that folder |
+| is another machine | run the companion there: `bun run models companion --dir=<…/ComfyUI/models> --host=0.0.0.0 --token-file=<file>`, then `bun run setup render --set=<name> --companion=http://<host>:8189 --companion-token-file=<file>` | the companion downloads; this follows it |
+| neither | nothing | prints the files to copy to it, with their addresses |
+
+`--dir=<folder>` fetches into any folder instead, laid out like `models/`. Without a way to the disk the state comes from
+ComfyUI's own list: names, no sizes.
+
+The companion is a small service of this repository, not a ComfyUI extension. It needs Bun and a checkout of this
+repository on that machine, fetches only files of its own catalog (never an address a caller gives), moves removed files
+into the trash folder, and asks for its token on every request. It speaks plain HTTP: use it inside your own network
+only - the token, and a Hugging Face token sent along with a pull, travel unencrypted.
+
+**Gated files:** `bun run models token --env=HF_TOKEN` (or `--file=`) stores a Hugging Face token in the settings file;
+it is sent to huggingface.co only and never printed.
+
+**LoRA files:** `bun run models lora <file> [--base=<model>]` reads the header only: is it a LoRA, its rank, the trigger
+word it names, and whether its modules are in the base model. Full weights in a LoRA folder are reported as not usable.
+`bun run models` does the same check for the LoRAs of the workflows in a models folder it can read.
 
 ## Rendering
 

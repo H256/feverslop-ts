@@ -84,7 +84,7 @@ if (command === 'show') {
     const options: SetupOptions = {
         ...(Object.fromEntries(
             SETUP_OPTIONS.flatMap(name => {
-                const value = name === 'key' || name === 'token' ? secret(name) : option(name)
+                const value = name === 'key' || name === 'token' || name === 'companion-token' ? secret(name) : option(name)
                 return value === undefined ? [] : [[name, value]]
             }),
         ) as Record<string, string>),
