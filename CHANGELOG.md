@@ -16,6 +16,24 @@ Take a music video from cast review to a trial clip and final export with a guid
 - **A second rendering engine for music videos.** Experimental wan2gp integration renders clips, reference pictures, and sheets through FeverSlop Bridge. A project picks one engine, and changing it marks rendered clips stale. ComfyUI remains the default. (#1191, #1207, #1218, #1219)
 - **Colour, sound, and Resolve handoff.** Grade an assembled video with presets or a LUT, adjust its mix, and add fades or ducking with `bun run finish`. Export an FCPXML timeline with clip positions, gaps for missing renders, and a separate song track for music videos with `bun run export-resolve`. (#1274, #1308)
 
+### Planning performance
+
+Beat planning, blocking, shot planning, and selected character and location description steps now run with LLM reasoning off by default. You can set the reasoning level for individual steps in Settings or through `llm.thinking`. (#1250, #1259, #1266, #1281)
+
+| Planning workload | Recorded result |
+| --- | --- |
+| Planning after the story, 21 beats, 27B model | 25.6 → 12.6 min |
+| Beat planning in that run | 6.0 → 0.8 min |
+| Blocking in that run | 7.8 → 0.9 min |
+| Character looks and descriptions, and location descriptions and layouts, 10-character project, 27B model | 11.1 → 1.2 min |
+| Shot planning, 35B model | About 9× faster |
+
+These measurements cover specific planning runs and model configurations. Render time was outside the benchmarks.
+
+- **Fewer LLM round trips.** The planner derives who is heard and who appears in band shots from the song and uses the model to write the action. Repairs target flagged shots, and ambiguous repeated movements go to the model after a code check for clear repeats. (#1260, #1279, #1310)
+- **Less repeated work.** Audio stems are decoded once and in parallel when shot planning needs them. Vocal loudness and reference-image fingerprints are reused within the planning run. (#1179, #1180)
+- **Measure your own runs.** `bun run plan-report` breaks down calls, repeats, retries, tokens, and wall time by planning step. (#1254)
+
 ### Planning and creative control
 
 - **Delivery and Look.** Use a Delivery preset to shape camera treatment, pacing, and how often the singer appears. Choose or save a Look for the reference imagery and redraw the pictures while keeping the story and shot plan. The workspace also lets you edit the Story Brief and replan a music video. (#1233, #1244, #1277)
