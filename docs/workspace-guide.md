@@ -378,6 +378,28 @@ A sensible way:
 
 The variants appear in the choice next to the play time as **Clips: refine-fullhd**, the finished videos as **Refinish refine-fullhd 48 fps finished**. The options for the terminal are in the [README](../README.md#making-an-older-project-over).
 
+## Make the video
+
+Under the tabs of every page of a music video, and on its card on the start page, the **stage bar** shows the route:
+**Story → Cast → Look → Shots → Render → Finish**, each done (✓), now (▸) or next, how much of it is there and about how
+long the rest takes; a flag (⚑) marks a stop. Its main button is what the state calls for - plan the next stage, render
+one trial clip, render what changed, assemble or rebuild the final video, or **All done**.
+
+**Make the video…** opens the overview: per stage the estimate, the model or workflow and its LoRA, **Stop after** and
+**Skip**, the trial clip, and the mode - **Ask me** (stops at the flags; the default flags are after the cast and after one
+trial clip) or **Decide yourself**. While it runs: **Stop**, and **Open and fix**, which stops and opens the page of the
+stage. After a stop, **Continue** goes on.
+
+The same as `bun run make <id> [--stop-at=cast,trial] [--skip=look,finish] [--auto]`; `bun run status <id>` names the
+stage and the stop. Skipping **Look** leaves out the stop-and-pictures run of its own (the looks are still planned, the
+pictures are rendered with the clips); skipping **Finish** renders the clips and assembles nothing. The other stages
+cannot be skipped: the video is made of them.
+
+**How good the estimates are** (measured on this machine's own history, each project predicted from the others): renders
+were within a fifth of the real time in 10 of 12 runs, two were off by about three; planning times scatter much more
+(0.3 to 3 times, three projects). A stage with nothing comparable measured says "no measurement". The final assembly is
+never estimated.
+
 ## Before publishing: the Post-work tab
 
 Everything done to a finished video before it is published is on the **Post-work** tab, in the order recommended: **AI marker**, **Title card and credits**, **Intro** and **YouTube text**. Every step is a card with its form. The first one not made yet is open; a step is *made* once any video of the project went through it, and its head names the newest such file.

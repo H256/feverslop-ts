@@ -11,6 +11,7 @@ import {useToasts} from '../../services/toasts'
 import {useServers} from '../../services/servers'
 import {changedStages, STAGE_PAGE, STAGES, stageName} from '../plan/stages'
 import NextStep from './NextStep.vue'
+import ProjectRoute from '../route/ProjectRoute.vue'
 import {createProjectSession, ProjectService} from './session'
 
 /** Every page of one project: the session they share, the project's pages in the top bar, its runs followed. */
@@ -20,7 +21,13 @@ const session = ProjectService.provide(
   createProjectSession(route.params.kind as ProjectKind, String(route.params.id), {run, servers: useServers(), ask: useAsk(), toasts: useToasts()}),
 )
 const {reload, error, loading} = useResource(signal => session.reload(signal))
-run.follow({events: session.api.events, stop: session.api.stop, history: session.api.runs, unqueue: session.api.unqueue})
+run.follow({
+  events: session.api.events,
+  stop: session.api.stop,
+  history: session.api.runs,
+  unqueue: session.api.unqueue,
+  route: () => session.status.value?.route,
+})
 // what a run changed is read again: every page shows the folder as it is now
 run.onEnd(() => {
   void reload()
@@ -108,7 +115,7 @@ const stopOpening = watch(project, p => {
       </div>
     </template>
   </Teleport>
-  <Teleport v-if="project" :to="TOP_CHIPS" defer><NextStep /></Teleport>
+  <Teleport v-if="project" :to="TOP_CHIPS" defer><ProjectRoute /><NextStep /></Teleport>
   <!-- a later read that failed (#936): what is shown stays, with a word that it may be old and a way to read it again -->
   <div v-if="project" :class="['view', 'pl-body', {'pl-stale': error}]">
     <ResourceState v-if="error" class="pl-notice" :loading="loading" :error="error" :loaded="true" @retry="reload" />

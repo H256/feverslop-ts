@@ -27,6 +27,8 @@ const preproduction = computed(() => {
   return !songFirst.value && next && next !== 'plan' ? next : undefined
 })
 
+const routed = computed(() => !!status.value?.route && /^bun index\.ts /.test(status.value.next.command ?? ''))
+
 const runNext = toasts.guard(async () => {
   const next = status.value?.next
   if (!next?.command) return
@@ -50,7 +52,9 @@ const runNext = toasts.guard(async () => {
 
 <template>
   <div v-if="status" class="ns-bar" aria-label="Next step">
-    <template v-if="status.next.command || status.next.page">
+    <!-- a music video's pipeline run is the stage bar's main button (#1271): one main button a page -->
+    <template v-if="routed" />
+    <template v-else-if="status.next.command || status.next.page">
       <span class="ns-label">Next</span>
       <span class="ns-why" :title="[status.next.why, status.next.command, status.next.estimate].filter(Boolean).join('\n')">{{
         nextSaid(status.next.why)
@@ -68,7 +72,7 @@ const runNext = toasts.guard(async () => {
       </button>
       <button v-else class="btn mini primary" @click="runNext"><AppIcon name="play" />Run it</button>
     </template>
-    <span v-else class="ns-why muted">Everything is done</span>
+    <span v-else-if="!status.route" class="ns-why muted">Everything is done</span>
     <button
       v-if="!songFirst && project.kind === 'music' && project.plan.stage === 'look'"
       class="btn mini"

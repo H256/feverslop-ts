@@ -1,3 +1,4 @@
+import {SKIPPABLE, STOPS} from '../../shared/route.ts'
 import {closeSync, openSync, readSync, rmSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {lockHolder, verifiedLockHolder} from '../lock.ts'
@@ -121,6 +122,25 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
             return {
                 script: 'tools/story.ts',
                 args: [id, '--film', '--adapt', ...add.map(a => `--add=${a.name.trim()}: ${a.role.trim()}`), ...remove.map(r => `--remove=${r}`)],
+            }
+        }
+        case 'make': {
+            if (kind !== 'music') throw new Error("the route to the finished video is a music video's")
+            const listed = (value: unknown, allowed: readonly string[], what: string) => {
+                if (value === undefined) return []
+                if (!Array.isArray(value) || value.some(v => typeof v !== 'string' || !allowed.includes(v)))
+                    throw new Error(`no such ${what}: ${JSON.stringify(value)}`)
+                return [`--${what}=${value.join(',') || 'none'}`]
+            }
+            return {
+                script: 'tools/make.ts',
+                args: [
+                    id,
+                    ...listed(action.stopAt, STOPS, 'stop-at'),
+                    ...listed(action.skip, SKIPPABLE, 'skip'),
+                    ...(action.auto === true ? ['--auto'] : action.auto === false ? ['--ask'] : []),
+                    ...(action.restart ? ['--restart'] : []),
+                ],
             }
         }
         case 'look-pictures':
@@ -315,7 +335,7 @@ export class RunControl {
     start(target: EditorTarget, action: RunAction, servers?: string[], temporary: string[] = [], dropRefused = true): RunInfo {
         const run = () => {
             const {script, args} = runCommand(target, action)
-            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains'].includes(action.type), servers, temporary)
+            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains', 'make'].includes(action.type), servers, temporary)
         }
         return dropRefused ? this.dropping(temporary, run) : run()
     }

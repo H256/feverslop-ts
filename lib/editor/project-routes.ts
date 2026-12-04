@@ -1,3 +1,4 @@
+import {routeOfProject} from './route-view.ts'
 import {mkdtempSync, statSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -122,6 +123,7 @@ export const RENDER_ACTIONS = new Set<RunAction['type']>([
     'add-view',
     'refinish',
     'look-pictures',
+    'make',
     'adapt-story',
     'label',
     'intro',
@@ -181,7 +183,10 @@ export const PROJECT_ROUTES: readonly Route[] = [
         path: 'status',
         handle: async c => {
             const {render, next, steps, changed} = await kindOf(c.target).status(c.target.id)
+            // the route to the finished video (#1271) is a music video's
+            const route = c.target.kind === 'music' ? await routeOfProject(c.target.dir, {render, steps, next}) : undefined
             return json({
+                ...(route ? {route} : {}),
                 steps,
                 changed,
                 pictures: {total: render.pictures.length, missing: render.missingPictures.length, stale: render.stalePictures.length},

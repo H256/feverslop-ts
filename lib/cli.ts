@@ -176,6 +176,12 @@ const commands: Record<string, CommandSpec> = {
             'Check this machine: the settings, the LLM and ComfyUI servers, ffmpeg and uv - what is ready, and what to do about what is not. Only reads.',
         json: true,
     },
+    make: {
+        args: '<project-id> [--stop-at=story,cast,look,shots,trial,render] [--skip=look,finish] [--auto | --ask] [--restart] [--dry-run]',
+        description:
+            'Make the video: story, cast, look, shots, render and finish one after the other, stopping at the flags (cast and a trial clip by default). Run again to go on.',
+        resumable: true,
+    },
     status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},
     inspect: {args: '<project-id> <clip-id> [--json] [--film]', description: 'Inspect one clip, its references and prompt.', json: 'consumed'},
     stats: {

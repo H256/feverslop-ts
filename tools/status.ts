@@ -1,3 +1,7 @@
+import {existsSync, readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {routeOf} from '../lib/route.ts'
+import {ROUTE_NAMES, timeSaid} from '../shared/route.ts'
 import {noProject} from '../lib/usage.ts'
 import {extraArgument} from '../lib/command-schema.ts'
 import {newestRunEvents, runSummary} from '../lib/run-events.ts'
@@ -105,6 +109,31 @@ log.step(
 if (run && runState(run) !== 'finished') {
     log.section('LAST RUN')
     for (const line of lastRunLines(run)) log.line(line)
+}
+
+// the route to the finished video and where make stopped (#1271) - a music video
+if (!args.film) {
+    const route = await routeOf(
+        dir,
+        {render, steps, next},
+        JSON.parse(existsSync(join(dir, 'project.json')) ? readFileSync(join(dir, 'project.json'), 'utf8') : '{}'),
+    )
+    log.section('ROUTE')
+    log.line(
+        route.stages
+            .map(
+                s =>
+                    `${s.state === 'done' ? styles.answer('✔') : s.state === 'now' ? styles.warning('▸') : styles.muted(s.state === 'skipped' ? '–' : '·')} ${ROUTE_NAMES[s.stage]}`,
+            )
+            .join('  '),
+    )
+    const open = route.stages.find(s => s.state === 'now')
+    if (open)
+        log.step(
+            'Stage',
+            `${ROUTE_NAMES[open.stage]}${open.total > 1 ? ` ${open.done}/${open.total}` : ''} ${styles.muted(`- ${timeSaid(open.seconds)} · ${open.uses}`)}`,
+        )
+    if (route.stopped) log.step('Stopped', `bun run make stopped at ${route.stopped} - run it again to go on`)
 }
 
 log.section('NEXT')
