@@ -75,6 +75,8 @@ const predicted = (() => {
     return {inserts: result.chosen.length, after: measure(result.plans)}
 })()
 const before = Object.keys(plans).length ? measure(plans) : undefined
+// beats planned in the older form say only what happens, not who is in a shot: they count as without a face and no insert is chosen
+const older = Object.values(data.shotMoments ?? {}).filter(value => Array.isArray(value)).length
 
 if (jsonOutput()) log.json({setting: config.delivery, delivery: delivery?.id, reason: record.chosen?.reason, planned: before, applied: predicted})
 else {
@@ -89,5 +91,9 @@ else {
     const line = (m: NonNullable<typeof before>) =>
         `${m.shots} shots, ${m.faceless} without a face (${Math.round((100 * m.faceless) / Math.max(1, m.shots))} %), ${m.sungWithSinger} with a singer on screen, ${m.cameras} cameras`
     if (before) log.step('Planned', line(before))
+    if (older)
+        log.warn(
+            `${older} beat(s) are planned in an older form that does not say who is in a shot: counted as without a face, and the rules that need it do nothing there - bun index.ts ${id} --redo=shotMoments plans the shots again`,
+        )
     if (predicted) log.step('Applied', `${line(predicted.after)} ${styles.muted(`- ${predicted.inserts} insert(s) to be written`)}`)
 }
