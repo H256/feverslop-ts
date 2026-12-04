@@ -129,9 +129,7 @@ const useIn = async (lab: LabEntry) => {
           </FormField>
           <FormField label="Style"><input v-model="style" type="text" /></FormField>
           <FormField label="Place"><textarea v-model="place" rows="2" /></FormField>
-          <div class="u-row">
-            <FormField label="Person (empty: nobody)"><textarea v-model="person" rows="2" /></FormField>
-          </div>
+          <FormField label="Person (empty: nobody)"><textarea v-model="person" rows="2" /></FormField>
           <div class="u-row">
             <FormField label="Their name"><input v-model="personName" type="text" /></FormField>
             <FormField label="Their voice"><input v-model="voice" type="text" /></FormField>
