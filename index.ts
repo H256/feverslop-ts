@@ -1,3 +1,5 @@
+import {lookOf, lookStyle, peopleRules} from './lib/looks.ts'
+import {testedOn} from './shared/looks.ts'
 import {noProject} from './lib/usage.ts'
 import {cli} from './lib/cli.ts'
 import {extraArgument, parseArgsOptions, usageArgs} from './lib/command-schema.ts'
@@ -291,7 +293,11 @@ const songFile = songFileOf(project.dir)
 // re-read: the song block above may have just written lyrics.txt/music-style.txt for the first time
 const lyrics = await readInput('lyrics.txt')
 const storyIdea = await readInput('story-idea.txt')
-const style = await readInput('style.txt')
+// the look chosen (#1277, config.json "look") with the free text of input/style.txt on top
+const look = await lookOf(config.look)
+const style = lookStyle(look, await readInput('style.txt'))
+if (look && !testedOn(look, config.videoWorkflow))
+    log.warn(`the look "${look.name}" has not been tested on ${config.videoWorkflow} - bun run looks tested ${look.id} ${config.videoWorkflow} once it holds`)
 // No style.txt: the look brief chooses the look from the story, live action unless the story asks otherwise (#1225).
 const lyricSections = projectLyricSections(
     lyrics,
@@ -594,6 +600,7 @@ const {lookBrief, characterLooks, characterDescriptions, locationLooks, location
     project,
     args,
     style,
+    peopleRules: peopleRules(look),
     storySummary,
     cast,
     castLibrary,

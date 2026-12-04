@@ -360,6 +360,8 @@ export function characterLookPrompt(
     lookBrief: string,
     char: {name: string; role: string} & PropOf,
     otherLooks: {name: string; look: string}[] = [],
+    // the rules of the chosen look for describing people and framing their picture (#1277, shared/looks.ts) - none without a look
+    peopleRules?: string,
 ): AskOptions {
     return {
         // measured (#820): 5 of 96 calls were cut off at the default of 8192 - the answers that fit took up to 7779 tokens with their thinking
@@ -383,7 +385,7 @@ Rules:
 - Full body, standing, facing the camera, on a plain background in the film look's palette and light, so the image can be reused as a reference.
 - Describe only visible details: face, age, build, skin, hair, clothing, materials, colors, accessories, and how the light falls on them.
 ${bodyRules}${propRule(char)}- Keep the medium/style name itself (e.g. "35mm film photograph"), but never call for film grain, noise, motion blur, chromatic aberration, VHS/scan artifacts or similar degrading texture, even if the film look mentions them - sharp focus and crisp detail throughout.
-- No mood labels without visible evidence, no text or lettering in the image.
+- No mood labels without visible evidence, no text or lettering in the image.${peopleRules ? `\n- ${peopleRules}` : ''}
 - Answer only with the prompt.
 
 Film look: ${lookBrief}

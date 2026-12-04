@@ -10,9 +10,15 @@ import {existsSync, readFileSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {log, styles} from '../lib/log.ts'
 import {commandTarget, type LookChange, planCommand, readLook, writeLook, writeStyle} from '../lib/editor/preproduction.ts'
+import {loadProjectConfig} from '../lib/config.ts'
+import {styleFile} from '../lib/editor/preproduction/look.ts'
+import {readInputFile} from '../lib/inputs.ts'
+import {switchLook} from '../lib/look-change.ts'
+import {lookOf, lookStyle, saveOwnLook} from '../lib/looks.ts'
 cli('look')
 
-const usage = 'usage: bun run look <project-id> [--film] [--json | --set=look.json | --again=<character>,location:<place> | --style=<tags or a sentence>]'
+const usage =
+    'usage: bun run look <project-id> [--film] [--json | --set=look.json | --again=<character>,location:<place> | --style=<tags or a sentence> | --look=<id>|none | --save-as=<name>]'
 const {values: args, positionals} = (() => {
     try {
         return parseArgs({
@@ -24,6 +30,8 @@ const {values: args, positionals} = (() => {
                 set: {type: 'string'},
                 again: {type: 'string'},
                 style: {type: 'string'},
+                look: {type: 'string'},
+                'save-as': {type: 'string'},
             },
         })
     } catch (e) {
@@ -36,6 +44,28 @@ if (extra) log.usageError(extra, usage)
 const target = commandTarget(positionals[0], args.film)
 if (typeof target === 'string') log.usageError(target, usage)
 const t = target as Exclude<typeof target, string>
+// the chosen look (#1277): changed - what was planned stays, the look of the whole is written anew and the pictures are to be drawn again
+if (args.look !== undefined) {
+    if (t.kind === 'film') log.usageError('a look is chosen for a music video - a film has its style (--style=)', usage)
+    const result = await switchLook(t, args.look === 'none' ? '' : args.look).catch((e: Error) => log.usageError(e.message, usage))
+    if (!result.changed) log.success('the look is the same - nothing changed')
+    else if (result.planned) {
+        log.step('Look', args.look)
+        log.next(`bun index.ts ${t.id} --render=images --again --restyle`)
+        log.success('the look is changed: the look of the whole is written anew, what was planned stays - draw the pictures again in it')
+    } else log.success('the look is saved - the plan run writes it')
+    process.exit(0)
+}
+// "save as my look": the style of this project under a name of your own, in the library
+if (args['save-as'] !== undefined) {
+    const config = await loadProjectConfig(t.dir)
+    const base = await lookOf(config.look)
+    const saved = await saveOwnLook(args['save-as'], lookStyle(base, await readInputFile(styleFile(t.dir))), base).catch((e: Error) =>
+        log.usageError(e.message, usage),
+    )
+    log.success(`saved as "${saved.name}" (--look=${saved.id}) in the library`)
+    process.exit(0)
+}
 // before the look is asked for: a style can be set before there is one
 if (args.style !== undefined) {
     const result = await writeStyle(t, args.style)

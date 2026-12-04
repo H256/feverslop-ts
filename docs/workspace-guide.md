@@ -378,6 +378,13 @@ A sensible way:
 
 The variants appear in the choice next to the play time as **Clips: refine-fullhd**, the finished videos as **Refinish refine-fullhd 48 fps finished**. The options for the terminal are in the [README](../README.md#making-an-older-project-over).
 
+## Delivery and look
+
+The **New music video** form asks for a **Delivery** (how the video tells its story, or "Chosen by the planner") and a
+**Look** as tiles; a tile says when its look was not tested on the clip workflow. On the **Look** page, **Change the look**
+puts a planned video into another look and keeps what is planned, and **Save as my look** keeps this project's style under
+a name. The delivery of a project is changed on **Settings**. Details: [delivery-and-look.md](delivery-and-look.md).
+
 ## Before publishing: the Post-work tab
 
 Everything done to a finished video before it is published is on the **Post-work** tab, in the order recommended: **AI marker**, **Title card and credits**, **Intro** and **YouTube text**. Every step is a card with its form. The first one not made yet is open; a step is *made* once any video of the project went through it, and its head names the newest such file.

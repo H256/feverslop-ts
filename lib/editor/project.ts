@@ -1,3 +1,4 @@
+import {deliveredPlans} from '../delivery.ts'
 import {offStyle} from '../style-check.ts'
 import {boundedMemo} from './memo.ts'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
@@ -329,8 +330,20 @@ function beatsOf(clips: EditorClip[], requests: ClipRequest[], data: Project, pl
 
 async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
     const requests = await readClipRequests<ClipRequest>(dir)
-    const data = applyDirectionOverlay({id, dir, kind: 'music'}, readJson<Project>(join(dir, 'project.json')) ?? {}, {allowPending: true})
+    const overlaid = applyDirectionOverlay({id, dir, kind: 'music'}, readJson<Project>(join(dir, 'project.json')) ?? {}, {allowPending: true})
     const config = await loadProjectConfig(dir)
+    // the shots as the delivery made them (#1277), as the clip prompts were built from them
+    const data =
+        config.delivery && overlaid.shotMoments
+            ? {
+                  ...overlaid,
+                  shotMoments: deliveredPlans(
+                      dir,
+                      config.delivery,
+                      Object.fromEntries(Object.entries(overlaid.shotMoments).map(([k, v]) => [k, asBeatShots(v)])),
+                  ),
+              }
+            : overlaid
     const timeline = readJson<{song?: string; bpm?: number; durationSec?: number}>(join(dir, 'output', 'timeline.json')) ?? {}
     const characters = data.cast?.characters ?? []
     const plain = (text: string) => plainText(text, characters)

@@ -1,3 +1,4 @@
+import {looksView} from './looks-view.ts'
 import {boundedMemo} from './memo.ts'
 import {statSync} from 'node:fs'
 import {extname} from 'node:path'
@@ -234,6 +235,7 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
                         return refused(e)
                     }
                 }
+                if (parts[1] === 'looks' && !post) return json(await looksView())
                 if (parts[1] === 'library') return libraryApi(parts.slice(2), request, url)
                 return notFound()
             }

@@ -11801,6 +11801,7 @@ exports[`the config music video: the defaults 1`] = `
   "contentCheck": false,
   "contextFrames": 0,
   "continuity": "never",
+  "delivery": "",
   "fightClips": false,
   "finalFps": 24,
   "finish": false,
@@ -11815,6 +11816,7 @@ exports[`the config music video: the defaults 1`] = `
   "lipsyncScale": 0.125,
   "llm": {},
   "locationView": "auto",
+  "look": "",
   "lyricsLanguage": "en",
   "pinStartFrame": true,
   "preview": {
@@ -11850,6 +11852,7 @@ exports[`the config music video: the defaults 2`] = `
   "contentCheck": false,
   "contextFrames": 0,
   "continuity": "never",
+  "delivery": "",
   "fightClips": false,
   "finalFps": 24,
   "finish": false,
@@ -11864,6 +11867,7 @@ exports[`the config music video: the defaults 2`] = `
   "lipsyncScale": 0.125,
   "llm": {},
   "locationView": "auto",
+  "look": "",
   "lyricsLanguage": "en",
   "pinStartFrame": true,
   "preview": {
@@ -11899,6 +11903,7 @@ exports[`the config music video: every render setting set 1`] = `
   "contentCheck": false,
   "contextFrames": 22,
   "continuity": "never",
+  "delivery": "",
   "fightClips": false,
   "finalFps": 60,
   "finish": {
@@ -11916,6 +11921,7 @@ exports[`the config music video: every render setting set 1`] = `
   "lipsyncScale": 0.125,
   "llm": {},
   "locationView": "auto",
+  "look": "",
   "lyricsLanguage": "en",
   "pinStartFrame": false,
   "preview": {
@@ -11997,6 +12003,7 @@ exports[`the config film: the defaults and what the renderer is given 2`] = `
   "contentCheck": false,
   "contextFrames": 0,
   "continuity": "never",
+  "delivery": "",
   "fightClips": false,
   "finalFps": 24,
   "finish": false,
@@ -12011,6 +12018,7 @@ exports[`the config film: the defaults and what the renderer is given 2`] = `
   "lipsyncScale": 0.125,
   "llm": {},
   "locationView": "auto",
+  "look": "",
   "lyricsLanguage": "en",
   "pinStartFrame": true,
   "preview": {

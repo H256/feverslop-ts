@@ -71,7 +71,7 @@ const commands: Record<string, CommandSpec> = {
         json: true,
     },
     look: {
-        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id> | --style=<tags>]',
+        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id> | --style=<tags> | --look=<id>|none | --save-as=<name>]',
         description: 'Print the look of the whole and of every character and place, change texts, or have single ones written anew.',
         json: true,
     },
@@ -174,6 +174,17 @@ const commands: Record<string, CommandSpec> = {
         args: '[--json]',
         description:
             'Check this machine: the settings, the LLM and ComfyUI servers, ffmpeg and uv - what is ready, and what to do about what is not. Only reads.',
+        json: true,
+    },
+    looks: {
+        args: '[--json] | preview [<look>...] | tested <look> <workflow>',
+        description: 'The looks there are, a preview picture per look made on your servers, and which workflows a look holds on.',
+        json: true,
+    },
+    delivery: {
+        args: '<project-id> [--set=<delivery>|auto|none] [--json]',
+        description:
+            'How a music video tells its story: the rules of its delivery, what they change in the planned shots, and a change of it. Applied by the next plan run.',
         json: true,
     },
     status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},

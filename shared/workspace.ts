@@ -92,6 +92,8 @@ export type NewProject = {
     voice?: string // who sings the song: auto, female, male or mixed (--voice)
     songLength?: string // seconds, for a song to be made (--song-length)
     language?: string
+    delivery?: string // how the video tells its story: auto or an id (--delivery, #1277)
+    look?: string // how it looks: an id of the looks (--look)
     cast?: NewCastRef[]
 }
 /**
@@ -125,6 +127,17 @@ export type EditorServer = {
     freeGb?: number
     totalGb?: number
     unset?: boolean
+}
+
+////////// LOOKS AND DELIVERIES (#1277): what the pickers show
+export type LookTile = {id: string; name: string; group: string; style: string; testedOn: string[]; preview?: string}
+export type LooksView = {
+    looks: LookTile[]
+    deliveries: {id: string; name: string; about: string}[]
+    workflow: string // the clip workflow a look is judged on: the project's, else the default
+    look: string
+    delivery: string
+    chosen?: {id: string; reason: string} // the delivery the planner chose for "auto", and why
 }
 
 ////////// A PROJECT
@@ -591,6 +604,7 @@ export type RunRequest =
     | {type: 'direction'}
     | {type: 'lipsync'; only?: string[]; again?: boolean} // the lip-sync preview of the lyric timing (#1016): bun run lipsync
     | {type: 'look-pictures'}
+    | {type: 'choose-look'; look: string} // a music video put into another look: bun run look <id> --look= (#1277)
     // pictures rendered again from the plan's prompts - a new sheet from the same anchor, or a new anchor. An edited prompt or an
     // uploaded anchor comes through a route of its own (references/:id/...), never as a path from the page
     // restyle: each anchor drawn again in the project's look (image edit) - the same person or place (#1228)
@@ -694,7 +708,17 @@ export type RunLines = {lines: string[]; next: number}
 export type SettingView = {
     key: string
     label: string
-    group: 'Workflows' | 'Size' | 'Sampling' | 'Continuing clips' | 'Seed and retries' | 'Language model' | 'Final video' | 'Finish' | 'Lip-sync preview'
+    group:
+        | 'Workflows'
+        | 'Size'
+        | 'Sampling'
+        | 'Continuing clips'
+        | 'Seed and retries'
+        | 'Language model'
+        | 'Final video'
+        | 'Finish'
+        | 'Lip-sync preview'
+        | 'Delivery and look'
     /** select: one of `choices`; text: a free value (a size, a ratio, a file name); number: a number, whole unless `step` says otherwise */
     control: 'select' | 'text' | 'number'
     multiline?: boolean
