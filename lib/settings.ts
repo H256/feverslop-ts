@@ -436,5 +436,5 @@ export function maskSecret(secret: string) {
 
 /** The planning steps with a thinking setting of their own (#1258) - the steps that spend most of the tokens; `other` is the rest. */
 export const THINKING_STEPS = ['shotMoments', 'blocking', 'beats', 'shotViews', 'other'] as const
-export const THINKING_LEVELS = ['default', 'off', 'low', 'medium', 'high'] as const
+export const THINKING_LEVELS = ['default', 'off', 'low', 'medium', 'high', 'xhigh'] as const
 export type Thinking = Partial<Record<(typeof THINKING_STEPS)[number], (typeof THINKING_LEVELS)[number]>>

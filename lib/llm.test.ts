@@ -1,5 +1,6 @@
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 import {applyReasoning, ask, askJson, configureLlm, EmptyAnswerError, modelNames, thinkingFor, TruncatedError} from './llm.ts'
+import {llmProblem} from './config.ts'
 
 // A fake server that speaks the part of the OpenAI Responses API the pipelines use (model list, a streamed answer), so ask() and askJson() are
 // tested with their retries - cut-off and empty answers - without a language model.
@@ -137,6 +138,17 @@ describe('applyReasoning', () => {
     test('Qwen 3.8 keeps its level, and none switches it off', () => {
         expect(applyReasoning(prompt('qwen3.8-30b'), 'low')).toMatchObject({chat_template_kwargs: {enable_thinking: true, reasoning_effort: 'low'}})
         expect(applyReasoning(prompt('qwen3.8-30b'), 'none')).toMatchObject({chat_template_kwargs: {enable_thinking: false}})
+    })
+    test('Qwen4 uses its chat template and maps medium to low', () => {
+        const qwen4 = prompt('Qwen4-35B-A3B-GGUF')
+        expect(applyReasoning(qwen4, 'none')).toMatchObject({chat_template_kwargs: {enable_thinking: false}})
+        expect(applyReasoning(qwen4, 'none')).not.toHaveProperty('reasoning')
+        expect(applyReasoning(qwen4, 'medium')).toMatchObject({chat_template_kwargs: {reasoning_effort: 'low'}})
+        for (const effort of ['low', 'high', 'xhigh'] as const)
+            expect(applyReasoning(qwen4, effort)).toMatchObject({chat_template_kwargs: {reasoning_effort: effort}})
+    })
+    test('a project can select xhigh for a planning step', () => {
+        expect(llmProblem({thinking: {beats: 'xhigh'}})).toBeUndefined()
     })
     test('Gemma switches it off for none, a model that cannot thinks at low (#1258)', () => {
         expect(applyReasoning(prompt('gemma-4-26b'), 'none')).toMatchObject({chat_template_kwargs: {enable_thinking: false}})
