@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpTip from '../../components/HelpTip.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
 import {computed, h, reactive} from 'vue'
@@ -249,6 +250,8 @@ const {
             {{ film ? 'Edit the roles and places' : 'Change the cast' }}
           </button>
           <span class="muted">Or give a role a library asset with the choice next to it.</span>
+          <HelpTip id="Casting/Change the cast" />
+          <HelpTip id="Casting/Who plays" />
         </div>
         <CalloutBox v-if="adapt?.refused" as="div">A role is added or taken out in the script: {{ adapt.refused }}.</CalloutBox>
         <div

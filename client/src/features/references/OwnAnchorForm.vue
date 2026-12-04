@@ -14,13 +14,15 @@ const picked = (event: Event) => {
   props.draft.file = (event.target as HTMLInputElement).files?.[0]
   show(props.draft.file)
 }
+// a picture dragged onto its tile is there from the start
+show(props.draft.file)
 onBeforeUnmount(() => show(undefined))
 </script>
 
 <template>
   <div>
     <FormField :label="`Picture - PNG, JPEG or WebP, at most ${OWN_ANCHOR_MAX_MB} MB`"
-      ><input type="file" :accept="OWN_ANCHOR_TYPES" required aria-label="Picture" @change="picked"
+      ><input type="file" :accept="OWN_ANCHOR_TYPES" :required="!draft.file" aria-label="Picture" @change="picked"
     /></FormField>
     <img v-if="preview" :src="preview" alt="The picture picked" class="section u-picture" />
     <FormField label="Prompt - kept with the picture as a note"><textarea v-model="draft.prompt" rows="4" aria-label="Prompt of the picture" /></FormField>

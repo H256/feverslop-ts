@@ -1,4 +1,5 @@
 import {deliveredPlans} from '../delivery.ts'
+import {clipVersions} from '../archive.ts'
 import {offStyle} from '../style-check.ts'
 import {boundedMemo} from './memo.ts'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
@@ -52,7 +53,16 @@ const media = (dir: string, file: string) => (existsSync(join(dir, file)) ? {fil
 const readJson = <T>(file: string): T | undefined => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined)
 
 type VideoInfo = Awaited<ReturnType<typeof probeVideo>>
-type Sidecar = {workflow?: string; size?: string; seed?: number; renderedFrames?: number; frameStart?: number}
+type Sidecar = {
+    pinned?: boolean
+    source?: string
+    seconds?: number
+    workflow?: string
+    size?: string
+    seed?: number
+    renderedFrames?: number
+    frameStart?: number
+}
 /**
  * The rendered video of a clip. `frameStart`: where the clip starts in the song now - a video rendered from another frame was made
  * for another part of the song (the timeline was cut again) and gets `moved`, the seconds it is off (#769): played here, its lips
@@ -68,6 +78,9 @@ const videoOf = (dir: string, id: string, frameStart?: number): EditorClip['vide
         seed,
         renderedFrames,
         frameStart: renderedFrom,
+        pinned,
+        source,
+        seconds,
     } = (() => {
         try {
             return readJson<Sidecar>(join(dir, `${file}.json`)) ?? {}
@@ -76,7 +89,17 @@ const videoOf = (dir: string, id: string, frameStart?: number): EditorClip['vide
         }
     })()
     const moved = frameStart !== undefined && typeof renderedFrom === 'number' && renderedFrom !== frameStart ? round(secondsAt(renderedFrom - frameStart)) : 0
-    return {...found, workflow, size, seed, renderedFrames, ...(moved ? {moved} : {})}
+    return {
+        ...found,
+        workflow,
+        size,
+        seed,
+        renderedFrames,
+        ...(moved ? {moved} : {}),
+        ...(pinned === true || source === 'user' ? {pinned: true} : {}),
+        // how long its render took, kept since #1275
+        ...(typeof seconds === 'number' ? {took: seconds} : {}),
+    }
 }
 
 const pictureOf =
@@ -408,6 +431,7 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
             audio: clip.assets.audio.map(a => ({label: a.label, stem: a.stem, songStart: a.songStart, songEnd: a.songEnd})),
             dropped: clip.dropped ?? [],
             video: videoOf(dir, clip.id, clip.frameStart),
+            versions: clipVersions(dir, clip.id).length,
             firstFrame: media(dir, boundaryFrameAsset(clip.id, 'ff')),
             lastFrame: media(dir, boundaryFrameAsset(clip.id, 'lf')),
             marks: [...marksOf(dir, clip, run, scan), ...checked(clip.id)],

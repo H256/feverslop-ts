@@ -231,3 +231,14 @@ svg.icon {
   stroke-linejoin: round;
   display: block;
 }
+
+/* the way to the guide (#1273), beside the machine */
+.help-link {
+  flex: none;
+  color: var(--muted);
+  padding: 0 var(--space-2);
+}
+.help-link:hover,
+.help-link[aria-current='page'] {
+  color: var(--text);
+}

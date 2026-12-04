@@ -172,7 +172,7 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
         try {
             const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
             if (parts[0] === 'workspace-assets') return post ? notFound() : serveClient(request, parts.slice(1).join('/'))
-            if (parts.length === 0 || (parts.length === 1 && (parts[0] === 'library' || parts[0] === 'stats' || parts[0] === 'lab')))
+            if (parts.length === 0 || (parts.length === 1 && (parts[0] === 'library' || parts[0] === 'stats' || parts[0] === 'lab' || parts[0] === 'help')))
                 return post ? notFound() : page(request)
             if (parts[0] === 'api') {
                 if (parts[1] === 'projects' && !post)

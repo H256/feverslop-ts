@@ -21,7 +21,7 @@ const to = defineModel<number>('to', {required: true})
 </script>
 
 <template>
-  <FormField :label="label"
+  <FormField :label="label" help="Direction/Scope"
     ><select v-model="kind" @change="id = ''">
       <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
     </select></FormField

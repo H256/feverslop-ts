@@ -27,6 +27,13 @@ const changed = computed(() => props.edits.isChanged(props.element))
   <article :class="['lk-card', {changed}]">
     <header class="lk-head">
       <b>{{ element.name }}</b>
+      <RouterLink
+        v-if="element.kind === 'character'"
+        class="link"
+        :to="{path: `${root}/`, query: {card: element.id}}"
+        :aria-label="`Character card of ${element.name}`"
+        >Card</RouterLink
+      >
       <span
         v-if="element.library"
         class="lk-lib"

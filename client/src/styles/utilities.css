@@ -82,3 +82,51 @@
   background: var(--accent);
   border-radius: var(--radius-round);
 }
+/* help where it is needed (#1273): the "?" at a field, its text in the flow below, and the line under a main button */
+.helptip {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  vertical-align: middle;
+  flex: none;
+}
+.helptip:hover,
+.helptip[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.field-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-2);
+}
+.field-help > .field {
+  flex: 1;
+  min-width: 0;
+}
+.helpnote {
+  display: block;
+  flex-basis: 100%;
+  width: 100%;
+  background: var(--raised);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-s);
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+}
+.helpline {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-s);
+  color: var(--muted);
+}

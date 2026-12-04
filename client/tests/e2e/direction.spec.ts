@@ -133,18 +133,20 @@ test('direction in the timeline: the cast lane, the shot dialog, a person taken 
   // the cast lane: one per character, a click directs the shot under it
   await expect(page.locator('.labels .lane-cast', {hasText: 'Ann'})).toBeVisible()
   await page.locator('.lane.lane-cast .cast.sings').first().click()
-  const dialog = page.getByRole('dialog', {name: 'Direct this shot'})
-  await expect(dialog.getByRole('heading', {name: 'b1:shot1'})).toBeVisible()
+  // the shot panel beside the player (#1278): no dialog, the shot's direction in view
+  const panel = page.getByRole('complementary', {name: 'Shot panel'})
+  await expect(panel.getByLabel('Direction of the shot')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   // tokens shown as names; whoever sings stays in the shot
-  await expect(dialog.getByText('Ann sings while Bob leans on the bar')).toBeVisible()
+  await expect(panel.getByLabel('What happens')).toHaveValue('Ann sings while Bob leans on the bar')
   // marked first (#790), then taken out together
-  const takeOut = dialog.getByRole('checkbox', {name: 'Take out'})
+  const takeOut = panel.getByRole('checkbox', {name: 'Take out'})
   await expect(takeOut.first()).toBeDisabled()
   await takeOut.nth(1).check()
-  await dialog.getByRole('button', {name: 'Take Bob out of the shot'}).click()
+  await panel.getByRole('button', {name: 'Take Bob out of the shot'}).click()
   await expect.poll(() => people).toMatchObject({shotId: 'b1:shot1', remove: ['bob']})
   // the server built the clip prompts again in the same request: the page starts no run of its own
-  await expect(dialog.getByRole('button', {name: 'Take Bob out of the shot'})).toBeHidden()
+  await expect(panel.getByRole('button', {name: 'Take Bob out of the shot'})).toBeHidden()
   expect(posted.find(p => p.path === 'run')).toBeUndefined()
 })
 

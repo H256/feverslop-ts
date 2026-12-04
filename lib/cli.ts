@@ -98,7 +98,7 @@ const commands: Record<string, CommandSpec> = {
         json: true,
     },
     versions: {
-        args: '<project-id> <clip-id|picture-id> [--film] [--pick=<version>]',
+        args: '<project-id> <clip-id|picture-id> [--film] [--pick=<version> | --pin | --unpin]',
         description: 'List the older versions of a clip or picture, or make one the current version again.',
     },
     override: {
@@ -116,7 +116,7 @@ const commands: Record<string, CommandSpec> = {
             'How a clip of a music video comes in at the export: a cut, or a crossfade or fade from the clip before it, over the frames that clip has past its end. Only the next final video changes.',
     },
     direction: {
-        args: '<project-id> [--film] [--json | --set=FILE | --add=TEXT --scope=SCOPE [--character=ID] | --edit=ID --text=TEXT | --remove=ID | --without=CHARACTER --scope=SCOPE | --size=wide|medium|close|extreme --scope=SCOPE | --unedit=ID] [--preview] [--take] [--no-rebuild] [--drop | --restore=VERSION] [--show=SHOT]',
+        args: '<project-id> [--film] [--json | --set=FILE | --add=TEXT --scope=SCOPE [--character=ID] | --edit=ID --text=TEXT | --remove=ID | --without=CHARACTER --scope=SCOPE | --size=wide|medium|close|extreme --scope=SCOPE | --type=singing|playing|insert --scope=SCOPE | --camera=TEXT --scope=SCOPE | --brief=TEXT --scope=shot:ID | --assist=improve|another --scope=shot:ID | --rewrite=TEXT --scope=shot:ID | --unedit=ID] [--preview] [--take] [--no-rebuild] [--drop | --restore=VERSION] [--show=SHOT]',
         description:
             'Direct a planned project: scoped instructions turned into shot edits by the LLM, or direct edits (a person out of a shot, its size); taking them builds the clip prompts again. Nothing is rendered.',
         json: true,
@@ -205,7 +205,11 @@ const commands: Record<string, CommandSpec> = {
             'How a music video tells its story: the rules of its delivery, what they change in the planned shots, and a change of it. Applied by the next plan run.',
         json: true,
     },
-    status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},
+    status: {
+        args: '<project-id> [--json] [--film] [--chains | --types | --filter=not-rendered,with-lines,pinned,flagged [--search=words]]',
+        description: 'Show project state and the next command - or its clips as chains, its shots by type, or the clips a filter and a search find.',
+        json: true,
+    },
     inspect: {args: '<project-id> <clip-id> [--json] [--film]', description: 'Inspect one clip, its references and prompt.', json: 'consumed'},
     stats: {
         args: '[--by=variant,gpu] [--kind=clip|picture|song|interpolation|llm] [--project=id] [--since=7d] [--sort=name|median|p90|n|failed] [--top=N] [--compare] [--baseline="GPU or group"] [--details] [--json]',

@@ -88,6 +88,8 @@ export function projectApi(root: string) {
     /** The looks and deliveries, with this project's choice (#1277). */
     looks: (signal?: AbortSignal) => get<LooksView>('looks', signal),
     saveLookAs: (name: string) => post<{id: string; name: string}>('look/save-as', {name}),
+    /** bun run versions <id> <clip> --pin | --unpin (#1275). */
+    pinClip: (clip: string, pinned: boolean) => post<{pinned: boolean; changed: boolean}>(`versions/${id(clip)}/pin`, {pinned}),
     status: (signal?: AbortSignal) => get<ProjectStatus>('status', signal),
     waveform: (signal?: AbortSignal) => get<{peaks: number[] | null}>('waveform', signal),
     versions: (clip: string, signal?: AbortSignal) => get<{versions: ClipVersionView[]}>(`versions/${id(clip)}`, signal),

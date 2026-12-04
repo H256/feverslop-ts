@@ -8,20 +8,30 @@ import {cli} from '../lib/cli.ts'
 // usage: bun run status <project-id> [--json] [--film]
 import {parseArgs} from 'node:util'
 import {log, styles} from '../lib/log.ts'
-import {listProjects, projectExists} from '../lib/project-setup.ts'
+import {listProjects, projectDir, projectExists} from '../lib/project-setup.ts'
+import {printClips} from '../lib/status-clips.ts'
+import {filmDir} from '../lib/film/setup.ts'
+import {CLIP_FILTERS, type ClipFilter} from '../shared/clip-views.ts'
 import {filmExists, filmIds} from '../lib/film/setup.ts'
 import {filmStatus, projectStatus, type StepState} from '../lib/status.ts'
 import {lastRun, runState} from '../lib/run-record.ts'
 import {lastRunLines} from '../lib/run-record-view.ts'
 cli('status')
 
-const usage = 'usage: bun run status <project-id> [--json] [--film]'
+const usage = 'usage: bun run status <project-id> [--json] [--film] [--chains | --types | --filter=not-rendered,with-lines,pinned,flagged [--search=words]]'
 const {values: args, positionals} = (() => {
     try {
         return parseArgs({
             args: Bun.argv.slice(2),
             allowPositionals: true,
-            options: {json: {type: 'boolean', default: false}, film: {type: 'boolean', default: false}},
+            options: {
+                json: {type: 'boolean', default: false},
+                film: {type: 'boolean', default: false},
+                chains: {type: 'boolean'},
+                types: {type: 'boolean'},
+                filter: {type: 'string'},
+                search: {type: 'string'},
+            },
         })
     } catch (e) {
         return log.usageError(e instanceof Error ? e.message : String(e), usage)
@@ -38,6 +48,23 @@ if (args.film) {
     }
 } else if (!id || !projectExists(id)) {
     log.usageError(noProject('project', id, listProjects()), usage)
+}
+
+// the storyboard's views in the terminal (#1275): the same clips and filters as the workspace's
+if (args.chains || args.types || args.filter !== undefined || args.search !== undefined) {
+    const filters = (args.filter ?? '').split(',').filter(Boolean)
+    const unknown = filters.filter(f => !(CLIP_FILTERS as readonly string[]).includes(f))
+    if (unknown.length) log.usageError(`--filter: ${CLIP_FILTERS.join(', ')} - got ${unknown.join(', ')}`, usage)
+    await printClips(
+        {id: id!, kind: args.film ? 'film' : 'music', dir: args.film ? filmDir(id!) : projectDir(id!)},
+        {
+            chains: !!args.chains,
+            types: !!args.types,
+            filters: filters as ClipFilter[],
+            search: args.search ?? '',
+        },
+    )
+    process.exit(0)
 }
 
 const {dir, changed, notes, steps, render, next, preproduction, json} = args.film ? await filmStatus(id!) : await projectStatus(id!)

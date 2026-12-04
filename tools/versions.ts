@@ -6,14 +6,18 @@ import {extraArgument} from '../lib/command-schema.ts'
 // usage: bun run versions <project-id> <clip-id|picture-id> [--film] [--pick=<version>]
 import {parseArgs} from 'node:util'
 import {log, styles} from '../lib/log.ts'
-import {pickVersion, readVersions} from '../lib/editor/choices.ts'
+import {pickVersion, pinClip, readVersions} from '../lib/editor/choices.ts'
 import {commandTarget} from '../lib/editor/preproduction.ts'
 cli('versions')
 
-const usage = 'usage: bun run versions <project-id> <clip-id|picture-id> [--film] [--pick=<version>]'
+const usage = 'usage: bun run versions <project-id> <clip-id|picture-id> [--film] [--pick=<version> | --pin | --unpin]'
 const {values: args, positionals} = (() => {
     try {
-        return parseArgs({args: Bun.argv.slice(2), allowPositionals: true, options: {film: {type: 'boolean', default: false}, pick: {type: 'string'}}})
+        return parseArgs({
+            args: Bun.argv.slice(2),
+            allowPositionals: true,
+            options: {film: {type: 'boolean', default: false}, pick: {type: 'string'}, pin: {type: 'boolean'}, unpin: {type: 'boolean'}},
+        })
     } catch (e) {
         return log.usageError(e instanceof Error ? e.message : String(e), usage)
     }
@@ -26,6 +30,17 @@ if (typeof target === 'string') log.usageError(target, usage)
 const t = target as Exclude<typeof target, string>
 const id = positionals[1]
 if (!id) log.usageError('which clip or picture? e.g. slot-007 or a character id', usage)
+// a pinned clip is the user's: the pipeline leaves it alone and does not compare it (#1275)
+if (args.pin || args.unpin) {
+    if (args.pin && args.unpin) log.usageError('--pin or --unpin', usage)
+    const done = await pinClip(t, id!, !!args.pin).catch((e: Error) => log.usageError(e.message, usage))
+    log.success(
+        done.changed
+            ? `${id} is ${args.pin ? 'pinned: renders leave it alone' : 'no longer pinned'}`
+            : `${id} was ${args.pin ? 'pinned already' : 'not pinned'}`,
+    )
+    process.exit(0)
+}
 const found = await readVersions(t, id!)
 if (!found) log.usageError(`no clip or picture "${id}" in ${t.id}`, usage)
 

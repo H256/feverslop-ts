@@ -607,3 +607,14 @@ test('a shot handed back with the id and times it was listed with is the same sh
     expect(after.action).toBe('walk gently')
     expect(after.id).toBeUndefined()
 })
+
+test('a brief in your own words pins the shot, the cast written as {Name}, and survives a new plan (#1278)', async () => {
+    const {target, data} = fixture()
+    const shot = {kind: 'shot' as const, id: 's1:shot1'}
+    await setDirectionEdits(target, {edits: [{id: 'w', scope: shot, brief: 'A waits for B, not for ABBA'}]})
+    expect(applyDirectionOverlay(target, data).shotMoments!.s1!.shots[0]!.action).toBe('{A} waits for {B}, not for ABBA')
+    data.shotMoments.s1.shots[0].characters = ['a']
+    writeFileSync(join(target.dir, 'project.json'), JSON.stringify(data))
+    expect(readDirection(target).edits[0]!.brief).toBe('{A} waits for {B}, not for ABBA')
+    expect(setDirectionEdits(target, {edits: [{id: 'g', scope: {kind: 'global'}, brief: 'everywhere'}]})).rejects.toThrow('one shot')
+})
