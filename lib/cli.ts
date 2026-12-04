@@ -71,7 +71,7 @@ const commands: Record<string, CommandSpec> = {
         json: true,
     },
     look: {
-        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id> | --style=<tags>]',
+        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id> | --style=<tags> | --look=<id>|none | --save-as=<name>]',
         description: 'Print the look of the whole and of every character and place, change texts, or have single ones written anew.',
         json: true,
     },
@@ -192,6 +192,17 @@ const commands: Record<string, CommandSpec> = {
         args: '(--preset=<name> | --place=... --action=...) [--person=...] [--say=...] [--sound=...] [--style=...] [--seconds=5] [--seed=] [--final] [--start=pic.png] [--workflows=a,b] [--comfy=a,b] [--per-server] [--dry-run] | --list | --presets | --use=<lab> --project=<id> --shot=<id>',
         description:
             'The Lab: one clip by hand, outside any project, and the same input on several workflows side by side. Writes labs/<name>/ with a compare sheet.',
+        json: true,
+    },
+    looks: {
+        args: '[--json] | preview [<look>...] | tested <look> <workflow>',
+        description: 'The looks there are, a preview picture per look made on your servers, and which workflows a look holds on.',
+        json: true,
+    },
+    delivery: {
+        args: '<project-id> [--set=<delivery>|auto|none] [--json]',
+        description:
+            'How a music video tells its story: the rules of its delivery, what they change in the planned shots, and a change of it. Applied by the next plan run.',
         json: true,
     },
     status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},

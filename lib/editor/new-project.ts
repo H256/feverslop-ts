@@ -22,6 +22,8 @@ const FIELDS = {
     voice: 'voice',
     songLength: 'song-length',
     language: 'language',
+    delivery: 'delivery',
+    look: 'look',
 } as const
 
 /** The people and places set in the form (#1252): `--character=<name>=<source>[=<description>]`, `--location=…`. Throws on what is no usable value. */

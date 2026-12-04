@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import AppIcon from '../../components/AppIcon.vue'
 import PanelCard from '../../components/PanelCard.vue'
 import StyleTagsField from '../../components/StyleTagsField.vue'
+import LookChoice from './LookChoice.vue'
 import ResourceState from '../../components/ResourceState.vue'
 import {useDraft} from '../../composables/useDraft'
 import {usePending} from '../../composables/usePending'
@@ -117,6 +118,7 @@ const saveNote = computed(() =>
   <div class="scrollpage view" :inert="saving.pending.value" :aria-busy="saving.pending.value">
     <ResourceState :loading="loading" :error="error" :loaded="!!look" @retry="reload" />
     <template v-if="look">
+      <LookChoice v-if="project.kind === 'music'" />
       <PanelCard class="lk-whole" title="The style" note="What the look of the whole is written from." :bar="style.dirty.value ? 'accent' : 'line'">
         <StyleTagsField v-model="style.text.value" />
         <div class="lk-style-bar">

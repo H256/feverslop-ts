@@ -83,7 +83,7 @@ export function lookView(kind: EditorKind, data: Data): LookView {
 export const readLook = (target: EditorTarget): LookView => ({...lookView(target.kind, dataOf(target)), style: readStyle(target.dir)})
 
 // input/style.txt (#1225): the style the look of the whole is written from - tags or a sentence, the same as init --style
-const styleFile = (dir: string) => join(dir, 'input', 'style.txt')
+export const styleFile = (dir: string) => join(dir, 'input', 'style.txt')
 function readStyle(dir: string): string {
     try {
         return readFileSync(styleFile(dir), 'utf8').trim()

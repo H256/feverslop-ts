@@ -1,3 +1,5 @@
+import {DELIVERIES} from '../../shared/deliveries.ts'
+import {LOOKS} from '../../shared/looks.ts'
 import {renameHeld} from '../previous-output.ts'
 // The render settings of a project - config.json - as the workspace's Settings page and `bun run config` have them (#576): what can be
 // chosen and how, what the project has now, and what a change would do: whether the loader takes it, and which rendered clips and
@@ -262,6 +264,28 @@ const DEFINITIONS: Definition[] = [
         for: 'music',
         choices: () => yesNo,
         note: "The model that reads pictures looks at each rendered clip: a face that is not the character's, a mouth shut while its line is sung. With retries set, such a clip is rendered again and the better take kept. Calls per shot and sung line.",
+    },
+    {
+        key: 'delivery',
+        label: 'Delivery',
+        group: 'Delivery and look',
+        control: 'select',
+        for: 'music',
+        choices: () => [
+            {value: '', label: 'none - the plan as written'},
+            {value: 'auto', label: 'chosen by the planner'},
+            ...DELIVERIES.map(d => ({value: d.id, label: `${d.name} - ${d.about}`})),
+        ],
+        note: 'How the video tells its story, as rules the code applies to the planned shots: cameras, shots without a face, how often a singer is on screen, the shortest shot. The next plan run applies it; clips it changes turn stale.',
+    },
+    {
+        key: 'look',
+        label: 'Look',
+        group: 'Delivery and look',
+        control: 'select',
+        for: 'music',
+        choices: () => [{value: '', label: 'none - input/style.txt alone'}, ...LOOKS.map(l => ({value: l.id, label: l.name}))],
+        note: 'How the picture looks. Changed here, the next plan run plans again from the look; the Look page changes it and keeps what is planned.',
     },
     {
         key: 'llm.model',

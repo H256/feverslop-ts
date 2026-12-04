@@ -1,3 +1,4 @@
+import {DELIVERIES, deliveryOf} from '../shared/deliveries.ts'
 import {existsSync} from 'node:fs'
 import {isAbsolute, join, relative, resolve, sep} from 'node:path'
 import type {Aspect, Resolution} from '../comfy/helpers.ts'
@@ -105,6 +106,11 @@ export type PlanConfig = {
     // a character's prop (a guitar, a drum kit) gets a picture of its own, laid into every clip its owner is in, so it stays the same
     // thing from shot to shot (#944). Off by default: three more reference pictures took about twice the render time in the A/B
     propPictures: boolean
+    // how the picture looks, an id of shared/looks.ts or of your own (bun run looks) - '' = none: input/style.txt alone (#1277)
+    look: string
+    // how the video tells its story, an id of shared/deliveries.ts: rules applied to the planned shots by code. "auto" = the
+    // planner proposes one with its reason, '' = none, the plan as the planner wrote it (#1277)
+    delivery: string
 }
 
 // The lip-sync preview (#1016): the whole song as a close-up of a dummy singer, to judge the lyric timing before the real renders
@@ -163,6 +169,8 @@ export const defaults: Omit<ProjectConfig, 'alignLyrics'> = {
     locationView: 'auto',
     clipPrompt: 'full',
     propPictures: false,
+    look: '',
+    delivery: '',
     lipsyncScale: 0.125,
     lipsyncDummies: 1,
     lipsyncDummy: LIPSYNC_DUMMY,
@@ -336,6 +344,10 @@ export async function loadProjectConfig(projectDir: string): Promise<ProjectConf
     if (qaNote) log.warn(`${file}: ${qaNote}`)
     for (const key of ['contentCheck', 'performerCheck'] as const)
         if (typeof config[key] !== 'boolean') fail(`${key} must be true or false, got ${JSON.stringify(config[key])}`)
+    if (typeof config.look !== 'string' || (config.look && !/^[a-z0-9][a-z0-9-]{0,40}$/.test(config.look)))
+        fail(`look must be the id of a look or "", got ${JSON.stringify(config.look)}`)
+    if (config.delivery !== '' && config.delivery !== 'auto' && !deliveryOf(config.delivery))
+        fail(`delivery must be "", "auto" or one of ${DELIVERIES.map(d => d.id).join(', ')}, got ${JSON.stringify(config.delivery)}`)
     if (typeof config.sequenceSheets !== 'boolean') fail(`sequenceSheets must be true or false, got ${JSON.stringify(config.sequenceSheets)}`)
     if (config.renderEngine !== 'comfy' && config.renderEngine !== 'wan2gp')
         fail(`renderEngine must be "comfy" or "wan2gp", got ${JSON.stringify(config.renderEngine)}`)

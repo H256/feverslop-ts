@@ -123,6 +123,10 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
                 args: [id, '--film', '--adapt', ...add.map(a => `--add=${a.name.trim()}: ${a.role.trim()}`), ...remove.map(r => `--remove=${r}`)],
             }
         }
+        case 'choose-look':
+            if (kind !== 'music') throw new Error('a look is chosen for a music video')
+            if (typeof action.look !== 'string' || !/^([a-z0-9][a-z0-9-]*)?$/.test(action.look)) throw new Error(`no such look: ${JSON.stringify(action.look)}`)
+            return {script: 'tools/look.ts', args: [id, `--look=${action.look || 'none'}`]}
         case 'look-pictures':
             if (kind !== 'music') throw new Error('a film has its pictures from the look on: render them on the References page')
             return run('--until=look', '--render=images')
@@ -322,7 +326,14 @@ export class RunControl {
     start(target: EditorTarget, action: RunAction, servers?: string[], temporary: string[] = [], dropRefused = true): RunInfo {
         const run = () => {
             const {script, args} = runCommand(target, action)
-            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains', 'check', 'export-resolve'].includes(action.type), servers, temporary)
+            return this.spawn(
+                target,
+                script,
+                args,
+                !['export-song', 'leak-scan', 'texture-chains', 'check', 'export-resolve', 'choose-look'].includes(action.type),
+                servers,
+                temporary,
+            )
         }
         return dropRefused ? this.dropping(temporary, run) : run()
     }

@@ -387,6 +387,13 @@ a start picture or your own pictures of person and place. Choose workflows and p
 workflows to compare**; several renders wait in a queue. On the right: the clips side by side, the prompt, and **Use in a
 project**, which adds the settings as an instruction for one shot of a music video ([what it does](comfyui.md#the-lab-one-clip-by-hand)).
 
+## Delivery and look
+
+The **New music video** form asks for a **Delivery** (how the video tells its story, or "Chosen by the planner") and a
+**Look** as tiles; a tile says when its look was not tested on the clip workflow. On the **Look** page, **Change the look**
+puts a planned video into another look and keeps what is planned, and **Save as my look** keeps this project's style under
+a name. The delivery of a project is changed on **Settings**. Details: [delivery-and-look.md](delivery-and-look.md).
+
 ## Before publishing: the Post-work tab
 
 At the top, **Colour** and **Sound** finish the video that is there (`bun run finish`, [postwork.md](postwork.md#colour-and-sound-bun-run-finish)): a look or a LUT with the frame **before and after**, volumes, fades, ducking and extra sounds, then **Finish the video**. Under **For a video editor**, **DaVinci Resolve** writes the cut as a timeline.

@@ -1,5 +1,6 @@
 import type {
   FinishAsk,
+  LooksView,
   AssetSource,
   BeatCastChange,
   BeatCastResult,
@@ -84,6 +85,9 @@ export function projectApi(root: string) {
             .map(([k, v]) => [k, String(v)]),
         )}`,
       ),
+    /** The looks and deliveries, with this project's choice (#1277). */
+    looks: (signal?: AbortSignal) => get<LooksView>('looks', signal),
+    saveLookAs: (name: string) => post<{id: string; name: string}>('look/save-as', {name}),
     status: (signal?: AbortSignal) => get<ProjectStatus>('status', signal),
     waveform: (signal?: AbortSignal) => get<{peaks: number[] | null}>('waveform', signal),
     versions: (clip: string, signal?: AbortSignal) => get<{versions: ClipVersionView[]}>(`versions/${id(clip)}`, signal),

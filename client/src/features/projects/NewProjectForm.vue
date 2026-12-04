@@ -6,6 +6,9 @@ import {workspace} from '../../api/workspace'
 import DisclosureBox from '../../components/DisclosureBox.vue'
 import FormField from '../../components/FormField.vue'
 import StyleTagsField from '../../components/StyleTagsField.vue'
+import DeliveryField from '../../components/DeliveryField.vue'
+import LookTiles from '../../components/LookTiles.vue'
+import {useResource} from '../../composables/useResource'
 import {errorText} from '../../lib/format'
 import {idProblem, LANGUAGES, languageLabel, suggestedId, type NewProjectDraft} from './newProject'
 
@@ -65,6 +68,8 @@ const explain = computed(
     })[props.draft.from],
 )
 const language = computed(() => languageLabel(props.draft.language))
+// the looks and deliveries there are (#1277) - the form works without them when they cannot be read
+const {data: styles} = useResource(signal => workspace.looks(signal))
 </script>
 
 <template>
@@ -158,7 +163,10 @@ const language = computed(() => languageLabel(props.draft.language))
         </datalist>
       </FormField>
     </div>
-    <h3 class="np-head">Look</h3>
+    <h3 class="np-head">Delivery - how the video tells its story</h3>
+    <DeliveryField v-model="draft.delivery" :deliveries="styles?.deliveries ?? []" />
+    <h3 class="np-head">Look - how the picture looks</h3>
+    <LookTiles v-if="styles" v-model="draft.look" :looks="styles.looks" :workflow="styles.workflow" />
     <StyleTagsField v-model="draft.style" />
     <CastRefsField :cast="draft.cast" :assets="assets" />
     <DisclosureBox title="More about the video (optional)" quiet>

@@ -1,4 +1,6 @@
 import {finishPreview} from './finish.ts'
+import {looksView, saveProjectLook} from './looks-view.ts'
+import {saveOwnLook} from '../looks.ts'
 import {mkdtempSync, statSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -123,6 +125,7 @@ export const RENDER_ACTIONS = new Set<RunAction['type']>([
     'add-view',
     'refinish',
     'look-pictures',
+    'choose-look',
     'adapt-story',
     'label',
     'finish',
@@ -520,6 +523,13 @@ export const PROJECT_ROUTES: readonly Route[] = [
         handle: async c => json(await writeStoryBrief(c.target, (await c.body<{text?: unknown}>()).text)),
     },
     {method: 'POST', path: 'look', changes: [writeLook], handle: async c => json(await writeLook(c.target, await c.body<LookChange>()))},
+    {method: 'GET', path: 'looks', handle: async c => json(await looksView(c.target))},
+    {
+        method: 'POST',
+        path: 'look/save-as',
+        changes: [saveOwnLook],
+        handle: async c => json(await saveProjectLook(c.target, (await c.body<{name?: unknown}>()).name)),
+    },
     {method: 'POST', path: 'look/style', changes: [writeStyle], handle: async c => json(await writeStyle(c.target, (await c.body<{style?: unknown}>()).style))},
     // what a change would do, asked before it is made - or the change itself
     {

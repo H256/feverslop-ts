@@ -21,6 +21,9 @@ export type NewProjectDraft = {
   lyrics: string
   storyIdea: string
   style: string
+  /** how it looks and how it tells its story (#1277) - '' for none */
+  look: string
+  delivery: string
   /** a song to be made: its genre, mood and instruments (--music-style) - the LLM invents one when empty */
   musicStyle: string
   /** who sings the song: `auto` leaves it to the LLM (--voice) */
@@ -44,6 +47,8 @@ export const newProjectDraft = (): NewProjectDraft => ({
   lyrics: '',
   storyIdea: '',
   style: '',
+  look: '',
+  delivery: '',
   musicStyle: '',
   voice: 'auto',
   songLength: '',
@@ -99,6 +104,8 @@ export function newProjectRequest(draft: NewProjectDraft): NewProject {
     lyrics: draft.from === 'library' ? undefined : said(draft.lyrics),
     storyIdea: said(draft.storyIdea),
     style: said(draft.style),
+    look: said(draft.look),
+    delivery: said(draft.delivery),
     // only a song to be made has a musical style and a length; the voice is the story's casting hint for every song
     musicStyle: draft.from === 'idea' ? said(draft.musicStyle) : undefined,
     songLength: draft.from === 'idea' ? said(draft.songLength)?.trim() : undefined,

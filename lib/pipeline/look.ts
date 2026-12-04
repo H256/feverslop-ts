@@ -31,6 +31,8 @@ export type LookRun = {
     project: ProjectStore
     args: {review: boolean}
     style: string
+    // the chosen look's rules for describing people (#1277) - none without a look
+    peopleRules?: string
     storySummary: string
     cast: {characters: Character[]; locations: Location[]}
     /** the library assets the casting chose, by copyKey(kind, id) */
@@ -152,7 +154,7 @@ export async function planLook(run: LookRun) {
                 continue
             }
             const otherLooks = run.cast.characters.filter(c => c.id !== char.id && looks[c.id]).map(c => ({name: c.name, look: looks[c.id]!}))
-            const options = characterLookPrompt(lookBrief, asDrawn(char, propPictures), otherLooks)
+            const options = characterLookPrompt(lookBrief, asDrawn(char, propPictures), otherLooks, run.peopleRules)
             looks[char.id] = await project.each('characterLooks', char.id, options, () => lookWithPropInUse(char, options))
         }
         return Object.fromEntries(list.flatMap(e => (looks[e.id] === undefined ? [] : [[e.id, looks[e.id]!]])))

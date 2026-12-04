@@ -1,4 +1,5 @@
 import type {
+  LooksView,
   EditorServer,
   Library,
   LibraryChange,
@@ -39,6 +40,8 @@ export const workspace = {
   renderLab: (asked: LabAsk) => postJson<LabRun>('/api/lab', asked),
   stopLab: () => postJson<LabRun>('/api/lab/stop', {}),
   useLab: (asked: {lab: string; project: string; shot: string}) => postJson<{said: string[]}>('/api/lab/use', asked),
+  /** The looks and deliveries for the forms of a new video (#1277). */
+  looks: (signal?: AbortSignal) => getJson<LooksView>('/api/looks', signal),
   /** A new music video, made by `bun run init` with these as its options. */
   createProject: (project: NewProject) => postJson<{id: string}>('/api/projects/new', project),
   /** A song chosen in the form of a new music video, sent - the page cannot say where the file is (#939). `file` is where the server put it. */
