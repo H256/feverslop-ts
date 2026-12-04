@@ -176,6 +176,13 @@ const commands: Record<string, CommandSpec> = {
             'Check this machine: the settings, the LLM and ComfyUI servers, ffmpeg and uv - what is ready, and what to do about what is not. Only reads.',
         json: true,
     },
+    models: {
+        args: '[list|pull|remove|stop|token|lora|companion] [<workflow>...] [--defaults|--all] [--comfy=name] [--replace] [--dry-run] [--dir=<folder>] [--json]',
+        description:
+            'The model files the workflows need, per render server: there, missing or of the wrong size. pull fetches the missing ones, resumable and checked; see docs/comfyui.md.',
+        json: true,
+        resumable: true,
+    },
     status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},
     inspect: {args: '<project-id> <clip-id> [--json] [--film]', description: 'Inspect one clip, its references and prompt.', json: 'consumed'},
     stats: {
