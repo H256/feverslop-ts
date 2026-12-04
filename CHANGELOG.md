@@ -2,6 +2,34 @@
 
 One section per release. The section of a tag becomes its GitHub release (`.github/workflows/release.yml`).
 
+## v0.13.0 – Guided production, storyboard editing, and flexible rendering
+
+_2026-12-04_
+
+Take a music video from cast review to a trial clip and final export with a guided workflow. Review and edit shots in the storyboard, see what your render servers need, and finish the assembled video with colour and sound tools or hand it off to DaVinci Resolve.
+
+### Highlights
+
+- **A guided route from cast to final video.** The workspace stage bar shows the next step and the render estimate once there are clips to count. **Make the video** (`bun run make <id>`) pauses after casting and after a trial clip so you can review each before continuing. (#1271, #1273, #1323)
+- **Storyboard and shot editing in the workspace.** Browse clip cards grouped by story beat and switch to the timeline for timing. The shot panel brings together cast, references, direction, dialogue or lyrics, render controls, and versions. Select several clips to apply shared edits or queue renders. (#1201, #1275, #1278)
+- **Know what each render server needs.** The model catalogue shows missing or incorrectly sized workflow files per ComfyUI server. `bun run models pull --defaults` can resume interrupted downloads and verifies file size and SHA-256. (#1270, #1317)
+- **A second rendering engine for music videos.** Experimental wan2gp integration renders clips, reference pictures, and sheets through FeverSlop Bridge. A project picks one engine, and changing it marks rendered clips stale. ComfyUI remains the default. (#1191, #1207, #1218, #1219)
+- **Colour, sound, and Resolve handoff.** Grade an assembled video with presets or a LUT, adjust its mix, and add fades or ducking with `bun run finish`. Export an FCPXML timeline with clip positions, gaps for missing renders, and a separate song track for music videos with `bun run export-resolve`. (#1274, #1308)
+
+### Planning and creative control
+
+- **Delivery and Look.** Use a Delivery preset to shape camera treatment, pacing, and how often the singer appears. Choose or save a Look for the reference imagery and redraw the pictures while keeping the story and shot plan. The workspace also lets you edit the Story Brief and replan a music video. (#1233, #1244, #1277)
+- **Shot planning follows the performance.** Instrument activity and solos help decide who appears in band shots. Repeated movements can merge across cuts and beats, and blocking retries when a beat ends in its opening pose. Reference pictures are rendered for characters and places the plan actually uses. (#1137, #1279, #1286, #1310, #1311, #1313)
+- **More control over timing and continuity.** Place wordless vocals anywhere, including before the first lyric. A vocal line left out on the Timing page is treated as unsung. Restored sheet prompts are preserved, and continuity replans are scoped to affected beats. (#1240, #1289, #1294)
+
+### Review and render
+
+- **Catch problems before committing to a render.** `bun run check <id>` marks findings in the plan and rendered clips, with optional language and vision checks. `bun run lab` compares the same shot across workflows outside a project and can carry its settings into Direction. (#1272, #1276)
+- **Updated ComfyUI defaults and export controls.** Krea 2 is the default for reference images and PRISM two-pass for clips. Clip transitions can crossfade or fade through black or white. Post-work settings are saved with the project. (#1202, #1282, #1308)
+- **Targeted fixes.** The workspace stays responsive while checking active render processes, concurrent servers share a single workflow load, and clip prompts name a character without an entrance only once. (#1283, #1303, #1307, #1327)
+
+[Compare v0.12.0 and v0.13.0](https://forgejo.elysium.lan/H256/feverslop-ts/compare/v0.12.0...v0.13.0)
+
 ## v0.12.0 – a green workspace, a Timing page that shows the proposal on the timeline, and songs that start from their style
 
 _2026-11-17_
