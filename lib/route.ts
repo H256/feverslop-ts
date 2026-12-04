@@ -180,7 +180,9 @@ export async function routeOf(dir: string, status: Pick<Status, 'render' | 'step
             }))
             const lora = loraOf(used.videoWorkflow)
             view.uses = `${used.videoWorkflow}${lora ? ` · LoRA ${lora}` : ''}`
-            if (view.state !== 'done') view.seconds = await jobSeconds([...pictures, ...(await clipJobs(facts.clips.missing + facts.clips.stale))])
+            // before the shots are planned there are no clips to count: no estimate rather than one of nothing
+            if (view.state !== 'done' && facts.clips.total)
+                view.seconds = await jobSeconds([...pictures, ...(await clipJobs(facts.clips.missing + facts.clips.stale))])
         } else if (view.stage === 'finish') view.uses = 'ffmpeg on this machine'
         else {
             view.uses = model ?? 'the language model'
