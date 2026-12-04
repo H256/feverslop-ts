@@ -1,4 +1,17 @@
-import {appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
+import {
+    appendFileSync,
+    closeSync,
+    existsSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    readdirSync,
+    renameSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+    type Dirent,
+} from 'node:fs'
 import {AsyncLocalStorage} from 'node:async_hooks'
 import {basename, dirname, join} from 'node:path'
 import type {GraphSetup, Phase} from './graph.ts'
@@ -77,7 +90,14 @@ function timingFiles(file: string): string[] {
     const dir = dirname(file)
     const [year, month] = currentMonth().split('-').map(Number) as [number, number]
     const cutoff = new Date(year!, month! - HISTORY_MONTHS, 1).toISOString().slice(0, 7)
-    const monthly = readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
+    let entries: Dirent[]
+    try {
+        entries = readdirSync(dir, {withFileTypes: true})
+    } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return []
+        throw error
+    }
+    const monthly = entries.flatMap(entry => {
         const match = entry.isFile() && /^timings-(\d{4}-\d{2})\.jsonl$/.exec(entry.name)
         return match && match[1]! >= cutoff && match[1]! <= currentMonth() ? [join(dir, entry.name)] : []
     })

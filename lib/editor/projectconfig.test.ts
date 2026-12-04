@@ -71,7 +71,13 @@ describe('what the project has', () => {
     test('every setting with its value, its default, and whether config.json has it; other keys are not offered', async () => {
         const {settings} = await readConfig(music())
         const by = (key: string) => settings.find(s => s.key === key)!
-        expect(by('videoWorkflow')).toMatchObject({value: 'h3-ref2video-2pass', default: 'h3-ref2video-prism-2pass', own: true, control: 'select', group: 'Workflows'})
+        expect(by('videoWorkflow')).toMatchObject({
+            value: 'h3-ref2video-2pass',
+            default: 'h3-ref2video-prism-2pass',
+            own: true,
+            control: 'select',
+            group: 'Workflows',
+        })
         expect(by('videoAspect')).toMatchObject({value: '16:9', own: false})
         expect(by('contextFrames')).toMatchObject({value: 22, default: 0, own: true, control: 'number'})
         expect(settings.some(s => s.key === 'singers')).toBe(false)

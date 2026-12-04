@@ -51,7 +51,7 @@ export const CONNECT_TIMEOUT_MS = 60 * 1000
 export const SERVER_SILENT_MS = 5 * 60 * 1000
 
 // one import per workflow: two servers starting at once got a module still being evaluated (#1302)
-const workflowModules = new Map<string, Promise<any>>()
+const workflowModules = new Map<string, Promise<{default: unknown}>>()
 
 export async function loadWorkflow<T extends {default: unknown}>(name: string): Promise<T> {
     const path = workflowPath(name)
@@ -59,7 +59,7 @@ export async function loadWorkflow<T extends {default: unknown}>(name: string): 
     if (!workflowModules.has(path)) workflowModules.set(path, import(path))
     const module = await workflowModules.get(path)!
     if (typeof module.default !== 'function') throw new Error(`comfy/workflows/${name}.ts has no default export function`)
-    return module
+    return module as T
 }
 
 const workflowHashes = new Map<string, string>()

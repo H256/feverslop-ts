@@ -1,12 +1,17 @@
 # A GitHub release for every tag, with the tag's section of CHANGELOG.md as notes.
 # The Forgejo push mirror carries tags but not releases, so GitHub builds them itself.
-# Run it by hand (workflow_dispatch) to create or update the release of every tag.
+# Run it by hand for one existing tag, or leave the tag empty to backfill all releases.
 name: Release
 
 on:
     push:
         tags: ['v*']
     workflow_dispatch:
+        inputs:
+            tag:
+                description: Existing version tag to publish (empty backfills all tags)
+                required: false
+                type: string
 
 permissions:
     contents: write
@@ -26,15 +31,27 @@ jobs:
             - name: Release from CHANGELOG.md
               env:
                   GH_TOKEN: ${{ github.token }}
+                  RELEASE_TAG: ${{ inputs.tag }}
               run: |
-                  if [ "$GITHUB_REF_TYPE" = tag ]; then tags="$GITHUB_REF_NAME"; else tags=$(git tag -l 'v*' --sort=v:refname); fi
-                  for tag in $tags; do
-                    title=$(grep -m1 "^## $tag " CHANGELOG.md | sed 's/^## //')
-                    if [ -z "$title" ]; then echo "::warning::$tag has no section in CHANGELOG.md"; continue; fi
+                  if [ "$GITHUB_REF_TYPE" = tag ]; then RELEASE_TAG="$GITHUB_REF_NAME"; fi
+                  if [ -n "$RELEASE_TAG" ]; then
+                    git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"
+                    tags="$RELEASE_TAG"
+                  else
+                    tags=$(git tag -l 'v*' --sort=v:refname)
+                  fi
+                  while IFS= read -r tag; do
+                    [ -n "$tag" ] || continue
+                    title=$(awk -v t="$tag" '/^## / && $2 == t { print substr($0, 4); exit }' CHANGELOG.md)
+                    if [ -z "$title" ]; then
+                      echo "::warning::$tag has no section in CHANGELOG.md"
+                      [ -z "$RELEASE_TAG" ] || exit 1
+                      continue
+                    fi
                     awk -v t="$tag" '/^## /{on = ($2 == t); next} on' CHANGELOG.md > notes.md
                     if gh release view "$tag" >/dev/null 2>&1; then
                       gh release edit "$tag" --title "$title" --notes-file notes.md
                     else
                       gh release create "$tag" --verify-tag --title "$title" --notes-file notes.md
                     fi
-                  done
+                  done <<< "$tags"

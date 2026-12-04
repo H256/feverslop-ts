@@ -110,7 +110,9 @@ test('library shows details, filters, recovers from a failed request and asks be
     usedBy: [{kind: 'film', id: 'demo', role: 'lead'}],
   }
   await page.route('**/api/library/assets', route =>
-    fail ? route.fulfill({status: 503, json: {error: 'Library unavailable'}}) : route.fulfill({json: {dir: '/fixture', assets: [asset], songs: [{id: 'demo', name: 'Demo song', stems: 0, lines: 0, byHand: 0, usedBy: []}]}}),
+    fail
+      ? route.fulfill({status: 503, json: {error: 'Library unavailable'}})
+      : route.fulfill({json: {dir: '/fixture', assets: [asset], songs: [{id: 'demo', name: 'Demo song', stems: 0, lines: 0, byHand: 0, usedBy: []}]}}),
   )
   await page.route('**/api/library/create', route => {
     posts.push(route.request().url())
