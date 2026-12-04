@@ -176,6 +176,12 @@ const commands: Record<string, CommandSpec> = {
             'Check this machine: the settings, the LLM and ComfyUI servers, ffmpeg and uv - what is ready, and what to do about what is not. Only reads.',
         json: true,
     },
+    lab: {
+        args: '(--preset=<name> | --place=... --action=...) [--person=...] [--say=...] [--sound=...] [--style=...] [--seconds=5] [--seed=] [--final] [--start=pic.png] [--workflows=a,b] [--comfy=a,b] [--per-server] [--dry-run] | --list | --presets | --use=<lab> --project=<id> --shot=<id>',
+        description:
+            'The Lab: one clip by hand, outside any project, and the same input on several workflows side by side. Writes labs/<name>/ with a compare sheet.',
+        json: true,
+    },
     status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},
     inspect: {args: '<project-id> <clip-id> [--json] [--film]', description: 'Inspect one clip, its references and prompt.', json: 'consumed'},
     stats: {

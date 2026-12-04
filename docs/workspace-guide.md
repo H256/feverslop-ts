@@ -378,6 +378,15 @@ A sensible way:
 
 The variants appear in the choice next to the play time as **Clips: refine-fullhd**, the finished videos as **Refinish refine-fullhd 48 fps finished**. The options for the terminal are in the [README](../README.md#making-an-older-project-over).
 
+## The Lab
+
+**Lab** in the top bar renders one clip from your own words, outside any project. On the left: a **Preset** (a person in the
+shot, continuing from a frame, a line to the camera, a musician playing, a landscape, an object) fills the fields; you change
+style, place, person, camera, what happens by the second, a line, the sound, length, seed, draft or final, and may drop in
+a start picture or your own pictures of person and place. Choose workflows and press **Render**, or **Render on all
+workflows to compare**; several renders wait in a queue. On the right: the clips side by side, the prompt, and **Use in a
+project**, which adds the settings as an instruction for one shot of a music video ([what it does](comfyui.md#the-lab-one-clip-by-hand)).
+
 ## Before publishing: the Post-work tab
 
 Everything done to a finished video before it is published is on the **Post-work** tab, in the order recommended: **AI marker**, **Title card and credits**, **Intro** and **YouTube text**. Every step is a card with its form. The first one not made yet is open; a step is *made* once any video of the project went through it, and its head names the newest such file.

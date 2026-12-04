@@ -12,6 +12,7 @@ import type {
   ProjectListing,
   RunInfo,
 } from '../../../shared/workspace'
+import type {LabAsk, LabRun, LabView} from '../../../shared/lab'
 import {getJson, postForm, postJson} from './http'
 import {projectRoot} from './urls'
 
@@ -26,6 +27,11 @@ export const workspace = {
   setup: (signal?: AbortSignal) => getJson<SetupView>('/api/setup', signal),
   /** A change of them: bun run setup <command> --… */
   changeSetup: (change: SetupChange) => postJson<{said: string[]}>('/api/setup', change),
+  /** The Lab (#1276): its presets, workflows and runs; a render, a stop, and the settings taken to a shot. */
+  lab: (signal?: AbortSignal) => getJson<LabView>('/api/lab', signal),
+  renderLab: (asked: LabAsk) => postJson<LabRun>('/api/lab', asked),
+  stopLab: () => postJson<LabRun>('/api/lab/stop', {}),
+  useLab: (asked: {lab: string; project: string; shot: string}) => postJson<{said: string[]}>('/api/lab/use', asked),
   /** A new music video, made by `bun run init` with these as its options. */
   createProject: (project: NewProject) => postJson<{id: string}>('/api/projects/new', project),
   /** A song chosen in the form of a new music video, sent - the page cannot say where the file is (#939). `file` is where the server put it. */
