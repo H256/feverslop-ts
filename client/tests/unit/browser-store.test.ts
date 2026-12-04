@@ -41,7 +41,9 @@ test('blocked browser storage reads as nothing and writes nothing instead of thr
 
 test('a working storage keeps what is written', () => {
   const data = new Map<string, string>()
-  g.window = {localStorage: {getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k)}}
+  g.window = {
+    localStorage: {getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k)},
+  }
   try {
     viewerStore.set('a', 'b')
     expect(viewerStore.get('a')).toBe('b')

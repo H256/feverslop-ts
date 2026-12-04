@@ -28,6 +28,12 @@ test('measurements go to the one central file, with their project', () => {
     expect(read[0]).toMatchObject({v: 2, project: 'dwarfs', seconds: 12.5, variant: 'abc', server: 'gpu1'})
 })
 
+test('a fresh settings directory has no timing history', () => {
+    delete process.env.FEVERSLOP_TIMINGS
+    process.env.FEVERSLOP_SETTINGS = join(dir, 'missing', 'settings.json')
+    expect(readTimings()).toEqual([])
+})
+
 test('nothing is written before a project is set', () => {
     recordTiming({kind: 'clip', name: 'x', seconds: 1})
     expect(existsSync(timingsFile())).toBe(false)
