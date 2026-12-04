@@ -48,8 +48,10 @@ const groups = computed(() => GROUPS.map(([id, name]) => ({id, name, looks: prop
 
 <style scoped>
 .lt {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
   min-width: 0;
 }
 .lt-group h4 {
@@ -58,9 +60,12 @@ const groups = computed(() => GROUPS.map(([id, name]) => ({id, name, looks: prop
   color: var(--muted);
 }
 .lt-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
+}
+.lt-grid .lt-tile {
+  width: 130px;
 }
 .lt-tile {
   display: flex;
@@ -86,7 +91,8 @@ const groups = computed(() => GROUPS.map(([id, name]) => ({id, name, looks: prop
   outline-offset: 1px;
 }
 .lt-none {
-  justify-self: start;
+  flex-basis: 100%;
+  max-width: max-content;
   padding: var(--space-1) var(--space-3);
 }
 .lt-tile img,
@@ -108,6 +114,7 @@ const groups = computed(() => GROUPS.map(([id, name]) => ({id, name, looks: prop
   font-size: var(--text-xs);
 }
 .lt-note {
+  flex-basis: 100%;
   margin: 0;
   font-size: var(--text-s);
 }
