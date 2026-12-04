@@ -12,10 +12,9 @@ gives the estimate for yours, from the runs it has measured.
 
 1. In a terminal, `bun run setup` connects the servers. In the workspace, **Machine** on the start page shows what is still missing and how to fix it.
 2. **New music video**: give a name and a song, then **Create**.
-3. Plan stage by stage with **Plan the story**, **Plan the cast** and **Plan the look** under the tabs - or all at once with **Plan everything**. Look at each page before the next.
-4. **Render the pictures** and check the people and places on **References**.
-5. On **Timeline**, click the first clip, open **Render** and **Render** it. Look at it before the GPU time of all of them.
-6. **Render missing** renders the rest; then the **Next** bar assembles the final video.
+3. Under the tabs the stage bar shows the route: Story, Cast, Look, Shots, Render, Finish. Its main button, first **Plan the story**, goes on to the next stop: after the cast. Look at **Story** and **Casting** then. (**Make the video…** says what each stage takes and lets you set other stops.)
+4. **Continue** plans the look, renders the pictures of the people and places, plans the shots and renders one trial clip, then stops. Check the pictures on **References** and the clip on **Timeline** before the GPU time of all of them.
+5. **Continue** again renders the rest and assembles the final video.
 
 ## Fix one clip
 
