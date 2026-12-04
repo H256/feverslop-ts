@@ -378,6 +378,28 @@ A sensible way:
 
 The variants appear in the choice next to the play time as **Clips: refine-fullhd**, the finished videos as **Refinish refine-fullhd 48 fps finished**. The options for the terminal are in the [README](../README.md#making-an-older-project-over).
 
+## Storyboard views
+
+With **Storyboard** on (below the timeline, under *Show*), the head of the board switches between four views of the same
+clips:
+
+- **Board** - the clips as cards under their beats.
+- **Chains** - a row per chain: a clip and the clips that go on from it. The margin says the number, what it is about, its
+  time and how many clips are rendered; a click marks the chain. A card shows the clip's last frame, **▶** plays it with
+  sound, and tags say: not rendered, stale, pinned, flagged, how many takes there are, how long it rendered, and *already
+  shot* for a clip the last render run took over.
+- **Script** - every shot as text, with a search and the filters **Not rendered**, **With lines**, **Pinned**,
+  **Flagged**. Ctrl or Shift on a clip marks several; their panel sets **Shot size** or the **Camera**, **Pin**s their
+  renders, or **Plan again**. **Plan the unpinned again** plans every beat without a pinned clip.
+- **Shot types** - every shot with time, section, length and the sung words; **Singing**, **Playing** or **Insert** with
+  one click. It is a direct edit as in Direction: the shot stays, its clip turns stale.
+
+**Pictures** opens every picture of the project: ← → move, Esc closes.
+
+The same from the terminal: `bun run status <id> --chains`, `--types`, `--filter=not-rendered,with-lines,pinned,flagged
+--search=words`; `bun run direction <id> --type=insert --scope=shot:beat-03:shot2` (and `--camera="…"`);
+`bun run versions <id> slot-007 --pin | --unpin`.
+
 ## Before publishing: the Post-work tab
 
 Everything done to a finished video before it is published is on the **Post-work** tab, in the order recommended: **AI marker**, **Title card and credits**, **Intro** and **YouTube text**. Every step is a card with its form. The first one not made yet is open; a step is *made* once any video of the project went through it, and its head names the newest such file.

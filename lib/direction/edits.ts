@@ -64,6 +64,33 @@ export function applyEdit(data: Record<string, unknown>, edit: DirectionEdit, na
         if (next.hands === id) delete next.hands
         return {data: next, mentions: namesIn(next, nameOf(id), id)}
     }
+    if (edit.camera) return data.camera === edit.camera ? {} : {data: {...data, camera: edit.camera}}
+    if (edit.type) {
+        if (film) return {issue: 'a film has no shot types'}
+        const characters = (data.characters ?? []) as string[]
+        const people = (data.people ?? {}) as Record<string, Person>
+        if (edit.type === 'insert') {
+            if (!characters.length) return {}
+            const next: Record<string, unknown> = {...data, characters: [], people: {}}
+            delete next.hands
+            // the words that still name somebody are the language model's to rewrite, as for a person taken out
+            return {data: next, mentions: characters.some(id => namesIn(next, nameOf(id), id))}
+        }
+        if (!characters.length) return {issue: `nobody is in this shot: put somebody in first, then it can be a ${edit.type} shot`}
+        const [wanted, other] = edit.type === 'singing' ? (['singing', 'playing'] as const) : (['playing', 'singing'] as const)
+        if (characters.some(id => people[id]?.[wanted] === true) && !characters.some(id => people[id]?.[other] === true)) return {}
+        // who did the one does the other now; with nobody doing either, the first of the shot
+        const doers = characters.filter(id => people[id]?.singing === true || people[id]?.playing === true)
+        const chosen = doers.length ? doers : characters.slice(0, 1)
+        const next = {...people}
+        for (const id of chosen) {
+            const person: Person = {...next[id], [wanted]: true}
+            delete person[other]
+            if (other === 'playing') delete person.plays
+            next[id] = person
+        }
+        return {data: {...data, people: next}}
+    }
     if (edit.size) {
         const framing = SIZE_FRAMING[edit.size]
         if (data.framing === framing && (film || data.size === edit.size)) return {}
@@ -100,6 +127,8 @@ export function describeEdit(edit: DirectionEdit, nameOf: (id: string) => string
     if (edit.remove) return `${nameOf(edit.remove)} is not in the picture`
     if (edit.add) return `${nameOf(edit.add)} is in the picture`
     if (edit.size) return `the shot is a ${SIZE_FRAMING[edit.size]}`
+    if (edit.camera) return `the camera: ${edit.camera}`
+    if (edit.type) return edit.type === 'insert' ? 'nobody is seen in it' : `somebody is ${edit.type} in it`
     return 'nothing'
 }
 

@@ -1,5 +1,6 @@
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
-import {dirname, relative} from 'node:path'
+import {dirname, join, relative} from 'node:path'
+import {writeJsonFile} from '../json-file.ts'
 import {clipVersions, pictureVersions, restoreClipVersion, restorePictureVersion} from '../archive.ts'
 import {withProjectLock} from '../lock.ts'
 import {clipRequestFile} from '../previous-output.ts'
@@ -40,6 +41,25 @@ export async function pickVersion(target: EditorTarget, id: string, version: str
         found.kind === 'clip' ? restoreClipVersion(target.dir, id, version) : restorePictureVersion(target.dir, found.job, version, sheetOf(found.job)),
     )
     return {picked: version, putAway: relative(target.dir, result.putAway).replace(/\\/g, '/')}
+}
+
+/**
+ * A rendered clip pinned (#1275): its sidecar says so, and the pipeline leaves it alone - never stale, never rendered again by a
+ * refresh. Unpinned, it is compared with the plan again.
+ */
+export async function pinClip(target: EditorTarget, id: string, pinned: boolean): Promise<{pinned: boolean; changed: boolean}> {
+    if (!CLIP_ID.test(id)) throw new Error(`no clip ${id}`)
+    const file = join(target.dir, 'videos', `${id}.mp4.json`)
+    if (!existsSync(file)) throw new Error(`${id} is not rendered: there is nothing to pin`)
+    return withProjectLock(target.dir, target.id, () => {
+        const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>
+        if ((record.pinned === true) === pinned) return {pinned, changed: false}
+        if (!pinned && record.source === 'user') throw new Error(`${id} is a file of your own: it stays as it is`)
+        if (pinned) record.pinned = true
+        else delete record.pinned
+        writeJsonFile(file, record)
+        return {pinned, changed: true}
+    })
 }
 
 /** A film clip's own choice: in clip-overrides/<clip>.json, read by the next plan run. */

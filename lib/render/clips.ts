@@ -209,6 +209,8 @@ export async function renderClip(r: Renderer, clip: ClipRequest, stemFiles: Reco
                 renderedFrames: rendered.frames,
                 size: `${rendered.width}x${rendered.height}`,
                 request: clipRequestRef(clip.id),
+                // how long the render took, for the storyboard (#1275) - a resumed job only says its wait
+                ...(r.renderMs.get(target) ? {seconds: Math.round(r.renderMs.get(target)! / 1000)} : {}),
             },
             null,
             2,

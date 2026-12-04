@@ -177,7 +177,8 @@ export type EditorClip = {
     audio: {label: string; stem?: string; songStart: number; songEnd: number}[]
     dropped: string[]
     // moved (#769): rendered for another part of the song - the seconds it is off, later (+) or earlier (-) in the song
-    video?: {file: string; v: number; workflow?: string; size?: string; seed?: number; renderedFrames?: number; moved?: number}
+    video?: {file: string; v: number; workflow?: string; size?: string; seed?: number; renderedFrames?: number; moved?: number; pinned?: boolean; took?: number}
+    versions?: number // the takes put away: older versions of it (#1275)
     firstFrame?: Media
     lastFrame?: Media
     marks: EditorMark[]

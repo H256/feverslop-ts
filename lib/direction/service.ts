@@ -174,7 +174,11 @@ function validateRule(r: DirectionRule) {
 function validateEdit(e: DirectionEdit) {
     if (!e || typeof e.id !== 'string' || !e.id.trim()) throw Error('edit requires id')
     validateRule({id: e.id, text: 'edit', scope: e.scope})
-    if ([e.remove, e.add, e.size].filter(v => v !== undefined).length !== 1) throw Error('an edit removes a character, adds one or sets the size')
+    if ([e.remove, e.add, e.size, e.camera, e.type].filter(v => v !== undefined).length !== 1)
+        throw Error('an edit removes a character, adds one, or sets the size, the camera or the shot type')
+    if (e.camera !== undefined && (typeof e.camera !== 'string' || !e.camera.trim() || e.camera.length > 300 || /[\n\r\0]/.test(e.camera)))
+        throw Error('invalid camera: one line')
+    if (e.type !== undefined && !['singing', 'playing', 'insert'].includes(e.type)) throw Error('invalid shot type: singing, playing or insert')
     if (e.remove !== undefined && (typeof e.remove !== 'string' || !e.remove)) throw Error('invalid character to remove')
     if (e.add !== undefined && (typeof e.add !== 'string' || !e.add)) throw Error('invalid character to add')
     // into one shot only: a beat or clips get people with --with (the beat planned again), which stages them with everyone

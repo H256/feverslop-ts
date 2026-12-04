@@ -181,3 +181,9 @@ For rules and direct edits over several shots, open **Direction** in a project's
 The workspace calls the same direction operations as the CLI and starts the CLI for the LLM preview. Project locks prevent concurrent CLI and workspace writes. No direction action starts GPU rendering.
 
 Film dialogue can split one planned shot into several rendered parts. When a timeline shot cannot be mapped unambiguously to the plan, its direct link is omitted; open Direction from project navigation and select the source shot there.
+
+## Shot types and cameras
+
+`--type=singing|playing|insert` and `--camera="…"` are direct edits like `--size`: applied by code to every shot of the
+scope, kept when the shots are planned again. A type switches who does what in the shot (the first of the shot when nobody
+did either); `insert` takes everybody out of the picture, and words that still name them are rewritten by a preview.

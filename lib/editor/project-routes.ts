@@ -17,7 +17,7 @@ import {readFineWaveform} from '../waveform.ts'
 import {assetSources} from './asset-sources.ts'
 import {askLayers} from '../cast-stems.ts'
 import {writeBeatCast} from './beat-cast.ts'
-import {pickVersion, writeClipTransition, writeOverride} from './choices.ts'
+import {pickVersion, pinClip, writeClipTransition, writeOverride} from './choices.ts'
 import type {Transition} from '../transitions.ts'
 import {dryRun, replaceDryRun} from './dry-run.ts'
 import {json, mediaFile, readWaveform, runEvents, stripColors} from './http.ts'
@@ -402,6 +402,12 @@ export const PROJECT_ROUTES: readonly Route[] = [
         },
     },
     {method: 'POST', path: 'versions/:id/pick', changes: [pickVersion], handle: pick},
+    {
+        method: 'POST',
+        path: 'versions/:id/pin',
+        changes: [pinClip],
+        handle: async c => json(await pinClip(c.target, c.id, (await c.body<{pinned?: unknown}>()).pinned === true)),
+    },
     {
         method: 'POST',
         path: 'references/:id/rerender',

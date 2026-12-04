@@ -110,7 +110,16 @@ const sized = (size: DirectionSize) =>
   ])
 const unedit = (edit: DirectionEdit) => saveEdits((view.value?.edits ?? []).filter(e => e.id !== edit.id))
 const removeRule = (rule: DirectionRule) => work(() => api.saveDirection((view.value?.rules ?? []).filter(r => r.id !== rule.id)))
-const describeEdit = (e: DirectionEdit) => (e.remove ? `${nameOf(e.remove)} out of the shot` : e.add ? `${nameOf(e.add)} into the shot` : `size: ${e.size}`)
+const describeEdit = (e: DirectionEdit) =>
+  e.remove
+    ? `${nameOf(e.remove)} out of the shot`
+    : e.add
+      ? `${nameOf(e.add)} into the shot`
+      : e.camera
+        ? `camera: ${e.camera}`
+        : e.type
+          ? `type: ${e.type}`
+          : `size: ${e.size}`
 </script>
 
 <template>
