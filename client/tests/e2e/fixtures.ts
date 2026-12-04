@@ -86,7 +86,10 @@ export const project: EditorProject = {
     },
     description: {about: '', story: true, facts: true, hardware: '', extra: [], tags: ['AIgenerated', 'feverslop']},
     mix: {musicVolume: 1, clipVolume: -1, music: '', musicOffset: 0, fadeIn: 0, fadeOut: 0, duck: false, sounds: []},
-    finish: {on: false, picture: {look: 'none', lut: '', colorMatch: 0, exposure: 0, contrast: 1.03, saturation: 1.03, temperature: 0, vignette: 0, sharpen: 0.4, grain: 0}},
+    finish: {
+      on: false,
+      picture: {look: 'none', lut: '', colorMatch: 0, exposure: 0, contrast: 1.03, saturation: 1.03, temperature: 0, vignette: 0, sharpen: 0.4, grain: 0},
+    },
     introFound: 'input/intro.mp4',
     markers: ['generated-white', 'generated-white50', 'basic-black'],
     edits: [],

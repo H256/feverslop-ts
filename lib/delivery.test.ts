@@ -81,9 +81,20 @@ describe('the inserts', () => {
         const ask = async (options: {input: string | unknown}) => {
             const n = (String(options.input).match(/"action":"[a-j]"/g) ?? []).length
             asked.push(n)
-            return {shots: [{action: 'rain on the glass', framing: 'close-up'}, {action: '{Mara} again', framing: 'x'}].slice(0, n)}
+            return {
+                shots: [
+                    {action: 'rain on the glass', framing: 'close-up'},
+                    {action: '{Mara} again', framing: 'x'},
+                ].slice(0, n),
+            }
         }
-        const input = {delivery: {...cinema, inserts: 0.4, singer: 1}, order: ['b2'], plans: {b2: plans.b2!}, characters: [{id: 'mara', name: 'Mara', role: ''}], record}
+        const input = {
+            delivery: {...cinema, inserts: 0.4, singer: 1},
+            order: ['b2'],
+            plans: {b2: plans.b2!},
+            characters: [{id: 'mara', name: 'Mara', role: ''}],
+            record,
+        }
         const result = await applyDelivery(input, ask as never)
         expect([result.chosen, result.written, measure(result.plans).faceless]).toEqual([2, 1, 1])
         await applyDelivery(input, ask as never)
