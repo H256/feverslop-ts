@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpLine from '../../components/HelpLine.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
 import {computed, reactive, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
@@ -150,6 +151,7 @@ const copy = toasts.guard(async (text: string) => {
     <PageBar title="Post-work">
       <span class="muted">Optional, for publishing. Each step writes a new file next to the video it starts from - nothing is overwritten.</span>
     </PageBar>
+    <HelpLine id="Post-work/Steps" />
     <CalloutBox v-if="!sources.length" kind="warn">There is no final video yet: render it on the Timeline first.</CalloutBox>
     <SplitLayout side="minmax(320px, 440px)" sticky label="What the steps made">
       <ol class="pw-steps">
@@ -174,7 +176,10 @@ const copy = toasts.guard(async (text: string) => {
             <LabelForm v-if="step === 'label'" :draft="drafts.label" :finals="sources" :markers="postwork.markers" />
             <CreditsForm v-else-if="step === 'credits'" :draft="drafts.credits" :finals="sources" :markers="postwork.markers" :kind="kind" />
             <IntroForm v-else-if="step === 'intro'" :draft="drafts.intro" :finals="sources" :found="postwork.introFound" />
-            <DescriptionForm v-else :draft="drafts.description" :finals="sources" />
+            <template v-else>
+              <HelpLine id="Post-work/YouTube text" />
+              <DescriptionForm :draft="drafts.description" :finals="sources" />
+            </template>
             <div class="pw-actions">
               <button class="btn primary" :disabled="!sources.length" @click="run(step)">{{ STEP_INFO[step].confirm }}</button>
               <span v-if="busy" class="muted">A run is going on - this one can wait in the queue behind it.</span>

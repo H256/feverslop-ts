@@ -108,7 +108,7 @@ defineExpose({edit, clear, editing})
       :view="view"
       :film="film"
     />
-    <FormField v-if="kind !== 'character'" label="Only for character"
+    <FormField v-if="kind !== 'character'" label="Only for character" help="Direction/Only for character"
       ><select v-model="characterId">
         <option value="">Everyone in scope</option>
         <option v-for="c in view.characters" :key="c.id" :value="c.id">{{ c.name }}</option>

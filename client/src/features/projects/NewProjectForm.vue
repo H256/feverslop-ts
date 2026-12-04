@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpTip from '../../components/HelpTip.vue'
 import {computed, ref} from 'vue'
 import type {LibraryEntry, LibrarySongEntry} from '../../../../shared/workspace'
 import CastRefsField from './CastRefsField.vue'
@@ -134,7 +135,7 @@ const language = computed(() => languageLabel(props.draft.language))
         </div>
       </DisclosureBox>
     </template>
-    <h3 class="np-head">Singing</h3>
+    <h3 class="np-head">Singing <HelpTip id="Start/Song" /></h3>
     <FormField :label="draft.from === 'idea' ? 'Who sings the song' : 'Who sings in the song (the story casts to match)'">
       <select v-model="draft.voice" aria-label="Who sings the song">
         <option value="auto">{{ draft.from === 'idea' ? 'Leave it to the LLM' : 'Leave it open' }}</option>
@@ -145,7 +146,7 @@ const language = computed(() => languageLabel(props.draft.language))
     </FormField>
     <div class="np-pair">
       <fieldset class="np-singers">
-        <legend>Who sings on screen</legend>
+        <legend>Who sings on screen <HelpTip id="Start/Singers on screen" /></legend>
         <label><input v-model="draft.singersMode" type="radio" value="nobody" /> Nobody</label>
         <label><input v-model="draft.singersMode" type="radio" value="auto" /> Chosen from the song by the plan</label>
         <label><input v-model="draft.singersMode" type="radio" value="names" /> These people:</label>

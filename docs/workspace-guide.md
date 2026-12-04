@@ -1,6 +1,6 @@
 # Guide: the workspace
 
-The workspace shows every project and film in the browser. You see a video as a whole on a timeline and can render single parts of it again without the plan changing. This guide walks through the usual tasks; the labels are written as the page shows them. Every option in detail is in the [README](../README.md#the-workspace).
+The workspace shows every project and film in the browser. You see a video as a whole on a timeline and can render single parts of it again without the plan changing. This guide walks through the usual tasks; the labels are written as the page shows them. Every option in detail is in the [README](../README.md#the-workspace). The same by what you want to do is in the [guide by task](tasks.md). Both are in the workspace under **Help**, which opens the part for the page you are on; the **?** at a field explains it ([the texts](workspace-help.md)).
 
 ## Starting it
 

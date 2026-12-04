@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {GUIDE_SECTIONS} from '../lib/help'
 import {computed} from 'vue'
 import {RouterLink, useRoute} from 'vue-router'
 import {ChromeService} from '../services/chrome'
@@ -14,7 +15,12 @@ import ThemeSwitch from './ThemeSwitch.vue'
 const {title, themeChanged} = ChromeService.use()
 const version = __APP_VERSION__
 const route = useRoute()
-const workspacePage = computed(() => ['/', '/library', '/stats'].includes(route.path))
+const workspacePage = computed(() => ['/', '/library', '/stats', '/help'].includes(route.path))
+// the part of the guide for the page one is on (#1273); on Help itself the tasks
+const help = computed(() => {
+  const section = GUIDE_SECTIONS[String(route.name ?? '')]
+  return section ? {path: '/help', query: {doc: 'guide'}, hash: `#${section}`} : {path: '/help'}
+})
 </script>
 
 <template>
@@ -33,6 +39,9 @@ const workspacePage = computed(() => ['/', '/library', '/stats'].includes(route.
       </template>
       <nav id="top-nav" class="nav tabs" aria-label="Project" />
       <div class="spacer" />
+      <RouterLink class="help-link" :to="help" :aria-current="route.path === '/help' ? 'page' : undefined" title="The part of the guide for this page"
+        >Help</RouterLink
+      >
       <div class="machine">
         <ServerStatus />
         <ThemeSwitch @changed="themeChanged" />

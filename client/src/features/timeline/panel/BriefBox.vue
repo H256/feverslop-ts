@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpTip from '../../../components/HelpTip.vue'
 import {computed, reactive} from 'vue'
 import {useUnsavedChanges} from '../../../composables/useUnsavedChanges'
 import {withNames} from '../../../lib/format'
@@ -67,6 +68,7 @@ const hint = computed(() => {
         <button class="btn mini" :disabled="d.blocked" @click="ask('another')">Another version</button>
         <button v-if="pinned" class="btn mini" :disabled="d.blocked" @click="d.unedit(pinned)">Unpin my words</button>
       </template>
+      <HelpTip id="Timeline/Brief" />
     </div>
     <p id="brief-hint" class="muted">{{ hint }}</p>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpLine from '../../components/HelpLine.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import {computed, h, reactive, ref} from 'vue'
@@ -118,6 +119,7 @@ function change(next: Partial<ListFilter>, replace = false) {
       <button class="btn" @click="newFilm"><AppIcon name="add" />New film</button>
       <button class="btn primary" @click="newProject"><AppIcon name="add" />New music video</button>
     </PageBar>
+    <HelpLine id="Start/New video" />
     <!-- something a run needs is not there: said before a first run fails on it -->
     <CalloutBox v-if="missing.length" kind="warn" as="div" class="pp-machine">
       <span>{{ missing[0]!.what }}: {{ missing[0]!.found }}</span>

@@ -204,6 +204,7 @@ cached project runs without either.
 - [docs/custom-workflows.md](docs/custom-workflows.md) – adding your own ComfyUI workflows as code
 - [docs/film.md](docs/film.md) – the experimental short-film pipeline (`bun run film:init`, `bun film.ts`): idea or screenplay → film
 - [docs/postwork.md](docs/postwork.md) – optional steps on the finished video for publishing: the AI marker the EU AI Act asks for on a deep fake
+- [docs/tasks.md](docs/tasks.md) – the workspace by task: from an empty machine to the first video, fix one clip, your own character, disk space
 - [docs/recipes.md](docs/recipes.md) – short answers to common tasks: fix one clip, portrait video, 60 fps, cheap iteration, the same band in every song
 - [docs/minimax-h3-video-prompt-writing-guide.md](docs/minimax-h3-video-prompt-writing-guide.md) – the prompt format the clip requests follow
 - [docs/development.md](docs/development.md) – for working on the code: layout, adding a step, tests, principles

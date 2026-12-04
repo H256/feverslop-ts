@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpLine from '../../components/HelpLine.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import {computed, ref} from 'vue'
@@ -184,6 +185,8 @@ const clearLeftovers = (only?: Item) =>
             <AppIcon name="preview" />Preview changes
           </button>
         </div>
+
+        <HelpLine v-if="!view.proposal" id="Direction/Preview changes" />
 
         <div class="filters">
           <input v-model="filterText" type="search" placeholder="Filter by words, beat or shot" aria-label="Filter" />

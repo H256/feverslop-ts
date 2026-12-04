@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpTip from '../../../components/HelpTip.vue'
 import {computed, ref, watch} from 'vue'
 import {RouterLink} from 'vue-router'
 import type {EditorClip, EditorPicture, EditorReference} from '../../../../../shared/workspace'
@@ -88,7 +89,7 @@ const drop = toasts.guard(async (event: DragEvent, picture: EditorPicture) => {
 
 <template>
   <div class="section">
-    <h3>Pictures</h3>
+    <h3>Pictures <HelpTip id="Timeline/Pictures" /></h3>
     <div class="refs">
       <button
         v-for="picture in clip.pictures"

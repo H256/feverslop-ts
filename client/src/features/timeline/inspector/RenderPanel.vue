@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpLine from '../../../components/HelpLine.vue'
 import CalloutBox from '../../../components/CalloutBox.vue'
 import {computed} from 'vue'
 import type {EditorClip} from '../../../../../shared/workspace'
@@ -72,6 +73,7 @@ const compareRefined = (version: EditorClip['refined'][number]) =>
     <button class="btn" @click="actions.preview([clip], clip.id)">{{ clip.preview ? 'Preview again' : 'Preview' }}</button>
     <button v-if="clip.video" class="btn" :aria-pressed="pinned" :title="TERMS.Pinned" @click="pin">{{ pinned ? 'Unpin' : 'Pin' }}</button>
   </div>
+  <HelpLine id="Timeline/Render buttons" />
   <RetakeSection v-if="clip.video" :key="clip.id" :clip="clip" />
   <TransitionSection v-if="project.kind === 'music'" :key="`t-${clip.id}`" :clip="clip" />
   <div v-if="clip.refined.length" class="section">
@@ -127,6 +129,7 @@ const compareRefined = (version: EditorClip['refined'][number]) =>
   </div>
   <details class="section">
     <summary>Model prompt</summary>
+    <HelpLine id="Timeline/Model prompt" />
     <PromptPanel :clip="clip" />
   </details>
   <div class="section">

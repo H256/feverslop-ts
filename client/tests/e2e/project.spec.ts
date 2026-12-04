@@ -756,7 +756,7 @@ test('post-work: the AI marker is put on a finished video, from the settings of 
   await expect(page).toHaveURL(/\/p\/music\/demo\/postwork$/)
   // the first step is open: the finished video by default, and what the project has set
   await expect(step(page)).toContainText('AI marker')
-  await expect(step(page).getByLabel('From')).toHaveValue('demo-finished.mp4')
+  await expect(step(page).getByRole('combobox', {name: /^From/})).toHaveValue('demo-finished.mp4')
   await expect(step(page).getByLabel('Marker')).toHaveValue('generated-white50')
   await step(page).getByLabel('When').selectOption('interval')
   await step(page).getByLabel('Every (seconds)').fill('30')
@@ -792,10 +792,10 @@ test('post-work: the steps chain - each starts from what the step before wrote -
   await page.goto(`${base}/p/music/demo/postwork`)
   // marker and credits are made: the intro is open, from the credits' video
   await expect(step(page)).toContainText('Intro')
-  await expect(step(page).getByLabel('From')).toHaveValue('demo-labeled-credits.mp4')
+  await expect(step(page).getByRole('combobox', {name: /^From/})).toHaveValue('demo-labeled-credits.mp4')
   // the credits start from the marker's video
   await page.getByRole('button', {name: /Title card and credits/}).click()
-  await expect(step(page).getByLabel('From')).toHaveValue('demo-labeled.mp4')
+  await expect(step(page).getByRole('combobox', {name: /^From/})).toHaveValue('demo-labeled.mp4')
   await page.getByRole('button', {name: /^3 Intro/}).click()
   await expect(step(page).getByLabel(/Intro \(path/)).toHaveAttribute('placeholder', 'input/intro.mp4 of this project')
   await step(page)

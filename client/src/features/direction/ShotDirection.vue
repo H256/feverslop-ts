@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpTip from '../../components/HelpTip.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import {computed, reactive, ref} from 'vue'
 import type {DirectionEdit, DirectionSize} from '../../../../shared/direction'
@@ -65,12 +66,14 @@ const framing = computed(() => [d.data.framing, d.data.camera].filter(Boolean).m
           >
             {{ size }}
           </button>
+          <HelpTip id="Timeline/Shot size" />
         </div>
         <div class="btn-row size">
           <label class="muted" for="sdn-camera">Camera</label>
           <input id="sdn-camera" v-model="camera" type="text" list="sdn-cameras" placeholder="the camera holds still" @keydown.enter="setCamera" />
           <datalist id="sdn-cameras"><option v-for="c in CAMERAS" :key="c" :value="c" /></datalist>
           <button class="btn mini" :disabled="d.blocked || !camera.trim()" @click="setCamera">Set</button>
+          <HelpTip id="Timeline/Camera" />
         </div>
 
         <h3>In the picture</h3>
