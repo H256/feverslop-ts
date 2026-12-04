@@ -9,6 +9,7 @@ To write your own workflows, see [custom-workflows.md](custom-workflows.md).
 ## Contents
 
 - [Setup](#setup)
+- [Checking a plan and its renders](#checking-a-plan-and-its-renders)
 - [Rendering](#rendering)
 - [Project config (`config.json`)](#project-config-configjson)
 - [What happens during a render](#what-happens-during-a-render)
@@ -74,6 +75,30 @@ To write your own workflows, see [custom-workflows.md](custom-workflows.md).
    bun run comfy:types
    bun run typecheck
    ```
+
+## Checking a plan and its renders
+
+```bash
+bun run check <id>               # the plan by code, every rendered clip measured - about a second each, nothing is rendered
+bun run check <id> --ask         # also: what only reading the shots tells, asked of the language model - one call per beat
+bun run check <id> --vision      # also: faces and singing mouths, seen by the model that reads pictures
+bun run check <id> --replan      # the marked beats planned again, once; what stays is a mark
+```
+
+What is found is a mark with its reason on the clip - in the terminal, on the timeline, in the clip panel, under *Only
+flagged* and in *Review*. It never blocks a render. `--no-write` only prints.
+
+| Mark | How it is found | Rendered again with `qaRetries` |
+|---|---|---|
+| a person acts who is not in the shot; a shot without an action; twice the same shot; more people than the size holds | code, from the plan's fields and `{Name}` tokens | - |
+| a clip goes on from another that does not say where it ends; a continuation in another place | code | - |
+| more than 3 actions in a shot; a walk without a direction; writing or a sign; a change of clothes | `--ask`: the model answers in fields, the code decides | - |
+| black frames; a picture that stands still | pixels | yes |
+| a fault of the picture (`contentCheck`); a face that is not the character's, not singing (`performerCheck`) | vision model | yes |
+| a jump without a planned cut; a long smear; almost still | pixels | no - only marked |
+
+A line longer than its clip is not checked: in a music video the song is the clock and a line may run into the next clip.
+Films are not covered by this command yet.
 
 ## Rendering
 
@@ -152,6 +177,7 @@ Every project can have a `projects/<project-id>/config.json`. All fields are opt
 | `preview`         | `{"scale": 0.25, "steps": 4}` | what `--preview` renders with: `scale` is a factor on the pixels (0.25 = half the width and height), `steps` the sampling steps of a workflow with the turbo LoRA. A two-pass workflow renders only its first pass, a workflow on the base model keeps its steps |
 | `leakRetries`     | `0`              | a rendered clip that came out as the reference pictures lined up on their grey studio backdrop (seed-dependent, rare) is put away in `old/leaks/` and rendered again with another seed, up to this many times. `0` = off. Needs `"seed": -1`. `bun run leak-scan <project-id>` looks through the clips already rendered and prints the command to render the flagged ones again |
 | `qaRetries`       | `0`              | every rendered clip is measured for black frames, a picture that stands still for 1.5 s or more, and a jump where its plan has no cut (`lib/clip-qa.ts`, ffmpeg only); what is found is in the log and in `videos/<clip>.checks.json`. With this set, a clip with black or standing frames is rendered again with a derived seed (seed + 7919, not a new random one), up to this many times, and the better take kept - the other goes to `old/qa/`. A jump is only said: our clips jump at their planned cuts a little early or late. `0` = off; above 2 is warned about, never lowered |
+| `performerCheck`  | `false`          | a music video's rendered clip is also looked at for its performer (`lib/checks/performer.ts`): the face against the character's picture (shots with one character, a face large enough to tell; the median of three frames) and the mouth while a line of one singer is sung. A fault is a finding like a black stretch: with `qaRetries` the clip is rendered again and the take with fewer faults kept, then the one whose face is closer. Off by default: calls per shot and sung line, and its false alarms are not measured widely yet |
 | `contentCheck`    | `false`          | every rendered clip is also looked at by the vision model (`lib/clip-content.ts`): a person drawn twice, and in a clip where a keyboard is played, a keyboard turned round - its player behind it, the keys toward the camera. A fault is a finding like a black stretch: with `qaRetries` the clip is rendered again with a derived seed and the better take kept. A preview (`--preview`) is checked too, the cheapest place for it: a wrong one is taken again, and the clip renders with the seed of the preview kept - the seed is no part of its fingerprint, a rendered clip stays current. Off by default: one call per clip, and the LLM server has to answer while the clips render |
 | `songWorkflow`    | `"yue2-song"`    | `--render=song`: a file name in `comfy/workflows/`, without `.ts` |
 | `songDuration`    | `-1`             | `--render=song`: the maximum length in seconds of the generated song - YuE2 cuts it off there, a shorter song ends by itself; `-1` = the workflow's own (360 s) |

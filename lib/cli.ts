@@ -176,6 +176,13 @@ const commands: Record<string, CommandSpec> = {
             'Check this machine: the settings, the LLM and ComfyUI servers, ffmpeg and uv - what is ready, and what to do about what is not. Only reads.',
         json: true,
     },
+    check: {
+        args: '<project-id> [--only=slot-001,...] [--plan|--clips] [--ask] [--vision] [--replan] [--no-write] [--json]',
+        description:
+            'Check the planned shots and the rendered clips of a music video: marks with their reason. --ask and --vision use the language model; --replan plans the marked beats again, once.',
+        json: true,
+        resumable: true,
+    },
     status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},
     inspect: {args: '<project-id> <clip-id> [--json] [--film]', description: 'Inspect one clip, its references and prompt.', json: 'consumed'},
     stats: {
