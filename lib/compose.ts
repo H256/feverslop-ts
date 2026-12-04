@@ -1320,6 +1320,10 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                         ? ` ${onStage.length > 1 ? (onStage.length === 2 ? 'Both are' : `All ${onStage.length} are`) : `${onStage[0]!.label} is`} on the stage, far from the camera and small in the picture; nobody of the band is among ${crowd.label} or near the camera.`
                         : ''
                 const at = (s: (typeof shot.focus)[number]) => personInFrame(s, shot.focus.indexOf(s))
+                // without an entry, a fixed place or a face to show, "in the frame" says nothing, and next to "is in it as well" it named
+                // one person twice - the video model drew them twice (aus-draht-wird-haut, slot-023)
+                const onlyInRest = (s: (typeof shot.focus)[number]) =>
+                    unstaged.includes(s) && !s.companions.length && !shot.singers.includes(s) && !((s.stationary || s.isGroup) && placeSet?.spots[s.id])
                 const framedList =
                     crowd && onStage.length
                         ? [
@@ -1327,9 +1331,12 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                               `far beyond ${crowd.label}, small on the stage: ${onStage.map(at).join('; ')}`,
                               ...shot.focus.filter(s => s !== crowd && !onStage.includes(s)).map(at),
                           ].join('; ')
-                        : shot.focus.map(personInFrame).join('; ')
+                        : shot.focus
+                              .filter(s => !onlyInRest(s))
+                              .map(at)
+                              .join('; ')
                 const inFrame = shot.focus.length
-                    ? `${viewClause} In frame: ${framedList}.${restClause}${stageClause}${behind}${propPictureClause}${holdClause}`
+                    ? `${viewClause}${framedList ? ` In frame: ${framedList}.${restClause}` : restClause.replace(' in it as well:', ' in it:')}${stageClause}${behind}${propPictureClause}${holdClause}`
                     : `${viewClause}${holdClause}`
 
                 if (performing) {

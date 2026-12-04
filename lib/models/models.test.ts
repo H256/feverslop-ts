@@ -137,9 +137,9 @@ describe('a models folder', () => {
     test('nothing leaves it: no "..", no link out, and what is removed goes to the trash', () => {
         const root = folder('root')
         for (const path of ['../x', 'vae/../../x', 'vae', '/etc/passwd', '.trash/a', 'vae\\a/b']) expect(() => modelPath(root, path)).toThrow()
-        writeFileSync(join(dir, 'outside'), 'x')
+        mkdirSync(join(dir, 'outside'), {recursive: true})
         mkdirSync(join(root, 'vae'), {recursive: true})
-        symlinkSync(join(dir, 'outside'), join(root, 'vae', 'link'))
+        symlinkSync(join(dir, 'outside'), join(root, 'vae', 'link'), 'junction') // a junction needs no right on Windows, elsewhere the type is ignored
         writeFileSync(join(root, 'vae', 'a.safetensors'), 'abc')
         writeFileSync(join(root, 'vae', 'b.safetensors.part'), 'ab')
         expect(listModelFiles(root)).toEqual([
