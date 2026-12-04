@@ -45,7 +45,7 @@ describe('what a rendered clip came out with (#405)', () => {
     test('the stats of a frame: mean, the 99th percentile and the difference to the frame before', () => {
         const frame = new Uint8Array(100).fill(10)
         frame[99] = 250
-        expect(frameStats(frame)).toEqual({mean: 12.4, peak: 10, diff: 0})
+        expect(frameStats(frame)).toEqual({mean: 12.4, peak: 10, diff: 0, sharp: 2.4})
         expect(frameStats(new Uint8Array(100).fill(20), new Uint8Array(100).fill(10)).diff).toBe(10)
     })
 })

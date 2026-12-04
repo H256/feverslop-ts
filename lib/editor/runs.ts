@@ -188,6 +188,9 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
         }
         case 'leak-scan':
             return {script: 'tools/leak-scan.ts', args: [id, ...KINDS[kind].flag]}
+        case 'check':
+            if (kind !== 'music') throw new Error('the plan and the renders of a music video are checked')
+            return {script: 'tools/check.ts', args: [id, ...(action.ask ? ['--ask'] : [])]}
         case 'texture-chains':
             return {script: 'tools/texture-chains.ts', args: [id, ...KINDS[kind].flag]}
         case 'check-style':
@@ -315,7 +318,7 @@ export class RunControl {
     start(target: EditorTarget, action: RunAction, servers?: string[], temporary: string[] = [], dropRefused = true): RunInfo {
         const run = () => {
             const {script, args} = runCommand(target, action)
-            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains'].includes(action.type), servers, temporary)
+            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains', 'check'].includes(action.type), servers, temporary)
         }
         return dropRefused ? this.dropping(temporary, run) : run()
     }

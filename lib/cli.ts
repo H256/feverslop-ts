@@ -180,6 +180,11 @@ const commands: Record<string, CommandSpec> = {
         args: '[list|pull|remove|stop|token|lora|companion] [<workflow>...] [--defaults|--all] [--comfy=name] [--replace] [--dry-run] [--dir=<folder>] [--json]',
         description:
             'The model files the workflows need, per render server: there, missing or of the wrong size. pull fetches the missing ones, resumable and checked; see docs/comfyui.md.',
+    },
+    check: {
+        args: '<project-id> [--only=slot-001,...] [--plan|--clips] [--ask] [--vision] [--replan] [--no-write] [--json]',
+        description:
+            'Check the planned shots and the rendered clips of a music video: marks with their reason. --ask and --vision use the language model; --replan plans the marked beats again, once.',
         json: true,
         resumable: true,
     },

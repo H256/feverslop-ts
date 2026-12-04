@@ -255,6 +255,15 @@ const DEFINITIONS: Definition[] = [
         note: 'A clip with black frames or a picture that stands still is rendered again with a derived seed, and the better take kept. 0 = off. Each retry is a whole render.',
     },
     {
+        key: 'performerCheck',
+        label: 'Check the performer',
+        group: 'Seed and retries',
+        control: 'select',
+        for: 'music',
+        choices: () => yesNo,
+        note: "The model that reads pictures looks at each rendered clip: a face that is not the character's, a mouth shut while its line is sung. With retries set, such a clip is rendered again and the better take kept. Calls per shot and sung line.",
+    },
+    {
         key: 'llm.model',
         label: 'Language model',
         group: 'Language model',

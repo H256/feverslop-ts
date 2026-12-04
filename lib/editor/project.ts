@@ -30,6 +30,8 @@ import {loadPostwork} from '../postwork/store.ts'
 import {finalParts, POSTWORK_ENDINGS} from '../postwork/video.ts'
 import {applyDirectionOverlay} from '../direction/service.ts'
 import {clipCheckMarks, type ClipCheckMark} from '../clip-checks.ts'
+import {allPlanFindings} from '../checks/run.ts'
+import {checkMarks, readChecks} from '../checks/store.ts'
 
 // What the workspace shows of one music video or film, in one shape for both: read from the project folder at every request,
 // nothing kept. The fast part (/api/project) only looks at which files are there; whether they are stale means hashing every
@@ -341,6 +343,8 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
     const scan = readScan(dir)
     const variants = refinedVariantsOf(dir)
     const {transitions} = readTransitions(dir)
+    // the plan and render checks (#1272): the code's are made here, the model's are read from output/checks.json
+    const checked = checkMarks(dir, allPlanFindings({requests, data}, readChecks(dir)))
     const clips = requests.map((clip, i): EditorClip => {
         const beat = data.beats?.find(b => b.id === clip.beatId)
         const plan = data.shotMoments?.[clip.beatId] && asBeatShots(data.shotMoments[clip.beatId]!)
@@ -392,7 +396,7 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
             video: videoOf(dir, clip.id, clip.frameStart),
             firstFrame: media(dir, boundaryFrameAsset(clip.id, 'ff')),
             lastFrame: media(dir, boundaryFrameAsset(clip.id, 'lf')),
-            marks: marksOf(dir, clip, run, scan),
+            marks: [...marksOf(dir, clip, run, scan), ...checked(clip.id)],
             preview: previewOf(dir, clip.id),
             refined: refinedOf(dir, clip.id, variants),
             // how it comes in at the export (#1195): the first clip has nothing to come from

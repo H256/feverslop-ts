@@ -11816,6 +11816,7 @@ exports[`the config music video: the defaults 1`] = `
   "llm": {},
   "locationView": "auto",
   "lyricsLanguage": "en",
+  "performerCheck": false,
   "pinStartFrame": true,
   "preview": {
     "scale": 0.25,
@@ -11865,6 +11866,7 @@ exports[`the config music video: the defaults 2`] = `
   "llm": {},
   "locationView": "auto",
   "lyricsLanguage": "en",
+  "performerCheck": false,
   "pinStartFrame": true,
   "preview": {
     "scale": 0.25,
@@ -11917,6 +11919,7 @@ exports[`the config music video: every render setting set 1`] = `
   "llm": {},
   "locationView": "auto",
   "lyricsLanguage": "en",
+  "performerCheck": false,
   "pinStartFrame": false,
   "preview": {
     "scale": 0.25,
@@ -12012,6 +12015,7 @@ exports[`the config film: the defaults and what the renderer is given 2`] = `
   "llm": {},
   "locationView": "auto",
   "lyricsLanguage": "en",
+  "performerCheck": false,
   "pinStartFrame": true,
   "preview": {
     "scale": 0.25,

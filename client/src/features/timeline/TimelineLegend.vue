@@ -124,6 +124,13 @@ const markedBeats = computed(() => (project.value.beats ?? []).filter(b => b.cli
           Check textures
         </button>
         <button
+          v-if="project.kind === 'music'"
+          title="Check the planned shots and the rendered clips: black, standing and smeared pictures, people who act without being in the shot, a place that changes in a continuation. Findings are marks on the clips. Runs on this machine, no GPU"
+          @click="actions.plain({type: 'check'})"
+        >
+          Check plan and clips
+        </button>
+        <button
           v-if="project.kind === 'film'"
           title="Ask the model that reads pictures whether each cut within a scene fits: the last frame of a clip against the first of the next. The ones that do not are flagged; joins asked before are not asked again"
           @click="actions.plain({type: 'check-joins'})"

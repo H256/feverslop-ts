@@ -55,6 +55,7 @@
         "plan-report": "bun tools/plan-report.ts",
         "doctor": "bun tools/doctor.ts",
         "models": "bun tools/models.ts",
+        "check": "bun tools/check.ts",
         "status": "bun tools/status.ts",
         "inspect": "bun tools/inspect.ts",
         "editor": "bun editor.ts",

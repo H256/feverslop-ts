@@ -60,6 +60,10 @@ export type RenderConfig = {
     // its player behind it. A fault is found like a black stretch - with qaRetries the clip is rendered again. Off by default: a call
     // per clip, and the LLM server has to answer while the clips render
     contentCheck: boolean
+    // the performer of a rendered clip is looked at by the vision model too (lib/checks/performer.ts, #1272): a face that is not
+    // the character's, a mouth shut while its line is sung. A fault is rendered again like a black stretch, with qaRetries - of two
+    // takes the one with fewer faults wins, then the face closer to the picture. Off by default: calls per shot and sung line
+    performerCheck: boolean
     // the frame rate of a second final video, <id>-<fps>fps.mp4 next to the 24 fps one: the clips get more frames by
     // frame interpolation (lib/interpolate.ts, a ComfyUI job per clip). 24 (default) = off
     finalFps: number
@@ -147,6 +151,7 @@ export const defaults: Omit<ProjectConfig, 'alignLyrics'> = {
     leakRetries: 0,
     qaRetries: 0,
     contentCheck: false,
+    performerCheck: false,
     finalFps: 24,
     interpolationModel: 'rife_v4.26_heavy.safetensors',
     finish: false,
@@ -328,7 +333,8 @@ export async function loadProjectConfig(projectDir: string): Promise<ProjectConf
     if (qaWrong) fail(qaWrong)
     const qaNote = qaRetriesNote(config.qaRetries)
     if (qaNote) log.warn(`${file}: ${qaNote}`)
-    if (typeof config.contentCheck !== 'boolean') fail(`contentCheck must be true or false, got ${JSON.stringify(config.contentCheck)}`)
+    for (const key of ['contentCheck', 'performerCheck'] as const)
+        if (typeof config[key] !== 'boolean') fail(`${key} must be true or false, got ${JSON.stringify(config[key])}`)
     if (typeof config.sequenceSheets !== 'boolean') fail(`sequenceSheets must be true or false, got ${JSON.stringify(config.sequenceSheets)}`)
     if (config.renderEngine !== 'comfy' && config.renderEngine !== 'wan2gp')
         fail(`renderEngine must be "comfy" or "wan2gp", got ${JSON.stringify(config.renderEngine)}`)
