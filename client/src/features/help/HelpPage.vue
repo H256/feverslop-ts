@@ -43,7 +43,7 @@ watch(
       <SegmentedControl :model-value="doc" :options="TABS" label="Which guide" @update:model-value="show" />
     </PageBar>
     <nav class="contents" aria-label="Contents">
-      <RouterLink v-for="entry in contents" :key="entry.to" class="link" :to="{path: '/help', query: {doc}, hash: `#${entry.to}`}">{{
+      <RouterLink v-for="entry in contents" :key="entry.to" class="link u-sans" :to="{path: '/help', query: {doc}, hash: `#${entry.to}`}">{{
         entry.text.replace(/[`*]/g, '')
       }}</RouterLink>
     </nav>
@@ -62,6 +62,10 @@ watch(
 .help-page :deep(.guide) {
   max-width: 820px;
   line-height: 1.55;
+}
+.help-page :deep(.guide h3),
+.help-page :deep(.guide h4) {
+  margin: var(--space-6) 0 var(--space-2);
 }
 .help-page :deep(.guide img) {
   display: block;

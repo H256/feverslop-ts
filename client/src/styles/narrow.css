@@ -36,6 +36,14 @@
     overflow-x: auto;
     min-height: 36px;
   }
+  /* Help and the machine share the first row with the project's name (#1273) */
+  .top .spacer {
+    display: none;
+  }
+  .help-link {
+    margin-left: auto;
+    padding: 0;
+  }
   .machine {
     flex-wrap: wrap;
     min-width: 0;

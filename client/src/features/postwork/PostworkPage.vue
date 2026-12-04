@@ -149,7 +149,7 @@ const copy = toasts.guard(async (text: string) => {
 <template>
   <div class="scrollpage view">
     <PageBar title="Post-work">
-      <span class="muted">Optional, for publishing. Each step writes a new file next to the video it starts from - nothing is overwritten.</span>
+      <span class="muted">Optional, for publishing.</span>
     </PageBar>
     <HelpLine id="Post-work/Steps" />
     <CalloutBox v-if="!sources.length" kind="warn">There is no final video yet: render it on the Timeline first.</CalloutBox>
