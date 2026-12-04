@@ -1,4 +1,5 @@
 import type {CommandSchema} from '../command-schema.ts'
+import {LOOK_PRESETS} from '../finish.ts'
 import {CORNERS, LABEL_MODES} from './config.ts'
 
 // The options of the post-work commands, each written down once (#826): tools/label.ts and tools/intro.ts parse by them, the
@@ -34,6 +35,39 @@ export const labelCommand: CommandSchema = {
         size: {kind: 'number', shown: '6', help: 'its height in percent of the video'},
         margin: {kind: 'number', shown: '3', help: 'its distance from the edge in percent of the height'},
         ...kept,
+    },
+}
+
+const SIGNED = /^-?\d+(\.\d+)?$/
+
+export const finishCommand: CommandSchema = {
+    command: 'finish',
+    script: 'tools/finish.ts',
+    positionals: '<id>',
+    options: {
+        film: {kind: 'flag', help: 'the id is a film'},
+        from: {kind: 'text', shown: '<video>', pattern: VIDEO, help: 'the joined final video to start from'},
+        plain: {kind: 'flag', help: "start from no finish instead of the project's"},
+        look: {kind: 'choice', choices: LOOK_PRESETS, help: 'a colour preset'},
+        lut: {kind: 'text', shown: '<file.cube>', pattern: /^[^\n\r\0]+\.cube$/i, emptyMeans: 'no LUT', help: 'a LUT of your own'},
+        'match-colour': {kind: 'switch', help: "bring the clips' colours to each other, or not"},
+        exposure: {kind: 'text', shown: '0', pattern: SIGNED, help: 'in stops, -2 to 2'},
+        contrast: {kind: 'number', shown: '1', help: '1 = as it is'},
+        saturation: {kind: 'number', shown: '1', help: '1 = as it is'},
+        temperature: {kind: 'text', shown: '0', pattern: SIGNED, help: 'from -1 (cool) to 1 (warm)'},
+        vignette: {kind: 'number', shown: '0', help: 'from 0 to 1'},
+        sharpen: {kind: 'number', shown: '0.4', help: 'from 0 to 1'},
+        grain: {kind: 'number', shown: '0', help: 'from 0 to 100'},
+        'music-volume': {kind: 'number', shown: '1', help: "the song, or a film's music"},
+        'clip-volume': {kind: 'number', shown: '0', help: "the clips' own sound"},
+        music: {kind: 'text', shown: '<file>', emptyMeans: 'no music', help: 'a film: music under it'},
+        'music-offset': {kind: 'number', shown: '0', help: 'a film: the second its music begins at'},
+        'fade-in': {kind: 'number', shown: '0', help: 'seconds the sound comes in'},
+        'fade-out': {kind: 'number', shown: '0', help: 'seconds it goes at the end'},
+        duck: {kind: 'switch', help: 'the music quieter under the voice, or not'},
+        sound: {kind: 'list', shown: '<file>@<seconds>[@<volume>]', none: 'no-sounds', field: 'sounds', help: 'an extra sound at a time'},
+        'dry-run': {kind: 'flag', help: 'say what would be done, write nothing', terminalOnly: true},
+        still: {kind: 'number', shown: '<seconds>', help: 'only write that frame before and after, as JPEG files', terminalOnly: true},
     },
 }
 

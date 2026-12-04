@@ -27,6 +27,7 @@ import {clipRequestFile, clipRequestsDir} from '../previous-output.ts'
 import {EXPORT_FILES} from '../timeline-export.ts'
 import {INTRO_EXTENSIONS, MARKER_PRESETS, POSTWORK_DEFAULTS} from '../postwork/config.ts'
 import {loadPostwork} from '../postwork/store.ts'
+import {finishView} from './finish.ts'
 import {finalParts, POSTWORK_ENDINGS} from '../postwork/video.ts'
 import {applyDirectionOverlay} from '../direction/service.ts'
 import {clipCheckMarks, type ClipCheckMark} from '../clip-checks.ts'
@@ -156,7 +157,7 @@ const editsIn = (dir: string): PostworkView['edits'] =>
 async function postworkOf(dir: string): Promise<PostworkView> {
     const found = {markers: MARKER_PRESETS, ...introFoundIn(dir), edits: editsIn(dir)}
     try {
-        return {...(await loadPostwork(dir)), ...found}
+        return {...(await loadPostwork(dir)), ...found, finish: await finishView(dir)}
     } catch (e) {
         return {...POSTWORK_DEFAULTS, ...found, problem: (e as Error).message}
     }

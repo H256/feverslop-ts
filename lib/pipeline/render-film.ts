@@ -73,7 +73,15 @@ export async function renderFilm(run: FilmRenderRun) {
             await renderer.renderFilmRetake(clip, retake)
         }
         if (render.has('images')) {
-            await renderPictures(renderer, pictures, {dir: film.dir, config: renderConfig, servers: serverNames(settings), render, only, args, look: film.data.lookBrief})
+            await renderPictures(renderer, pictures, {
+                dir: film.dir,
+                config: renderConfig,
+                servers: serverNames(settings),
+                render,
+                only,
+                args,
+                look: film.data.lookBrief,
+            })
         }
         // a sheet rendered just now gets its views read, and the clips their view, before they are rendered
         if (render.has('images') && render.has('videos') && config.sequenceSheets && !config.locationViews) requests = await replan()
@@ -158,7 +166,7 @@ export async function renderFilm(run: FilmRenderRun) {
         const finishing = finishOf(config.finish)
         // where each clip is in the film - the same seconds at every frame rate
         const spans = selected.map((r, i) => ({id: r.id, start: result.starts[i]!, end: result.starts[i]! + secondsAt(result.used[i]! - result.skipped[i]!)}))
-        if (finishing) videos.push(await finishCopy(target, finishing, spans))
+        if (finishing) videos.push(await finishCopy(target, finishing, spans, {kind: 'film', songAudio: false}))
         if (config.finalFps !== FPS) {
             using smoother = new FilmRenderer(`film-${film.id}`, film.dir, filmRenderConfig(config), settings.comfy)
             const {files, multiplier} = await interpolateClips(
@@ -181,7 +189,7 @@ export async function renderFilm(run: FilmRenderRun) {
                 `${smooth} ${styles.muted(`${more.width}x${more.height}, ${more.frames} frames at ${config.finalFps} fps, ${more.seconds.toFixed(3)}s`)}`,
             )
             videos.push(smooth)
-            if (finishing) videos.push(await finishCopy(smooth, finishing, spans))
+            if (finishing) videos.push(await finishCopy(smooth, finishing, spans, {kind: 'film', songAudio: false}))
         }
 
         // subtitles: the screenplay's own translations, or the film's lines translated into the language in config.json

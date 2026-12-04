@@ -70,7 +70,22 @@ export type DescriptionSettings = {
     tags: string[] // hashtags, without the # - the first three show above the title on YouTube
 }
 
-export type PostworkSettings = {label: LabelSettings; intro: IntroSettings; credits: CreditsSettings; description: DescriptionSettings}
+/**
+ * The sound of a finished video (bun run finish, #1274). In a music video the song is the track and its timing never moves; in a
+ * film the clips' own sound is, and music of one's own lies under it.
+ */
+export type MixSettings = {
+    musicVolume: number // the song (a music video) or the music file (a film), 1 = as it is
+    clipVolume: number // -1 = as the video has it (a music video: none, a film: 1); the clips' own sound, under a music video's song
+    music: string // a film: a music file under the whole of it - '' = none
+    musicOffset: number // a film: the seconds into the film its music begins
+    fadeIn: number // seconds the sound comes in at the start
+    fadeOut: number // seconds it goes at the end
+    duck: boolean // the music gets quieter while the voice sounds: a film's clips, a music video's extra sounds
+    sounds: string[] // extra sounds: "<file>@<seconds>" or "<file>@<seconds>@<volume>"
+}
+
+export type PostworkSettings = {label: LabelSettings; intro: IntroSettings; credits: CreditsSettings; description: DescriptionSettings; mix: MixSettings}
 export type PostworkStep = keyof PostworkSettings
 
 export const POSTWORK_DEFAULTS: PostworkSettings = {
@@ -95,6 +110,7 @@ export const POSTWORK_DEFAULTS: PostworkSettings = {
         font: '',
     },
     description: {about: '', story: true, facts: true, hardware: '', extra: [], tags: ['AIgenerated', 'feverslop', 'AIvideo']},
+    mix: {musicVolume: 1, clipVolume: -1, music: '', musicOffset: 0, fadeIn: 0, fadeOut: 0, duck: false, sounds: []},
 }
 export const POSTWORK_STEPS = Object.keys(POSTWORK_DEFAULTS) as PostworkStep[]
 
@@ -139,6 +155,12 @@ const yesNo: Check = value => (typeof value === 'boolean' ? undefined : `must be
 // one line of text: no line breaks (a line of its own is a line of the list)
 const line: Check = value => (typeof value === 'string' && !/[\n\r\0]/.test(value) ? undefined : `must be one line of text, got ${JSON.stringify(value)}`)
 
+/** "<file>@<seconds>[@<volume>]" - undefined for anything else. */
+export function parseSound(text: string): {file: string; at: number; volume: number} | undefined {
+    const match = /^(.+?)@(\d+(?:\.\d+)?)(?:@(\d+(?:\.\d+)?))?$/.exec(text)
+    return match ? {file: match[1]!, at: Number(match[2]), volume: match[3] === undefined ? 1 : Number(match[3])} : undefined
+}
+
 const CHECKS: {[S in PostworkStep]: {[K in keyof PostworkSettings[S]]: Check}} = {
     label: {
         marker: value =>
@@ -175,6 +197,19 @@ const CHECKS: {[S in PostworkStep]: {[K in keyof PostworkSettings[S]]: Check}} =
         font: line,
         extra: value =>
             Array.isArray(value) && value.every(v => !line(v)) ? undefined : `must be a list of lines like ["Thanks to ..."], got ${JSON.stringify(value)}`,
+    },
+    mix: {
+        musicVolume: number(0, 4, 'a volume from 0 to 4, 1 = as it is'),
+        clipVolume: number(-1, 4, 'a volume from 0 to 4, or -1 for as the video has it'),
+        music: line,
+        musicOffset: number(0, 36000, 'a number of seconds'),
+        fadeIn: number(0, 60, 'a number of seconds up to 60'),
+        fadeOut: number(0, 60, 'a number of seconds up to 60'),
+        duck: yesNo,
+        sounds: value =>
+            Array.isArray(value) && value.every(v => typeof v === 'string' && !line(v) && parseSound(v))
+                ? undefined
+                : `must be a list like ["input/bell.wav@12.5", "input/voice.wav@40@0.8"], got ${JSON.stringify(value)}`,
     },
     description: {
         about: value => (typeof value === 'string' && !value.includes('\0') ? undefined : `must be text (line breaks allowed), got ${JSON.stringify(value)}`),

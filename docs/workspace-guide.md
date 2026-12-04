@@ -380,6 +380,8 @@ The variants appear in the choice next to the play time as **Clips: refine-fullh
 
 ## Before publishing: the Post-work tab
 
+At the top, **Colour** and **Sound** finish the video that is there (`bun run finish`, [postwork.md](postwork.md#colour-and-sound-bun-run-finish)): a look or a LUT with the frame **before and after**, volumes, fades, ducking and extra sounds, then **Finish the video**. Under **For a video editor**, **DaVinci Resolve** writes the cut as a timeline.
+
 Everything done to a finished video before it is published is on the **Post-work** tab, in the order recommended: **AI marker**, **Title card and credits**, **Intro** and **YouTube text**. Every step is a card with its form. The first one not made yet is open; a step is *made* once any video of the project went through it, and its head names the newest such file.
 
 Every step starts from what the step before wrote, once there is one: the credits from the labelled video, the intro from the video with credits, the YouTube text from the newest. **From** changes that.

@@ -11,7 +11,7 @@ import {lastRun, runState} from '../run-record.ts'
 import type {EditorKind, EditorTarget} from './project.ts'
 import {UNTIL_STAGES} from '../stages.ts'
 import {requestArgs} from '../command-schema.ts'
-import {creditsCommand, descriptionCommand, introCommand, labelCommand} from '../postwork/commands.ts'
+import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand} from '../postwork/commands.ts'
 import {refinishCommand} from '../refinish-command.ts'
 import {lipsyncCommand} from '../lipsync-command.ts'
 import {EXPORT_FORMATS} from '../timeline-export.ts'
@@ -207,6 +207,10 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
         // the options of these two are their schema's (lib/postwork/commands.ts, #826): no option is checked a second time here
         case 'label':
             return {script: labelCommand.script, args: [id, ...requestArgs(labelCommand, {...action, film: KINDS[kind].film})]}
+        case 'finish':
+            return {script: finishCommand.script, args: [id, ...requestArgs(finishCommand, {...action, film: KINDS[kind].film})]}
+        case 'export-resolve':
+            return {script: 'tools/export-resolve.ts', args: [id, ...KINDS[kind].flag]}
         case 'intro':
             return {script: introCommand.script, args: [id, ...requestArgs(introCommand, {...action, film: KINDS[kind].film})]}
         case 'credits': {
@@ -318,7 +322,7 @@ export class RunControl {
     start(target: EditorTarget, action: RunAction, servers?: string[], temporary: string[] = [], dropRefused = true): RunInfo {
         const run = () => {
             const {script, args} = runCommand(target, action)
-            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains', 'check'].includes(action.type), servers, temporary)
+            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains', 'check', 'export-resolve'].includes(action.type), servers, temporary)
         }
         return dropRefused ? this.dropping(temporary, run) : run()
     }

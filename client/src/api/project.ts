@@ -1,4 +1,5 @@
 import type {
+  FinishAsk,
   AssetSource,
   BeatCastChange,
   BeatCastResult,
@@ -74,6 +75,15 @@ export function projectApi(root: string) {
       return text
     },
     freshness: (signal?: AbortSignal) => get<EditorFreshness>('freshness', signal),
+    /** One frame of the final video before and after a finish (#1274). */
+    finishStill: (asked: FinishAsk & {at?: number}) =>
+      get<{at: number; seconds: number; before: string; after: string}>(
+        `finish-still?${new URLSearchParams(
+          Object.entries(asked)
+            .filter(([, v]) => v !== undefined)
+            .map(([k, v]) => [k, String(v)]),
+        )}`,
+      ),
     status: (signal?: AbortSignal) => get<ProjectStatus>('status', signal),
     waveform: (signal?: AbortSignal) => get<{peaks: number[] | null}>('waveform', signal),
     versions: (clip: string, signal?: AbortSignal) => get<{versions: ClipVersionView[]}>(`versions/${id(clip)}`, signal),
