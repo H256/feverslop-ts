@@ -4,7 +4,8 @@ import {listModels, takesPictures} from './llm.ts'
 import {isWan2gp, loadSettings, probeComfy, type Settings, settingsPath} from './settings.ts'
 import {defaults} from './config.ts'
 import {filmDefaults} from './film/config.ts'
-import {missingOn, serverOffers, workflowNeeds} from './workflow-needs.ts'
+import {missingOn, serverOffers} from './workflow-needs.ts'
+import {modelsOfWorkflows} from './models/needs.ts'
 import {fetchNodeList} from '../comfy/node-list.ts'
 
 // What this machine has of what a video needs, and what to do about what it lacks (#828). Read only: asks the servers whether they
@@ -69,8 +70,9 @@ async function workflowChecks(settings: Settings, probes: Probes, ready: Setting
         return [{what: 'Workflows', state: 'note', found: `the node list of ${server.name} could not be read (${message(e)})`}]
     }
     const workflows = [...new Set([defaults.imageWorkflow, defaults.sequenceWorkflow, defaults.videoWorkflow, filmDefaults.videoWorkflow])]
-    return workflows.map(name => {
-        const {nodes, models} = missingOn(workflowNeeds(name), offers)
+    return (await modelsOfWorkflows(workflows)).map(needs => {
+        const name = needs.workflow
+        const {nodes, models} = missingOn({nodes: needs.nodes, models: needs.models.map(model => model.file)}, offers)
         if (!nodes.length && !models.length) return {what: `Workflow ${name}`, state: 'ready', found: `its nodes and models are on ${server.name}`} as Check
         return {
             what: `Workflow ${name}`,
@@ -78,9 +80,7 @@ async function workflowChecks(settings: Settings, probes: Probes, ready: Setting
             found: [nodes.length && `nodes not on ${server.name}: ${nodes.join(', ')}`, models.length && `models not there: ${models.join(', ')}`]
                 .filter(Boolean)
                 .join(' · '),
-            fix: nodes.length
-                ? 'install the custom nodes these come with (ComfyUI Manager), then restart ComfyUI'
-                : "put the files into ComfyUI's models/ folders - the same relative path on every server (docs/comfyui.md)",
+            fix: nodes.length ? 'install the custom nodes these come with (ComfyUI Manager), then restart ComfyUI' : `bun run models pull ${name}`,
         } as Check
     })
 }

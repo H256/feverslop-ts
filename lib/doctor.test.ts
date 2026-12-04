@@ -4,7 +4,7 @@ import {mkdtempSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {doctor, firstFix, type Probes} from './doctor.ts'
-import {workflowNeeds} from './workflow-needs.ts'
+import {modelsOfWorkflows} from './models/needs.ts'
 
 // #828: what the machine has and what to do about what it lacks. The servers and the PATH are stood in for: no server is asked.
 const dir = mkdtempSync(join(tmpdir(), 'doctor-'))
@@ -25,10 +25,10 @@ afterAll(() => {
 })
 
 // a server that has every node and model the default workflows name: its /object_info, as ComfyUI gives it
-const everything = (() => {
-    const names = ['krea2-image', 'h3-sequence-to-sheet-prism', 'h3-ref2video-prism-2pass', 'h3-ref2video-film-prism-2pass'].map(workflowNeeds)
+const everything = await (async () => {
+    const names = await modelsOfWorkflows(['krea2-image', 'h3-sequence-to-sheet-prism', 'h3-ref2video-prism-2pass', 'h3-ref2video-film-prism-2pass'])
     const info: Record<string, unknown> = Object.fromEntries(names.flatMap(n => n.nodes).map(node => [node, {input: {required: {}}}]))
-    info.Loader = {input: {required: {file: [names.flatMap(n => n.models.map(m => `some/folder/${m}`))]}}}
+    info.Loader = {input: {required: {file: [names.flatMap(n => n.models.map(m => `some/folder/${m.file}`))]}}}
     return info
 })()
 const there: Probes = {
@@ -110,7 +110,7 @@ describe('doctor', () => {
         const checks = await doctor({...there, objectInfo: async () => lacking})
         const image = checks.find(c => c.what === 'Workflow krea2-image')!
         expect(image).toMatchObject({state: 'missing', found: 'models not there: qwen_image_vae.safetensors'})
-        expect(image.fix).toContain('the same relative path')
+        expect(image.fix).toBe('bun run models pull krea2-image')
         expect(checks.filter(c => c.what.startsWith('Workflow') && c.found.includes('MiniMaxH3AddGuide')).length).toBeGreaterThan(0)
         // the node list not readable: a note, not a fault
         const unread = await doctor({...there, objectInfo: async () => Promise.reject(new Error('timeout'))})

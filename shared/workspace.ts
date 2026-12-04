@@ -107,12 +107,40 @@ export type AssetSource = {project: string; assets: {id: string; name: string; d
 export type SetupView = {
     file: string
     llm: {url?: string; apiKey?: string; model?: string; parallel: number; vision?: {url?: string; apiKey?: string; model?: string}}
-    comfy: {name: string; url: string; auth?: string; engine?: 'wan2gp'}[] // the render servers, ComfyUI and wan2gp (#1204)
+    comfy: {name: string; url: string; auth?: string; engine?: 'wan2gp'; modelsDir?: string; companion?: string}[] // the render servers, ComfyUI and wan2gp (#1204)
     sources: Record<string, string>
 }
 /** A change of the servers, as the Machine panel asks it: `bun run setup <command> --<option>=…`. */
 // render: the render servers, ComfyUI and wan2gp (#1204) - "comfy" was its name before, still taken
 export type SetupChange = {command: 'llm' | 'vision' | 'render' | 'comfy'; options: Record<string, string | boolean>}
+////////// THE MODEL FILES (#1270): `bun run models --json`
+export type ModelState = 'present' | 'missing' | 'partial' | 'wrong size'
+export type ModelEntry = {
+    folder: string
+    file: string
+    /** "<folder>/<file>" under models/, as it is (or is to be) on the server */
+    path: string
+    role: string
+    state: ModelState
+    /** on the server - unknown when only ComfyUI's list says it is there */
+    bytes?: number
+    /** what the source has */
+    size?: number
+    /** the page of the source - none: the file is copied there by hand */
+    source?: string
+    /** there, but not to be used: full weights in a LoRA folder */
+    problem?: string
+}
+export type ModelWorkflow = {name: string; ready: boolean; files: ModelEntry[]; nodes: {node: string; pack?: string}[]; nodesKnown: boolean; note?: string}
+// way: how the files of the server are reached - its models folder, the companion next to it, or only ComfyUI's own list (read only)
+export type ModelServer = {name: string; way: 'folder' | 'companion' | 'comfy'; error?: string; workflows: ModelWorkflow[]}
+export type ModelCatalog = {workflows: string[]; servers: ModelServer[]}
+// what the page asks: a download of what a server misses (all default workflows, or these), a stop, or a file put into the trash
+export type ModelAction =
+    {type: 'pull'; server: string; workflows?: string[]} | {type: 'stop'; server?: string} | {type: 'remove'; server: string; path: string}
+// the download the workspace started: what `bun run models pull` printed, and how it ended
+export type ModelRun = {running: boolean; server?: string; lines: string[]; exit?: number}
+
 /** One line of `bun run doctor`: what the machine has, and what to do about what it lacks. */
 export type MachineCheck = {what: string; state: 'ready' | 'missing' | 'note'; found: string; fix?: string}
 // unset: no server is set up - this is the default address, tried on the chance that one runs there (#831)

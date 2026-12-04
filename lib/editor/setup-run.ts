@@ -9,8 +9,8 @@ const ROOT = join(import.meta.dir, '..', '..')
 const OPTIONS: Record<SetupChange['command'], string[]> = {
     llm: ['url', 'key', 'model', 'parallel'],
     vision: ['url', 'key', 'model', 'off'],
-    render: ['add', 'name', 'token', 'engine', 'remove'],
-    comfy: ['add', 'name', 'token', 'engine', 'remove'],
+    render: ['add', 'name', 'token', 'engine', 'remove', 'set', 'models-dir', 'companion', 'companion-token'],
+    comfy: ['add', 'name', 'token', 'engine', 'remove', 'set', 'models-dir', 'companion', 'companion-token'],
 }
 
 /** The arguments of `bun run setup` a change of the page comes to. Throws on what is no usable value. */

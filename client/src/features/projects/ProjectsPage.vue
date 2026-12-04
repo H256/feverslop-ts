@@ -17,6 +17,7 @@ import {filterOf, groupProjects, KINDS, matchesFilter, PAGE_SIZE, queryOf, STATE
 import {useListingStatus} from './useListingStatus'
 import {useAsk} from '../../services/ask'
 import MachineChecks from './MachineChecks.vue'
+import MachineModels from './MachineModels.vue'
 import MachineServers from './MachineServers.vue'
 import NewFilmForm from './NewFilmForm.vue'
 import NewProjectForm from './NewProjectForm.vue'
@@ -49,7 +50,7 @@ const showMachine = async () => {
     title: 'This machine',
     lines: ['What a video needs, and what to do about what is not there. The same as: bun run doctor'],
     // the servers can be set here too (#831): a change is checked again at once
-    body: () => h('div', [h(MachineChecks, {checks: checks.value}), h(MachineServers, {onChanged: () => void machine.reload()})]),
+    body: () => h('div', [h(MachineChecks, {checks: checks.value}), h(MachineServers, {onChanged: () => void machine.reload()}), h(MachineModels)]),
     confirm: 'Close',
   })
 }

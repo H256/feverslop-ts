@@ -10,7 +10,21 @@ import {postworkProblem} from './postwork/config.ts'
 // Documented in the README, section "Setup".
 
 // engine: what renders there - ComfyUI (the default), or wan2gp with the FeverSlop bridge plugin (#1204, docs/wan2gp.md)
-export type ComfyEntry = string | {url: string; name?: string; token?: string; username?: string; password?: string; engine?: RenderEngine}
+// modelsDir: the server's models/ folder when this machine can write it (itself, or a share); companion: the small service next to a
+// remote ComfyUI that does it there (`bun run models companion`, #1270)
+export type ComfyEntry =
+    | string
+    | {
+          url: string
+          name?: string
+          token?: string
+          username?: string
+          password?: string
+          engine?: RenderEngine
+          modelsDir?: string
+          companion?: CompanionSettings
+      }
+export type CompanionSettings = {url: string; token?: string}
 export type RenderEngine = 'comfy' | 'wan2gp'
 
 // the settings file as written by `bun run setup`
@@ -28,6 +42,8 @@ export type SettingsFile = {
     postwork?: Record<string, Record<string, unknown>>
     /** The transcription of the vocals stem (tools/vocals.py) - unset: large-v3 on a GPU, large-v3-turbo with fewer beams on a CPU. */
     whisper?: WhisperSettings
+    /** The token for gated model files of Hugging Face (`bun run models token`) - never printed. */
+    huggingface?: {token?: string}
 }
 
 // beamSize: faster-whisper's beam_size; temperatures: its fallback ladder, a failed window is decoded again at each one
@@ -36,7 +52,14 @@ export type WhisperSettings = {model?: string; beamSize?: number; temperatures?:
 // a missing url is the text server (with its key), a missing model the server's only model
 export type VisionSettings = {url?: string; apiKey?: string; model?: string}
 
-export type ComfyServer = {url: string; name: string; credentials?: BasicCredentials | BearerTokenCredentials; engine?: 'wan2gp'}
+export type ComfyServer = {
+    url: string
+    name: string
+    credentials?: BasicCredentials | BearerTokenCredentials
+    engine?: 'wan2gp'
+    modelsDir?: string
+    companion?: CompanionSettings
+}
 /** A server that renders with wan2gp through the bridge plugin, not with ComfyUI. */
 export const isWan2gp = (server: Pick<ComfyServer, 'engine'>) => server.engine === 'wan2gp'
 
@@ -93,7 +116,9 @@ export async function readSettingsFile(): Promise<SettingsFile> {
     }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('must be a JSON object')
 
-    warnUnknownKeys(raw, ['llm', 'comfy', 'prices', 'library', 'postwork', 'whisper'], file)
+    warnUnknownKeys(raw, ['llm', 'comfy', 'prices', 'library', 'postwork', 'whisper', 'huggingface'], file)
+    if (raw.huggingface !== undefined && (!raw.huggingface || typeof raw.huggingface !== 'object' || typeof (raw.huggingface.token ?? '') !== 'string'))
+        fail('huggingface must be an object like {"token": …}')
     if (raw.postwork !== undefined) {
         const wrong = postworkProblem(raw.postwork)
         if (wrong) fail(wrong)
@@ -295,8 +320,8 @@ export function parseComfyEntries(entries: unknown[], where: string): ComfyServe
         if (!entry || typeof entry !== 'object' || Array.isArray(entry))
             return fail(`${at} must be a URL or an object like {"url": …}, got ${JSON.stringify(entry)}`)
         const e = entry as Exclude<ComfyEntry, string>
-        warnUnknownKeys(e, ['url', 'name', 'token', 'username', 'password', 'engine'], `${where}, ${at}`)
-        for (const key of ['url', 'name', 'token', 'username', 'password'] as const) {
+        warnUnknownKeys(e, ['url', 'name', 'token', 'username', 'password', 'engine', 'modelsDir', 'companion'], `${where}, ${at}`)
+        for (const key of ['url', 'name', 'token', 'username', 'password', 'modelsDir'] as const) {
             if (e[key] !== undefined && typeof e[key] !== 'string') fail(`${at}: ${key} must be a string, got ${JSON.stringify(e[key])}`)
         }
         if (e.engine !== undefined && e.engine !== 'comfy' && e.engine !== 'wan2gp')
@@ -312,7 +337,21 @@ export function parseComfyEntries(entries: unknown[], where: string): ComfyServe
               : undefined
         const name = e.name?.trim() || new URL(url).host
         if (!/^[\w.:-]+$/.test(name)) fail(`${at}: name "${name}" may only contain letters, digits, ".", ":", "_" and "-"`)
-        return {url, name, ...(credentials ? {credentials} : {}), ...(e.engine === 'wan2gp' ? {engine: 'wan2gp' as const} : {})}
+        const companion = e.companion
+        if (companion !== undefined) {
+            if (!companion || typeof companion.url !== 'string' || (companion.token !== undefined && typeof companion.token !== 'string'))
+                fail(`${at}: companion must be an object like {"url": …, "token": …}`)
+        }
+        return {
+            url,
+            name,
+            ...(credentials ? {credentials} : {}),
+            ...(e.engine === 'wan2gp' ? {engine: 'wan2gp' as const} : {}),
+            ...(e.modelsDir?.trim() ? {modelsDir: e.modelsDir.trim()} : {}),
+            ...(companion
+                ? {companion: {url: normalizeUrl(companion.url, `${where}, ${at}, companion`), ...(companion.token ? {token: companion.token} : {})}}
+                : {}),
+        }
     })
     // the name ends up in the client id - the same server listed twice gets gpu, gpu-2, …
     const seen = new Map<string, number>()
