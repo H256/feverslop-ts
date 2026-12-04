@@ -276,6 +276,15 @@ const reasoningAdapters: {
                     : {chat_template_kwargs: {enable_thinking: true, reasoning_effort: level}}),
             }) as ResponseCreateParamsStreaming,
     },
+    // Qwen4 reads low, high and xhigh from its template. Map medium down to low for existing project settings.
+    {
+        match: /qwen[- ]?4\b/i,
+        apply: (p, level) =>
+            ({
+                ...p,
+                chat_template_kwargs: level === 'none' ? {enable_thinking: false} : {reasoning_effort: level === 'medium' ? 'low' : level},
+            }) as ResponseCreateParamsStreaming,
+    },
     // The other Qwen 3 models think by default and take no level: reasoning_effort low and high came out the same with
     // Qwen3.6-35B-A3B on llama.cpp (~330 tokens of thinking for a one-number question) - only enable_thinking switches it
     // off, on the Chat Completions and the Responses API alike
