@@ -38,6 +38,10 @@ const exportTo = (format: 'mlt' | 'openshot') => start({type: 'export', formats:
 <template>
   <section class="ee" aria-label="For a video editor">
     <h3>For a video editor</h3>
+    <div class="ee-row">
+      <button class="btn" :disabled="!project.clips.length" @click="start({type: 'export-resolve'})">DaVinci Resolve</button>
+      <span class="muted">timeline-resolve.fcpxml - a clip not rendered yet is a gap of its length</span>
+    </div>
     <template v-if="project.kind === 'music'">
       <p class="muted ee-line">The rendered clips on one track, the song under them - to cut further in an editor. Nothing is rendered.</p>
       <div v-for="item in FORMATS" :key="item.format" class="ee-row">

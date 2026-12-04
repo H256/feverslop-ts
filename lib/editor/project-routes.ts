@@ -1,3 +1,4 @@
+import {finishPreview} from './finish.ts'
 import {mkdtempSync, statSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -124,6 +125,8 @@ export const RENDER_ACTIONS = new Set<RunAction['type']>([
     'look-pictures',
     'adapt-story',
     'label',
+    'finish',
+    'export-resolve',
     'intro',
     'credits',
     'description',
@@ -174,6 +177,12 @@ const pick = async (c: RouteContext) => json(await pickVersion(c.target, c.id, (
 
 /** The routes of one project. */
 export const PROJECT_ROUTES: readonly Route[] = [
+    // a frame of the final video before and after a finish: bun run finish --still (#1274), made in a folder of its own
+    {
+        method: 'GET',
+        path: 'finish-still',
+        handle: async c => json(await finishPreview(c.target, c.url.searchParams)),
+    },
     {method: 'GET', path: 'project', handle: async c => json(await readEditorProject(c.target))},
     {method: 'GET', path: 'freshness', handle: async c => json(await readEditorFreshness(c.target))},
     {

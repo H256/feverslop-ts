@@ -39,6 +39,7 @@ See [performance statistics](docs/stats.md) for the compact dashboard, filters, 
 |-------------------------|------------------------------------------------------------------------------|
 | `bun run setup`         | connects the LLM server and the ComfyUI servers - see [Setup](#setup)        |
 | `bun run doctor`        | checks this machine: the settings, the LLM and ComfyUI servers, ffmpeg and uv - what is ready, and what to do about what is not; `--json` for a script |
+| `bun run finish <id>`, `export-resolve <id>` | colour and sound of a finished video without rendering a clip; the cut as a timeline for DaVinci Resolve - see [docs/postwork.md](docs/postwork.md#colour-and-sound-bun-run-finish) |
 | `bun run init`          | creates a new project - see [Creating a project](#creating-a-project)        |
 | `bun run example`       | creates a random example project and generates its song - see [Creating a project](#creating-a-project) |
 | `bun run status <id>`   | where a project stands: steps done or redone by the next run, renders missing or stale, the next command - `--film` for a film |

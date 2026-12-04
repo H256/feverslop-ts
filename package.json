@@ -54,6 +54,8 @@
         "stats": "bun tools/stats.ts",
         "plan-report": "bun tools/plan-report.ts",
         "doctor": "bun tools/doctor.ts",
+        "finish": "bun tools/finish.ts",
+        "export-resolve": "bun tools/export-resolve.ts",
         "status": "bun tools/status.ts",
         "inspect": "bun tools/inspect.ts",
         "editor": "bun editor.ts",

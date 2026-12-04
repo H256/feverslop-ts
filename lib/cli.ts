@@ -1,5 +1,5 @@
 import {usageArgs} from './command-schema.ts'
-import {creditsCommand, descriptionCommand, introCommand, labelCommand} from './postwork/commands.ts'
+import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand} from './postwork/commands.ts'
 import {refinishCommand} from './refinish-command.ts'
 import {lipsyncCommand} from './lipsync-command.ts'
 import {filmCommand, planCommand} from './pipeline-commands.ts'
@@ -197,6 +197,15 @@ const commands: Record<string, CommandSpec> = {
     refinish: {
         args: usageArgs(refinishCommand),
         description: 'Make a finished project larger, 48 fps and finished, without rendering it again. Nothing it has is overwritten.',
+    },
+    finish: {
+        args: usageArgs(finishCommand),
+        description:
+            'Colour and sound of a finished video, with ffmpeg and without rendering a clip: <name>-finished.mp4. What is asked is kept in the project. See docs/postwork.md.',
+    },
+    'export-resolve': {
+        args: '<id> [--film]',
+        description: 'Write the cut as an FCPXML timeline for DaVinci Resolve: clips in their places, gaps where one is not rendered.',
     },
     label: {
         args: usageArgs(labelCommand),

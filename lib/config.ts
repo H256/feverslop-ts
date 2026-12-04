@@ -261,8 +261,9 @@ export function finishSettingProblem(value: unknown): string | undefined {
     if (typeof value !== 'boolean') {
         if (!value || typeof value !== 'object' || Array.isArray(value))
             return `finish must be true, false or an object like {"sharpen": 0.3}, got ${JSON.stringify(value)}`
-        const unknown = Object.keys(value).filter(k => !(k in MILD_FINISH))
-        if (unknown.length) return `finish: unknown field(s) ${unknown.join(', ')} - known are ${Object.keys(MILD_FINISH).join(', ')}`
+        const known = [...Object.keys(MILD_FINISH), 'look', 'lut', 'exposure', 'temperature', 'vignette']
+        const unknown = Object.keys(value).filter(k => !known.includes(k))
+        if (unknown.length) return `finish: unknown field(s) ${unknown.join(', ')} - known are ${known.join(', ')}`
     }
     const finishing = finishOf(value as boolean | Partial<Finish>)
     const wrong = finishing && finishProblem(finishing)

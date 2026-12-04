@@ -188,7 +188,7 @@ if (args.film) {
         start: assembled.starts[i]!,
         end: assembled.starts[i]! + secondsAt(assembled.used[i]! - assembled.skipped[i]!),
     }))
-    if (finishing) videos.push(await finishCopy(target, finishing, spans))
+    if (finishing) videos.push(await finishCopy(target, finishing, spans, {kind: 'film', songAudio: false}))
     if (multiplier > 1) {
         const files = await interpolate(requests.map((r, i) => ({id: r.id, frames: assembled.used[i]!, shots: r.shots})))
         const more = await assembleSmoothFilm({
@@ -201,7 +201,7 @@ if (args.film) {
         })
         log.step('Saved', `${smooth} ${styles.muted(`${more.width}x${more.height}, ${more.frames} frames at ${options.fps} fps`)}`)
         videos.push(smooth)
-        if (finishing) videos.push(await finishCopy(smooth, finishing, spans))
+        if (finishing) videos.push(await finishCopy(smooth, finishing, spans, {kind: 'film', songAudio: false}))
     }
     // the subtitles the film has: nothing is translated here
     const srt = join(dir, `${id}.srt`)
@@ -212,7 +212,7 @@ if (args.film) {
     const result = await assembleFinal({clips: requests, projectDir: dir, songFile, songAudio: music.songAudio, target, sources})
     log.step('Saved', `${target} ${styles.muted(`${result.width}x${result.height}, ${result.frames} frames`)}`)
     const spans = requests.map(c => ({id: c.id, start: secondsAt(c.frameStart), end: secondsAt(c.frameStart + c.frames)}))
-    if (finishing) await finishCopy(target, finishing, spans)
+    if (finishing) await finishCopy(target, finishing, spans, {kind: 'music', songAudio: music.songAudio})
     if (multiplier > 1) {
         const files = await interpolate(requests)
         const more = await assembleFinal({
@@ -224,6 +224,6 @@ if (args.film) {
             interpolated: {files, multiplier, fps: options.fps},
         })
         log.step('Saved', `${smooth} ${styles.muted(`${more.width}x${more.height}, ${more.frames} frames at ${options.fps} fps`)}`)
-        if (finishing) await finishCopy(smooth, finishing, spans)
+        if (finishing) await finishCopy(smooth, finishing, spans, {kind: 'music', songAudio: music.songAudio})
     }
 }

@@ -127,6 +127,44 @@ export type EditorServer = {
     unset?: boolean
 }
 
+////////// THE FINISH OF A VIDEO (#1274): the options of `bun run finish`, as the page asks them - what is absent stays as the project has it
+export type FinishAsk = {
+    look?: string
+    lut?: string
+    matchColour?: boolean
+    exposure?: number
+    contrast?: number
+    saturation?: number
+    temperature?: number
+    vignette?: number
+    sharpen?: number
+    grain?: number
+    musicVolume?: number
+    clipVolume?: number
+    music?: string
+    musicOffset?: number
+    fadeIn?: number
+    fadeOut?: number
+    duck?: boolean
+    sounds?: string[]
+}
+// the finish and the sound a project has, for the fields of the page
+export type FinishView = {
+    picture: {
+        look: string
+        lut: string
+        colorMatch: number
+        exposure: number
+        contrast: number
+        saturation: number
+        temperature: number
+        vignette: number
+        sharpen: number
+        grain: number
+    }
+    on: boolean
+}
+
 ////////// A PROJECT
 export type EditorPerson = {name: string; text: string}
 // who is in the picture of a shot (its plan's characters) and whether they sing, play or speak in it - the timeline's cast lanes
@@ -252,6 +290,8 @@ export type EditorProject = {
 }
 /** The settings of the post-work steps of a project - the defaults, the settings file and its config.json put together - for their forms. */
 export type PostworkView = {
+    finish?: FinishView
+    mix: {musicVolume: number; clipVolume: number; music: string; musicOffset: number; fadeIn: number; fadeOut: number; duck: boolean; sounds: string[]}
     label: {marker: string; mode: string; seconds: number; interval: number; corner: string; size: number; margin: number}
     intro: {file: string; fade: number}
     credits: {
@@ -604,6 +644,8 @@ export type RunRequest =
     | {type: 'next'; command: string}
     | {type: 'leak-scan'}
     | {type: 'texture-chains'} // the fine detail along the chains of continuing clips (#836)
+    | ({type: 'finish'; from?: string; plain?: boolean} & FinishAsk) // colour and sound of a finished video: bun run finish (#1274)
+    | {type: 'export-resolve'} // the cut as a timeline for DaVinci Resolve (#1274)
     | {type: 'check-joins'} // a film: the cuts within a scene, read by a model that sees pictures (#836)
     | {type: 'export'; formats: string[]} // a music video's timeline for a video editor: --export=mlt,openshot (#836)
     | {type: 'export-asset'; asset: string; as?: string}
