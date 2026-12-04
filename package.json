@@ -61,6 +61,7 @@
         "lab": "bun tools/lab.ts",
         "looks": "bun tools/looks.ts",
         "delivery": "bun tools/delivery.ts",
+        "make": "bun tools/make.ts",
         "status": "bun tools/status.ts",
         "inspect": "bun tools/inspect.ts",
         "editor": "bun editor.ts",

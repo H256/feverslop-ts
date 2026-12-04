@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StageBar from './StageBar.vue'
 import AppIcon from './AppIcon.vue'
 import CalloutBox from './CalloutBox.vue'
 import {computed, nextTick, onScopeDispose, ref, watch} from 'vue'
@@ -23,6 +24,8 @@ const unqueue = toasts.guard(async (id: string) => {
   run.readHistory()
 })
 const state = computed(() => shown.value && runStateText(shown.value))
+// the route of the project while the whole video is made (#1271)
+const route = computed(() => (shown.value && /tools\/make\.ts|bun run make/.test(shown.value.command) ? run.scope.value?.route?.() : undefined))
 // the line to the workspace lost (#935): what the dock shows is as of the last event - not a failed run
 const lostSince = computed(() => (run.updatedAt.value ? new Date(run.updatedAt.value).toLocaleTimeString() : ''))
 
@@ -90,6 +93,7 @@ const stop = toasts.guard(async () => {
 
 <template>
   <section v-if="shown || queue.length" class="rundock" aria-label="Run">
+    <StageBar v-if="route" :route="route" compact class="rd-route" />
     <div v-if="shown" class="runbar">
       <span :class="['dot', {failed: failedRun(shown), done: !shown.running && !failedRun(shown)}]" />
       <span>{{ state }}</span>

@@ -1,3 +1,4 @@
+import type {Route} from './route.ts'
 /**
  * Browser-safe wire contracts of the workspace: what the editor server sends and accepts as JSON. No runtime imports, nothing
  * from the pipeline - the server modules re-export these, so a change on either side is a type error on the other.
@@ -375,9 +376,11 @@ export type ProjectStatus = {
     final: FinalState
     // page: the next step is done on that page of the project, not by a run (a direction waiting for its review, #782)
     next: {command?: string; why: string; estimate?: string; page?: 'direction'}
+    /** a music video's route to the finished video (#1271, shared/route.ts) - a film has none */
+    route?: Route
 }
 /** The overview only reads these fields of a status. */
-export type ListingStatus = Pick<ProjectStatus, 'clips' | 'pictures' | 'next'>
+export type ListingStatus = Pick<ProjectStatus, 'clips' | 'pictures' | 'next' | 'route'>
 export type ClipProgress = 'waiting' | 'rendering' | 'done' | 'failed'
 export type RunProgress = {clips: Record<string, ClipProgress>; done: number; total: number}
 /**
@@ -674,6 +677,7 @@ export type RunRequest =
     | {type: 'lipsync'; only?: string[]; again?: boolean} // the lip-sync preview of the lyric timing (#1016): bun run lipsync
     | {type: 'look-pictures'}
     | {type: 'choose-look'; look: string} // a music video put into another look: bun run look <id> --look= (#1277)
+    | {type: 'make'; stopAt?: string[]; skip?: string[]; auto?: boolean; restart?: boolean} // the whole route to the finished video: bun run make (#1271)
     // pictures rendered again from the plan's prompts - a new sheet from the same anchor, or a new anchor. An edited prompt or an
     // uploaded anchor comes through a route of its own (references/:id/...), never as a path from the page
     // restyle: each anchor drawn again in the project's look (image edit) - the same person or place (#1228)

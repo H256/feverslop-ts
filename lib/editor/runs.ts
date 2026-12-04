@@ -1,3 +1,4 @@
+import {SKIPPABLE, STOPS} from '../../shared/route.ts'
 import {closeSync, openSync, readSync, rmSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {lockHolder, verifiedLockHolder} from '../lock.ts'
@@ -127,6 +128,25 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
             if (kind !== 'music') throw new Error('a look is chosen for a music video')
             if (typeof action.look !== 'string' || !/^([a-z0-9][a-z0-9-]*)?$/.test(action.look)) throw new Error(`no such look: ${JSON.stringify(action.look)}`)
             return {script: 'tools/look.ts', args: [id, `--look=${action.look || 'none'}`]}
+        case 'make': {
+            if (kind !== 'music') throw new Error("the route to the finished video is a music video's")
+            const listed = (value: unknown, allowed: readonly string[], what: string) => {
+                if (value === undefined) return []
+                if (!Array.isArray(value) || value.some(v => typeof v !== 'string' || !allowed.includes(v)))
+                    throw new Error(`no such ${what}: ${JSON.stringify(value)}`)
+                return [`--${what}=${value.join(',') || 'none'}`]
+            }
+            return {
+                script: 'tools/make.ts',
+                args: [
+                    id,
+                    ...listed(action.stopAt, STOPS, 'stop-at'),
+                    ...listed(action.skip, SKIPPABLE, 'skip'),
+                    ...(action.auto === true ? ['--auto'] : action.auto === false ? ['--ask'] : []),
+                    ...(action.restart ? ['--restart'] : []),
+                ],
+            }
+        }
         case 'look-pictures':
             if (kind !== 'music') throw new Error('a film has its pictures from the look on: render them on the References page')
             return run('--until=look', '--render=images')
@@ -330,7 +350,7 @@ export class RunControl {
                 target,
                 script,
                 args,
-                !['export-song', 'leak-scan', 'texture-chains', 'check', 'export-resolve', 'choose-look'].includes(action.type),
+                !['export-song', 'leak-scan', 'texture-chains', 'check', 'export-resolve', 'choose-look', 'make'].includes(action.type),
                 servers,
                 temporary,
             )

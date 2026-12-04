@@ -205,6 +205,12 @@ const commands: Record<string, CommandSpec> = {
             'How a music video tells its story: the rules of its delivery, what they change in the planned shots, and a change of it. Applied by the next plan run.',
         json: true,
     },
+    make: {
+        args: '<project-id> [--stop-at=story,cast,look,shots,trial,render] [--skip=look,finish] [--auto | --ask] [--restart] [--dry-run]',
+        description:
+            'Make the video: story, cast, look, shots, render and finish one after the other, stopping at the flags (cast and a trial clip by default). Run again to go on.',
+        resumable: true,
+    },
     status: {
         args: '<project-id> [--json] [--film] [--chains | --types | --filter=not-rendered,with-lines,pinned,flagged [--search=words]]',
         description: 'Show project state and the next command - or its clips as chains, its shots by type, or the clips a filter and a search find.',

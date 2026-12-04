@@ -428,6 +428,28 @@ The same from the terminal: `bun run status <id> --chains`, `--types`, `--filter
 --search=words`; `bun run direction <id> --type=insert --scope=shot:beat-03:shot2` (and `--camera="…"`);
 `bun run versions <id> slot-007 --pin | --unpin`.
 
+## Make the video
+
+Under the tabs of every page of a music video, and on its card on the start page, the **stage bar** shows the route:
+**Story → Cast → Look → Shots → Render → Finish**, each done (✓), now (▸) or next, how much of it is there and about how
+long the rest takes; a flag (⚑) marks a stop. Its main button is what the state calls for - plan the next stage, render
+one trial clip, render what changed, assemble or rebuild the final video, or **All done**.
+
+**Make the video…** opens the overview: per stage the estimate, the model or workflow and its LoRA, **Stop after** and
+**Skip**, the trial clip, and the mode - **Ask me** (stops at the flags; the default flags are after the cast and after one
+trial clip) or **Decide yourself**. While it runs: **Stop**, and **Open and fix**, which stops and opens the page of the
+stage. After a stop, **Continue** goes on.
+
+The same as `bun run make <id> [--stop-at=cast,trial] [--skip=look,finish] [--auto]`; `bun run status <id>` names the
+stage and the stop. Skipping **Look** leaves out the stop-and-pictures run of its own (the looks are still planned, the
+pictures are rendered with the clips); skipping **Finish** renders the clips and assembles nothing. The other stages
+cannot be skipped: the video is made of them.
+
+**How good the estimates are** (measured on this machine's own history, each project predicted from the others): renders
+were within a fifth of the real time in 10 of 12 runs, two were off by about three; planning times scatter much more
+(0.3 to 3 times, three projects). A stage with nothing comparable measured says "no measurement". The final assembly is
+never estimated.
+
 ## Before publishing: the Post-work tab
 
 At the top, **Colour** and **Sound** finish the video that is there (`bun run finish`, [postwork.md](postwork.md#colour-and-sound-bun-run-finish)): a look or a LUT with the frame **before and after**, volumes, fades, ducking and extra sounds, then **Finish the video**. Under **For a video editor**, **DaVinci Resolve** writes the cut as a timeline.
