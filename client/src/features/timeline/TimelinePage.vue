@@ -8,7 +8,6 @@ import CompareDialog from './CompareDialog.vue'
 import {TimelineService, timelineContext} from './context'
 import FailBar from './FailBar.vue'
 import HelpDialog from './HelpDialog.vue'
-import ShotDirector from '../direction/ShotDirector.vue'
 import StoryboardBoard from './StoryboardBoard.vue'
 import ClipInspector from './inspector/ClipInspector.vue'
 import PlayerMonitor from './PlayerMonitor.vue'
@@ -49,20 +48,24 @@ onMounted(() => {
   playback.applySound()
   // a link to a clip opens it
   playback.seek((linked() ?? project.value.clips[0])?.start ?? 0)
+  follow()
   void timeline.loadAround()
 })
 // the clip at the playhead is in the address, and a clip put into the address (a link, back, forward) is gone to
 watch(playback.clip, clip => {
   if (clip && route.hash !== `#${clip.id}`) void router.replace({hash: `#${clip.id}`})
 })
-// a link that directs a shot (?direct=b3:shot2, from the Direction page) opens its dialog
-watch(
-  () => route.query.direct,
-  id => {
-    if (typeof id === 'string' && id) timeline.directing.value = id
-  },
-  {immediate: true},
-)
+// a link that directs a shot (?direct=b3:shot2, from the Direction page) or shows a character (?card=ID): the shot panel shows it,
+// and the address is cleared, so that the link works again
+function follow() {
+  const {direct, card} = route.query
+  if (typeof direct !== 'string' && typeof card !== 'string') return
+  if (typeof direct === 'string' && !timeline.direct(direct)) toasts.show('That shot is in no clip of the plan now.')
+  if (typeof card === 'string') timeline.card.value = card
+  const clip = playback.clip.value
+  void router.replace({query: {}, hash: clip ? `#${clip.id}` : route.hash})
+}
+watch(() => [route.query.direct, route.query.card], follow)
 watch(
   () => route.hash,
   () => {
@@ -116,11 +119,6 @@ const closeCompare = () => {
 const closeHelp = () => {
   timeline.helpOpen.value = false
 }
-// closed: a link that opened it (?direct=) is left, so it opens the dialog again when followed again
-const closeDirector = () => {
-  timeline.directing.value = undefined
-  if (route.query.direct) void router.replace({query: {}, hash: route.hash})
-}
 </script>
 
 <template>
@@ -138,5 +136,4 @@ const closeDirector = () => {
   </div>
   <CompareDialog v-if="timeline.compared.value" :key="timeline.compared.value.version.video" :compared="timeline.compared.value" @close="closeCompare" />
   <HelpDialog v-if="timeline.helpOpen.value" @close="closeHelp" />
-  <ShotDirector v-if="timeline.directing.value" :key="timeline.directing.value" :shot-id="timeline.directing.value" @close="closeDirector" />
 </template>

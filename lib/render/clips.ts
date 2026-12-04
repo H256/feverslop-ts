@@ -10,7 +10,8 @@ import {type AudioPrints, LIPSYNC_DIR, type LipsyncClip, lipsyncFile, lipsyncFin
 import {fingerprint} from '../provenance.ts'
 import {extractFrame, framesOnGrid, probeVideo, trimHead} from '../assemble.ts'
 import {backdropSeconds, hasBackdropRun} from '../leak.ts'
-import {bestTake, checkClip, describe as describeFindings, type Finding} from '../clip-qa.ts'
+import {bestTake, checkClip, describe as describeFindings, type Finding, isHard} from '../clip-qa.ts'
+import {performerFaults} from '../checks/performer.ts'
 import {contentFaults, playsKeyboard} from '../clip-content.ts'
 import {FPS} from '../frames.ts'
 import {clipSpec, type RenderSpec, songSpec, specId} from '../render-spec.ts'
@@ -209,6 +210,8 @@ export async function renderClip(r: Renderer, clip: ClipRequest, stemFiles: Reco
                 renderedFrames: rendered.frames,
                 size: `${rendered.width}x${rendered.height}`,
                 request: clipRequestRef(clip.id),
+                // how long the render took, for the storyboard (#1275) - a resumed job only says its wait
+                ...(r.renderMs.get(target) ? {seconds: Math.round(r.renderMs.get(target)! / 1000)} : {}),
             },
             null,
             2,
@@ -438,13 +441,17 @@ export async function checkTakes(
 ): Promise<number> {
     const target = join(r.projectDir, file)
     const cuts = clip.shots.map(s => s.at).filter(at => at > 0)
-    const hard = (findings: Finding[]) => findings.filter(f => f.kind !== 'cut')
+    const hard = (findings: Finding[]) => findings.filter(isHard)
     const shown = (folder: string) => relative(r.projectDir, folder).replace(/\\/g, '/')
     const best = await bestTake({
         target,
         seed,
         retries: r.config.qaRetries,
-        check: async () => [...(await checkClip(target, cuts, clip.frames)), ...(await contentFindings(r, file, target, clip))],
+        check: async () => [
+            ...(await checkClip(target, cuts, clip.frames)),
+            ...(await contentFindings(r, file, target, clip)),
+            ...(await performerFindings(r, file, target, clip)),
+        ],
         again: async derived => {
             recordTiming({kind: 'clip', name: r.config.videoWorkflow, seconds: 0, outcome: 'retry', reason: 'qa'})
             return again(derived)
@@ -468,6 +475,8 @@ export async function checkTakes(
         )
     const jumps = findings.filter(f => f.kind === 'cut')
     if (jumps.length) log.line(styles.muted(`        · ${id}: ${describeFindings(jumps)} where the plan has no cut - look at it if it matters`))
+    const soft = findings.filter(f => !isHard(f) && f.kind !== 'cut')
+    if (soft.length) log.line(styles.muted(`        · ${id}: ${describeFindings(soft)} - only marked`))
     writeFileSync(target.replace(/\.mp4$/, '.checks.json'), JSON.stringify({version: 1, seed, findings}, null, 2))
     return seed
 }
@@ -700,6 +709,18 @@ function clipInputs(r: Renderer, clip: ClipRequest, stemFiles: Record<string, st
         songRemote,
         audios: clip.assets.audio.map(a => `${r.remoteDir}/stems/${a.stem}.wav`),
         vocals: clip.assets.audio.some(a => a.stem === 'vocals') ? {vocals: `${r.remoteDir}/stems/vocals.wav`} : {},
+    }
+}
+
+/** The faults of the performer (config performerCheck, lib/checks/performer.ts); none when it is off, no music-video clip or no answer. */
+async function performerFindings(r: Renderer, file: string, target: string, clip: object): Promise<Finding[]> {
+    const request = clip as Partial<Parameters<typeof performerFaults>[2]>
+    if (!r.config.performerCheck || !request.assets?.pictures || !request.shots || request.duration === undefined) return []
+    try {
+        return await performerFaults(target, r.projectDir, request as Parameters<typeof performerFaults>[2])
+    } catch (e) {
+        log.warn(`${file}: the performer check failed - the clip is kept as it is (${(e as Error).message})`)
+        return []
     }
 }
 

@@ -72,7 +72,49 @@ const markedBeats = computed(() => (project.value.beats ?? []).filter(b => b.cli
       </button>
       <button title="Unmark them all" @click="marked.clear()"><AppIcon name="close" />Clear</button>
     </div>
-    <div v-if="count.stale || count.missing || rendered" class="grp">
+    <div v-if="count.flagged || rendered" class="grp" role="group" aria-label="Check">
+      <span class="grp-name">Check</span>
+      <template v-if="count.flagged">
+        <label><input v-model="onlyFlagged" type="checkbox" />Only flagged</label>
+        <button title="The flagged clip before" @click="stepFlagged(-1)">‹</button>
+        <button title="The next flagged clip" @click="stepFlagged(1)">›</button>
+        <button title="Mark all flagged clips" @click="markFlagged">Mark flagged</button>
+      </template>
+      <template v-if="rendered">
+        <button
+          class="b-check"
+          title="Play the marked clips through, else the flagged ones, else all: R marks the playing clip to render again at the end"
+          @click="reviewNow"
+        >
+          Review
+        </button>
+        <button title="Look through the rendered clips for a grey studio backdrop. Runs on this machine, no GPU" @click="actions.plain({type: 'leak-scan'})">
+          Scan for backdrops
+        </button>
+        <button
+          title="Measure whether clips that go on from the one before get grittier from link to link; the ones above an ordinary cut are flagged. Runs on this machine with ffmpeg, no GPU"
+          @click="actions.plain({type: 'texture-chains'})"
+        >
+          Check textures
+        </button>
+        <button
+          v-if="project.kind === 'music'"
+          title="Check the planned shots and the rendered clips: black, standing and smeared pictures, people who act without being in the shot, a place that changes in a continuation. Findings are marks on the clips. Runs on this machine, no GPU"
+          @click="actions.plain({type: 'check'})"
+        >
+          Check plan and clips
+        </button>
+        <button
+          v-if="project.kind === 'film'"
+          title="Ask the model that reads pictures whether each cut within a scene fits: the last frame of a clip against the first of the next. The ones that do not are flagged; joins asked before are not asked again"
+          @click="actions.plain({type: 'check-joins'})"
+        >
+          Check cuts
+        </button>
+      </template>
+    </div>
+    <div v-if="clips.length" class="grp" role="group" aria-label="Render">
+      <span class="grp-name">Render</span>
       <button
         v-if="count.stale"
         class="b-render"
@@ -98,41 +140,6 @@ const markedBeats = computed(() => (project.value.beats ?? []).filter(b => b.cli
         <!-- "again": --render=all in the terminal renders what is missing; this renders every clip once more (#937) -->
         Render all again ({{ clips.length }})
       </button>
-    </div>
-    <div v-if="count.flagged || rendered" class="grp">
-      <template v-if="count.flagged">
-        <label><input v-model="onlyFlagged" type="checkbox" />Only flagged</label>
-        <button title="The flagged clip before" @click="stepFlagged(-1)">‹</button>
-        <button title="The next flagged clip" @click="stepFlagged(1)">›</button>
-        <button title="Mark all flagged clips" @click="markFlagged">Mark flagged</button>
-      </template>
-      <template v-if="rendered">
-        <button
-          class="b-check"
-          title="Play the marked clips through, else the flagged ones, else all: R marks the playing clip to render again at the end"
-          @click="reviewNow"
-        >
-          Review
-        </button>
-        <button title="Look through the rendered clips for a grey studio backdrop. Runs on this machine, no GPU" @click="actions.plain({type: 'leak-scan'})">
-          Scan for backdrops
-        </button>
-        <button
-          title="Measure whether clips that go on from the one before get grittier from link to link; the ones above an ordinary cut are flagged. Runs on this machine with ffmpeg, no GPU"
-          @click="actions.plain({type: 'texture-chains'})"
-        >
-          Check textures
-        </button>
-        <button
-          v-if="project.kind === 'film'"
-          title="Ask the model that reads pictures whether each cut within a scene fits: the last frame of a clip against the first of the next. The ones that do not are flagged; joins asked before are not asked again"
-          @click="actions.plain({type: 'check-joins'})"
-        >
-          Check cuts
-        </button>
-      </template>
-    </div>
-    <div v-if="clips.length" class="grp">
       <button
         v-if="noPreview.length"
         class="b-finish"
@@ -150,6 +157,9 @@ const markedBeats = computed(() => (project.value.beats ?? []).filter(b => b.cli
         <AppIcon name="preview" />Preview stale ({{ oldPreview.length }})
       </button>
       <button class="b-finish" title="Cheap renders of all clips into previews/" @click="allClips"><AppIcon name="preview" />Preview all</button>
+    </div>
+    <div v-if="clips.some(c => c.preview) || rendered" class="grp" role="group" aria-label="Finish">
+      <span class="grp-name">Finish</span>
       <button
         v-if="clips.some(c => c.preview)"
         class="b-finish"

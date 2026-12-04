@@ -1,3 +1,4 @@
+import type {Route} from '../../../shared/route'
 import {computed, onScopeDispose, ref, shallowRef} from 'vue'
 import type {ClipProgress, RunEvent, RunEvents, RunHistory, RunInfo, RunLines, RunProgress, RunRequest} from '../../../shared/workspace'
 import {errorText} from '../lib/format'
@@ -15,6 +16,8 @@ export type RunScope = {
   // the runs waiting in the queue and those that ended (#837), and taking a waiting one out
   history?: () => Promise<RunHistory>
   unqueue?: (id: string) => Promise<unknown>
+  // the stages of the project's route (#1271), shown in the run bar while the whole video is made
+  route?: () => Route | undefined
 }
 export type RunEnd = (current: RunInfo | null, action: RunRequest | undefined) => void
 

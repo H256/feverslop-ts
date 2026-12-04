@@ -1,3 +1,4 @@
+import {lookOf} from './looks.ts'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import type {ProjectConfig} from './config.ts'
@@ -27,6 +28,13 @@ export function songFileOf(dir: string) {
     return existsSync(wav) ? wav : existsSync(mp3) ? mp3 : existsSync(flac) ? flac : wav
 }
 
+/** The look as an input: its id and texts - '' without one. A look that is gone is told apart from none. */
+export async function lookInput(id: string): Promise<string> {
+    if (!id) return ''
+    const look = await lookOf(id)
+    return JSON.stringify([look!.id, look!.style, look!.people, look!.framing])
+}
+
 export async function projectInputs(dir: string, config: ProjectConfig): Promise<Record<string, TrackedInput>> {
     const songFile = songFileOf(dir)
     return {
@@ -40,6 +48,9 @@ export async function projectInputs(dir: string, config: ProjectConfig): Promise
         // the people and places set at init (#1252): the story is told around them
         'cast.json': {value: initCastInput(dir), steps: ['story'], assumed: ''},
         'style.txt': {value: await readInput(dir, 'style.txt'), steps: ['lookBrief'], assumed: ''},
+        // the chosen look (#1277): its style and rules. A change of it by `bun run look <id> --look=` writes the look of the whole
+        // anew and keeps what was planned; changed by hand in config.json, the plan is made again from the look
+        look: {value: await lookInput(config.look), steps: ['lookBrief'], assumed: ''},
         singers: {value: JSON.stringify(config.singers), steps: ['singing'], assumed: '[]'},
         singerVoice: {value: config.singerVoice, steps: ['story', 'songStyle'], assumed: 'auto'},
         lyricsLanguage: {value: config.lyricsLanguage, steps: ['transcript'], assumed: 'en'},

@@ -7,6 +7,8 @@ before. All steps are off until you run them.
 
 | Step | Command | Writes | Issue |
 |---|---|---|---|
+| Colour and sound | `bun run finish <id>` | `<id>-finished.mp4` | #1274 |
+| A timeline for DaVinci Resolve | `bun run export-resolve <id>` | `timeline-resolve.fcpxml` | #1274 |
 | The AI marker | `bun run label <id>` | `<name>-labeled.mp4` | #607 |
 | A title card and credits | `bun run credits <id>` | `<name>-credits.mp4` | #609 |
 | An intro | `bun run intro <id>` | `<name>-intro.mp4` | #608 |
@@ -14,6 +16,47 @@ before. All steps are off until you run them.
 
 The steps need nothing but ffmpeg: the marker is ffmpeg's own `overlay` filter, the intro its `concat`, `xfade` and
 `acrossfade`, the credits its `drawtext` (with libfreetype, which the usual builds have) in a font of the repo.
+
+## Colour and sound: `bun run finish`
+
+A grade and a sound mix of a video that is there already - ffmpeg only, no clip is rendered again. It reads a joined final
+video (`<id>.mp4`, or `--from=`) and writes `<name>-finished.mp4`. Run it before the other steps. On a five-minute 1080p
+video with colour match and grain it took about 9 minutes on the CPU; without them it is much quicker.
+
+```bash
+bun run finish my-song --look=film
+bun run finish my-song --lut=input/my-look.cube --match-colour --vignette=0.4
+bun run finish my-song --fade-out=5 --sound=input/bell.wav@12.5 --duck
+bun run finish my-film --film --music=input/score.mp3 --music-volume=0.5 --duck
+bun run finish my-song --look=warm --still=42      # only that frame, before and after, in output/
+```
+
+| Option | |
+|---|---|
+| `--look=none\|film\|warm\|cool\|teal-orange\|black-white` | a colour preset |
+| `--lut=<file.cube>` | your own LUT; `--lut=` takes it out |
+| `--match-colour`, `--no-match-colour` | the clips' colours brought half the way to each other (music video; a film does this when it is joined) |
+| `--exposure=`, `--contrast=`, `--saturation=`, `--temperature=`, `--vignette=`, `--sharpen=`, `--grain=` | as named; temperature -1 (cool) to 1 (warm) |
+| `--plain` | start from no finish instead of the project's |
+| `--music-volume=`, `--clip-volume=` | music video: the song, and the clips' own sound under it (0 = none). Film: its music, and the clips' sound |
+| `--music=<file>`, `--music-offset=` | a film: music under it, from that second |
+| `--fade-in=`, `--fade-out=` | seconds |
+| `--sound=<file>@<second>[@<volume>]` | an extra sound; again for more; `--no-sounds` takes them out |
+| `--duck`, `--no-duck` | the music quieter under the voice: a film's clip sound, a music video's extra sounds |
+
+**What is kept:** the picture in `config.json` as `finish`, the sound as `postwork.mix` - so the next final video of a render
+or a refinish is finished the same way. A project that had no finish gets the mild one (a light grade and sharpen) under the
+options about the picture; a run about the sound alone leaves the picture as it is.
+
+In a music video the song is the clock: it is never moved, and no other music is put in. Ducking in a film listens to the
+clips' sound, so loud ambience quiets the music too.
+
+## A timeline for DaVinci Resolve: `bun run export-resolve`
+
+Writes `timeline-resolve.fcpxml` (FCPXML 1.9; in Resolve: File > Import > Timeline): the rendered clips in their places, a
+gap of its length for every clip not rendered yet, and a music video's song on its own track (the clips' sound muted).
+FCPXML was chosen over EDL: it names the files by path, keeps the song as a track of its own and has gaps with a length; an
+EDL names reels and holds one track. The paths are absolute - after moving the project, export again.
 
 ## Why: the AI Act
 

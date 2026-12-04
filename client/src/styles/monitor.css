@@ -103,9 +103,11 @@ select.source {
   color: var(--muted);
 }
 
+/* the head with the brief stays, the panel under the tabs scrolls; where the window is too low for both, the whole column does */
 .inspector {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
   background: var(--surface);
   border-left: 1px solid var(--line);
   min-height: 0;
@@ -128,10 +130,16 @@ select.source {
 .ihead .ui-callout {
   margin: 6px 0 0;
 }
+.inspector > :not(.panel) {
+  flex: none;
+}
 .panel {
+  flex: 1 0 220px;
   overflow-y: auto;
   padding: 12px 14px 20px;
-  min-height: 0;
+}
+.inspector > .panel {
+  height: 0;
 }
 .empty:not(.sung, .part) {
   color: var(--muted);
@@ -399,6 +407,7 @@ select.source {
   margin-top: var(--space-1);
 }
 .icast-chip {
+  background: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);

@@ -72,10 +72,9 @@ export function timelineContext(timeline: Timeline, actions: ClipActions, review
     showHelp: () => {
       timeline.helpOpen.value = true
     },
-    /** A shot directed in the dialog over the page. */
-    direct: (shotId: string) => {
-      timeline.directing.value = shotId
-    },
+    card: timeline.card,
+    directed: timeline.directed,
+    direct: timeline.direct,
     actions,
     review,
   }

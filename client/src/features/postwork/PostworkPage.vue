@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpLine from '../../components/HelpLine.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
 import {computed, reactive, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
@@ -14,6 +15,7 @@ import {useProject} from '../project/session'
 import CreditsForm from './CreditsForm.vue'
 import DescriptionForm from './DescriptionForm.vue'
 import EditorExport from './EditorExport.vue'
+import FinishSection from './FinishSection.vue'
 import {
   chainSources,
   creditsRequest,
@@ -148,40 +150,47 @@ const copy = toasts.guard(async (text: string) => {
 <template>
   <div class="scrollpage view">
     <PageBar title="Post-work">
-      <span class="muted">Optional, for publishing. Each step writes a new file next to the video it starts from - nothing is overwritten.</span>
+      <span class="muted">Optional, for publishing.</span>
     </PageBar>
+    <HelpLine id="Post-work/Steps" />
     <CalloutBox v-if="!sources.length" kind="warn">There is no final video yet: render it on the Timeline first.</CalloutBox>
     <SplitLayout side="minmax(320px, 440px)" sticky label="What the steps made">
-      <ol class="pw-steps">
-        <PanelCard
-          v-for="(step, n) in STEPS"
-          :key="step"
-          as="li"
-          flush
-          :bar="open === step ? 'accent' : madeBy(step) ? 'ok' : 'line'"
-          :class="['pw-step', {open: open === step}]"
-        >
-          <button class="pw-head" :aria-expanded="open === step" @click="open = open === step ? '' : step">
-            <span class="pw-num">{{ n + 1 }}</span>
-            <b>{{ STEP_INFO[step].title }}</b>
-            <span class="muted">{{ STEP_INFO[step].what }}</span>
-            <span class="spacer" />
-            <StateTag v-if="madeBy(step)" :title="madeBy(step)!.file">made</StateTag>
-          </button>
-          <div v-if="open === step" class="pw-body">
-            <p v-for="line in STEP_INFO[step].lines" :key="line" class="muted pw-line">{{ line }}</p>
-            <CalloutBox v-for="line in warningsOf(step)" :key="line" kind="warn">{{ line }}</CalloutBox>
-            <LabelForm v-if="step === 'label'" :draft="drafts.label" :finals="sources" :markers="postwork.markers" />
-            <CreditsForm v-else-if="step === 'credits'" :draft="drafts.credits" :finals="sources" :markers="postwork.markers" :kind="kind" />
-            <IntroForm v-else-if="step === 'intro'" :draft="drafts.intro" :finals="sources" :found="postwork.introFound" />
-            <DescriptionForm v-else :draft="drafts.description" :finals="sources" />
-            <div class="pw-actions">
-              <button class="btn primary" :disabled="!sources.length" @click="run(step)">{{ STEP_INFO[step].confirm }}</button>
-              <span v-if="busy" class="muted">A run is going on - this one can wait in the queue behind it.</span>
+      <div class="pw-main">
+        <FinishSection v-if="postwork.finish" />
+        <ol class="pw-steps">
+          <PanelCard
+            v-for="(step, n) in STEPS"
+            :key="step"
+            as="li"
+            flush
+            :bar="open === step ? 'accent' : madeBy(step) ? 'ok' : 'line'"
+            :class="['pw-step', {open: open === step}]"
+          >
+            <button class="pw-head" :aria-expanded="open === step" @click="open = open === step ? '' : step">
+              <span class="pw-num">{{ n + 1 }}</span>
+              <b>{{ STEP_INFO[step].title }}</b>
+              <span class="muted">{{ STEP_INFO[step].what }}</span>
+              <span class="spacer" />
+              <StateTag v-if="madeBy(step)" :title="madeBy(step)!.file">made</StateTag>
+            </button>
+            <div v-if="open === step" class="pw-body">
+              <p v-for="line in STEP_INFO[step].lines" :key="line" class="muted pw-line">{{ line }}</p>
+              <CalloutBox v-for="line in warningsOf(step)" :key="line" kind="warn">{{ line }}</CalloutBox>
+              <LabelForm v-if="step === 'label'" :draft="drafts.label" :finals="sources" :markers="postwork.markers" />
+              <CreditsForm v-else-if="step === 'credits'" :draft="drafts.credits" :finals="sources" :markers="postwork.markers" :kind="kind" />
+              <IntroForm v-else-if="step === 'intro'" :draft="drafts.intro" :finals="sources" :found="postwork.introFound" />
+              <template v-else>
+                <HelpLine id="Post-work/YouTube text" />
+                <DescriptionForm :draft="drafts.description" :finals="sources" />
+              </template>
+              <div class="pw-actions">
+                <button class="btn primary" :disabled="!sources.length" @click="run(step)">{{ STEP_INFO[step].confirm }}</button>
+                <span v-if="busy" class="muted">A run is going on - this one can wait in the queue behind it.</span>
+              </div>
             </div>
-          </div>
-        </PanelCard>
-      </ol>
+          </PanelCard>
+        </ol>
+      </div>
       <template #side>
         <div class="pw-side">
           <h3>What the steps made</h3>
@@ -221,6 +230,12 @@ const copy = toasts.guard(async (text: string) => {
 
 <style scoped>
 /* class names of their own (pw-): .step, .item, .list and .text are styled for other pages in workspace.css */
+.pw-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
 .pw-steps {
   list-style: none;
   margin: 0;

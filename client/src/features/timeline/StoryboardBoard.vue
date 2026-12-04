@@ -5,6 +5,10 @@ import {mediaUrl, thumbUrl} from '../../api/urls'
 import {viewerStore} from '../../lib/browser-store'
 import {STATE_CHIPS, fileOf, flagged, standIn, stateOf} from './clips'
 import {useTimeline} from './context'
+import ChainsView from './views/ChainsView.vue'
+import PictureStrip from './views/PictureStrip.vue'
+import ScriptView from './views/ScriptView.vue'
+import ShotTypes from './views/ShotTypes.vue'
 import {boardRows, castOf, intentOf} from './storyboard'
 
 /**
@@ -14,6 +18,17 @@ import {boardRows, castOf, intentOf} from './storyboard'
 const {project, fresh, playback, clickClip, marked, session} = useTimeline()
 const roots = session.roots
 type Filter = 'all' | 'todo' | 'failed'
+// the board and the other views of the same clips (#1275); which one is a convenience of this viewer
+const VIEWS = [
+  ['board', 'Board'],
+  ['chains', 'Chains'],
+  ['script', 'Script'],
+  ['types', 'Shot types'],
+] as const
+const kept = viewerStore.get('board.view')
+const view = ref<(typeof VIEWS)[number][0]>(VIEWS.find(([v]) => v === kept)?.[0] ?? 'board')
+watch(view, now => viewerStore.set('board.view', now))
+const pictures = ref(false)
 const filter = ref<Filter>('all')
 const FOLDED = `board.folded:${session.kind}/${session.id}`
 const folded = reactive(new Set<string>(readFolded()))
@@ -47,8 +62,14 @@ const videoOf = (clip: EditorClip) => {
     <header class="board-head">
       <strong>Storyboard</strong>
       <span class="muted">{{ project.clips.length }} clips · {{ project.seconds.toFixed(0) }} s</span>
+      <div class="seg" role="group" aria-label="View">
+        <button v-for="[value, label] in VIEWS" :key="value" :class="{on: view === value}" :aria-pressed="view === value" @click="view = value">
+          {{ label }}
+        </button>
+      </div>
+      <button class="btn mini" @click="pictures = true">Pictures</button>
       <div class="spacer" />
-      <div class="seg" role="group" aria-label="Show">
+      <div v-if="view === 'board'" class="seg" role="group" aria-label="Show">
         <button :class="{on: filter === 'all'}" :aria-pressed="filter === 'all'" @click="filter = 'all'">All</button>
         <button :class="{on: filter === 'todo'}" :aria-pressed="filter === 'todo'" title="Not rendered, stale or with a mark" @click="filter = 'todo'">
           To look at
@@ -56,8 +77,12 @@ const videoOf = (clip: EditorClip) => {
         <button :class="{on: filter === 'failed'}" :aria-pressed="filter === 'failed'" @click="filter = 'failed'">Failed</button>
       </div>
     </header>
-    <p v-if="!rows.length" class="muted board-empty">No clips to show here.</p>
-    <div v-for="row in rows" :key="row.id" class="board-row">
+    <ChainsView v-if="view === 'chains'" />
+    <ScriptView v-else-if="view === 'script'" />
+    <ShotTypes v-else-if="view === 'types'" />
+    <PictureStrip v-if="pictures" @close="pictures = false" />
+    <p v-if="view === 'board' && !rows.length" class="muted board-empty">No clips to show here.</p>
+    <div v-for="row in view === 'board' ? rows : []" :key="row.id" class="board-row">
       <button class="board-row-head" :aria-expanded="!folded.has(row.id)" @click="fold(row.id)">
         <span class="board-caret">{{ folded.has(row.id) ? '▸' : '▾' }}</span>
         <strong>{{ row.label }}</strong>

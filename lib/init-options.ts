@@ -1,3 +1,5 @@
+import {DELIVERIES, deliveryOf} from '../shared/deliveries.ts'
+import {lookOf} from './looks.ts'
 import {existsSync, statSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {languageName, type ProjectConfig, type SingerVoice} from './config.ts'
@@ -10,7 +12,7 @@ import {CAST_OPTIONS, CAST_USAGE, castOfOptions, setCast} from './init-cast.ts'
 
 export const INIT_USAGE =
     'usage: bun run init [project-id]   (asks the rest)\n' +
-    '       bun run init <project-id> --song=<file> | --idea=<text|file> | --library-song=<song-id> [--lyrics=<text|file>] [--story-idea=<text|file>] [--style=<text|file>] [--music-style=<text|file>] [--singers=auto|<name>,<name>] [--voice=auto|female|male|mixed] [--song-length=<seconds>] [--language=en] [--engine=comfy|wan2gp] ' +
+    '       bun run init <project-id> --song=<file> | --idea=<text|file> | --library-song=<song-id> [--lyrics=<text|file>] [--story-idea=<text|file>] [--style=<text|file>] [--music-style=<text|file>] [--singers=auto|<name>,<name>] [--voice=auto|female|male|mixed] [--song-length=<seconds>] [--language=en] [--engine=comfy|wan2gp] [--delivery=auto|<id>] [--look=<id>] ' +
     CAST_USAGE +
     '   (asks nothing)'
 
@@ -28,6 +30,8 @@ const OPTIONS = [
     'song-length',
     'language',
     'engine',
+    'delivery',
+    'look',
 ] as const
 
 // librarySong: a song of the library (lib/song-library.ts) - its audio, lyrics, stems and timing are taken over by tools/init.ts (#835)
@@ -69,6 +73,11 @@ export async function initOptions(argv: string[]): Promise<InitOptions | undefin
     const engine = given.engine as RenderEngine | undefined
     if (engine !== undefined && engine !== 'comfy' && engine !== 'wan2gp') throw new Error(`--engine: comfy or wan2gp, got "${engine}"`)
     if (given.song !== undefined && (!existsSync(given.song) || !statSync(given.song).isFile())) throw new Error(`--song: no file ${given.song}`)
+    // how the video tells its story and how it looks (#1277) - checked before anything is written
+    if (given.delivery !== undefined && given.delivery !== 'auto' && !deliveryOf(given.delivery))
+        throw new Error(`--delivery: auto or ${DELIVERIES.map(d => d.id).join(', ')}, got "${given.delivery}"`)
+    if (given.look !== undefined) await lookOf(given.look)
+    const chosen: Partial<ProjectConfig> = {...(given.delivery ? {delivery: given.delivery} : {}), ...(given.look ? {look: given.look} : {})}
     if (given.song !== undefined && !/\.(wav|mp3|flac)$/i.test(given.song)) throw new Error(`--song: a .wav, .mp3 or .flac file, got ${given.song}`)
     const [idea, lyrics, storyIdea, style, musicStyle] = await Promise.all([
         textOf(given.idea),
@@ -89,6 +98,7 @@ export async function initOptions(argv: string[]): Promise<InitOptions | undefin
             .map(name => name.trim())
             .filter(Boolean)
         const config: Partial<ProjectConfig> = {
+            ...chosen,
             ...(singers?.length ? {singers} : {}),
             ...(given.language ? {lyricsLanguage: given.language} : {}),
             ...(voice ? {singerVoice: voice} : {}),
@@ -110,6 +120,7 @@ export async function initOptions(argv: string[]): Promise<InitOptions | undefin
     if (singers?.length && !lyrics && !idea) throw new Error('--singers needs sung lines: --lyrics, or --idea to write them')
     if (given.language !== undefined && !languageName(given.language)) throw new Error(`--language: a language code like "en" or "de", got "${given.language}"`)
     const config: Partial<ProjectConfig> = {
+        ...chosen,
         ...(singers?.length ? {singers} : {}),
         ...(given.language ? {lyricsLanguage: given.language} : {}),
         ...(voice ? {singerVoice: voice} : {}),

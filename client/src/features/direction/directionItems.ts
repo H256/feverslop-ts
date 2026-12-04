@@ -30,7 +30,17 @@ export const sameScope = (a: DirectionScope, b: DirectionScope) =>
 
 export const scopeText = (s: DirectionScope) => (s.kind === 'global' ? 'Whole project' : s.kind === 'time' ? `${s.start}–${s.end} s` : `${s.kind}: ${s.id}`)
 export const describeEdit = (e: DirectionEdit, name: Name) =>
-  e.remove ? `${name(e.remove)} is not in the picture` : e.add ? `${name(e.add)} is in the picture` : `the shot is ${e.size}`
+  e.brief
+    ? `what happens: ${e.brief}`
+    : e.remove
+      ? `${name(e.remove)} is not in the picture`
+      : e.add
+        ? `${name(e.add)} is in the picture`
+        : e.camera
+          ? `the camera: ${e.camera}`
+          : e.type
+            ? `the shot type is ${e.type}`
+            : `the shot is ${e.size}`
 /** "beat-06:shot2" -> "beat-06"; a beat or scene id stays. */
 export const shotGroup = (id: string) => (id.lastIndexOf(':shot') > 0 ? id.slice(0, id.lastIndexOf(':shot')) : id)
 export const shotNumber = (id: string) => Number(id.slice(id.lastIndexOf(':shot') + 5)) || 0

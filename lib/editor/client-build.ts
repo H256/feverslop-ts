@@ -98,6 +98,8 @@ export function installClientBuild(source: string, destination: string, move: ty
 // What a build is made from: the client's sources and settings, the contracts it shares with the server, and the release
 // number it shows. The installed build keeps the stamp of what it was made from; another stamp means another client.
 const CLIENT_SOURCES = ['index.html', 'package.json', 'bun.lock', 'vite.config.ts', 'tsconfig.json', 'src', 'public']
+// the guide and the help texts the page shows are part of it (#1273)
+const GUIDE_SOURCES = ['workspace-guide.md', 'tasks.md', 'workspace-help.md', 'images/workspace']
 const STAMP = '.build-stamp'
 
 function filesIn(path: string): string[] {
@@ -111,7 +113,12 @@ function filesIn(path: string): string[] {
 /** One hash over the client's sources, `shared/` and the repository's package.json. Tests and build output do not count. */
 export function clientSourceStamp(root: string) {
     const hash = createHash('sha256')
-    const files = [...CLIENT_SOURCES.map(name => join(root, 'client', name)), join(root, 'shared'), join(root, 'package.json')].flatMap(filesIn)
+    const files = [
+        ...CLIENT_SOURCES.map(name => join(root, 'client', name)),
+        ...GUIDE_SOURCES.map(name => join(root, 'docs', name)),
+        join(root, 'shared'),
+        join(root, 'package.json'),
+    ].flatMap(filesIn)
     for (const file of files)
         hash.update(`${relative(root, file).replaceAll(sep, '/')}\n`)
             .update(readFileSync(file))

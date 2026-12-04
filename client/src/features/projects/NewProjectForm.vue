@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpTip from '../../components/HelpTip.vue'
 import {computed, ref} from 'vue'
 import type {LibraryEntry, LibrarySongEntry} from '../../../../shared/workspace'
 import CastRefsField from './CastRefsField.vue'
@@ -6,6 +7,9 @@ import {workspace} from '../../api/workspace'
 import DisclosureBox from '../../components/DisclosureBox.vue'
 import FormField from '../../components/FormField.vue'
 import StyleTagsField from '../../components/StyleTagsField.vue'
+import DeliveryField from '../../components/DeliveryField.vue'
+import LookTiles from '../../components/LookTiles.vue'
+import {useResource} from '../../composables/useResource'
 import {errorText} from '../../lib/format'
 import {idProblem, LANGUAGES, languageLabel, suggestedId, type NewProjectDraft} from './newProject'
 
@@ -65,6 +69,8 @@ const explain = computed(
     })[props.draft.from],
 )
 const language = computed(() => languageLabel(props.draft.language))
+// the looks and deliveries there are (#1277) - the form works without them when they cannot be read
+const {data: styles} = useResource(signal => workspace.looks(signal))
 </script>
 
 <template>
@@ -134,7 +140,7 @@ const language = computed(() => languageLabel(props.draft.language))
         </div>
       </DisclosureBox>
     </template>
-    <h3 class="np-head">Singing</h3>
+    <h3 class="np-head">Singing <HelpTip id="Start/Song" /></h3>
     <FormField :label="draft.from === 'idea' ? 'Who sings the song' : 'Who sings in the song (the story casts to match)'">
       <select v-model="draft.voice" aria-label="Who sings the song">
         <option value="auto">{{ draft.from === 'idea' ? 'Leave it to the LLM' : 'Leave it open' }}</option>
@@ -145,7 +151,7 @@ const language = computed(() => languageLabel(props.draft.language))
     </FormField>
     <div class="np-pair">
       <fieldset class="np-singers">
-        <legend>Who sings on screen</legend>
+        <legend>Who sings on screen <HelpTip id="Start/Singers on screen" /></legend>
         <label><input v-model="draft.singersMode" type="radio" value="nobody" /> Nobody</label>
         <label><input v-model="draft.singersMode" type="radio" value="auto" /> Chosen from the song by the plan</label>
         <label><input v-model="draft.singersMode" type="radio" value="names" /> These people:</label>
@@ -158,7 +164,10 @@ const language = computed(() => languageLabel(props.draft.language))
         </datalist>
       </FormField>
     </div>
-    <h3 class="np-head">Look</h3>
+    <h3 class="np-head">Delivery - how the video tells its story</h3>
+    <DeliveryField v-model="draft.delivery" :deliveries="styles?.deliveries ?? []" />
+    <h3 class="np-head">Look - how the picture looks</h3>
+    <LookTiles v-if="styles" v-model="draft.look" :looks="styles.looks" :workflow="styles.workflow" />
     <StyleTagsField v-model="draft.style" />
     <CastRefsField :cast="draft.cast" :assets="assets" />
     <DisclosureBox title="More about the video (optional)" quiet>

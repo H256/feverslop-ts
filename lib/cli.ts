@@ -1,5 +1,5 @@
 import {usageArgs} from './command-schema.ts'
-import {creditsCommand, descriptionCommand, introCommand, labelCommand} from './postwork/commands.ts'
+import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand} from './postwork/commands.ts'
 import {refinishCommand} from './refinish-command.ts'
 import {lipsyncCommand} from './lipsync-command.ts'
 import {filmCommand, planCommand} from './pipeline-commands.ts'
@@ -71,7 +71,7 @@ const commands: Record<string, CommandSpec> = {
         json: true,
     },
     look: {
-        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id> | --style=<tags>]',
+        args: '<project-id> [--film] [--json | --set=look.json | --again=<id>,location:<id> | --style=<tags> | --look=<id>|none | --save-as=<name>]',
         description: 'Print the look of the whole and of every character and place, change texts, or have single ones written anew.',
         json: true,
     },
@@ -98,7 +98,7 @@ const commands: Record<string, CommandSpec> = {
         json: true,
     },
     versions: {
-        args: '<project-id> <clip-id|picture-id> [--film] [--pick=<version>]',
+        args: '<project-id> <clip-id|picture-id> [--film] [--pick=<version> | --pin | --unpin]',
         description: 'List the older versions of a clip or picture, or make one the current version again.',
     },
     override: {
@@ -116,7 +116,7 @@ const commands: Record<string, CommandSpec> = {
             'How a clip of a music video comes in at the export: a cut, or a crossfade or fade from the clip before it, over the frames that clip has past its end. Only the next final video changes.',
     },
     direction: {
-        args: '<project-id> [--film] [--json | --set=FILE | --add=TEXT --scope=SCOPE [--character=ID] | --edit=ID --text=TEXT | --remove=ID | --without=CHARACTER --scope=SCOPE | --size=wide|medium|close|extreme --scope=SCOPE | --unedit=ID] [--preview] [--take] [--no-rebuild] [--drop | --restore=VERSION] [--show=SHOT]',
+        args: '<project-id> [--film] [--json | --set=FILE | --add=TEXT --scope=SCOPE [--character=ID] | --edit=ID --text=TEXT | --remove=ID | --without=CHARACTER --scope=SCOPE | --size=wide|medium|close|extreme --scope=SCOPE | --type=singing|playing|insert --scope=SCOPE | --camera=TEXT --scope=SCOPE | --brief=TEXT --scope=shot:ID | --assist=improve|another --scope=shot:ID | --rewrite=TEXT --scope=shot:ID | --unedit=ID] [--preview] [--take] [--no-rebuild] [--drop | --restore=VERSION] [--show=SHOT]',
         description:
             'Direct a planned project: scoped instructions turned into shot edits by the LLM, or direct edits (a person out of a shot, its size); taking them builds the clip prompts again. Nothing is rendered.',
         json: true,
@@ -180,10 +180,42 @@ const commands: Record<string, CommandSpec> = {
         args: '[list|pull|remove|stop|token|lora|companion] [<workflow>...] [--defaults|--all] [--comfy=name] [--replace] [--dry-run] [--dir=<folder>] [--json]',
         description:
             'The model files the workflows need, per render server: there, missing or of the wrong size. pull fetches the missing ones, resumable and checked; see docs/comfyui.md.',
+    },
+    check: {
+        args: '<project-id> [--only=slot-001,...] [--plan|--clips] [--ask] [--vision] [--replan] [--no-write] [--json]',
+        description:
+            'Check the planned shots and the rendered clips of a music video: marks with their reason. --ask and --vision use the language model; --replan plans the marked beats again, once.',
         json: true,
         resumable: true,
     },
-    status: {args: '<project-id> [--json] [--film]', description: 'Show project state and the next command.', json: true},
+    lab: {
+        args: '(--preset=<name> | --place=... --action=...) [--person=...] [--say=...] [--sound=...] [--style=...] [--seconds=5] [--seed=] [--final] [--start=pic.png] [--workflows=a,b] [--comfy=a,b] [--per-server] [--dry-run] | --list | --presets | --use=<lab> --project=<id> --shot=<id>',
+        description:
+            'The Lab: one clip by hand, outside any project, and the same input on several workflows side by side. Writes labs/<name>/ with a compare sheet.',
+        json: true,
+    },
+    looks: {
+        args: '[--json] | preview [<look>...] | tested <look> <workflow>',
+        description: 'The looks there are, a preview picture per look made on your servers, and which workflows a look holds on.',
+        json: true,
+    },
+    delivery: {
+        args: '<project-id> [--set=<delivery>|auto|none] [--json]',
+        description:
+            'How a music video tells its story: the rules of its delivery, what they change in the planned shots, and a change of it. Applied by the next plan run.',
+        json: true,
+    },
+    make: {
+        args: '<project-id> [--stop-at=story,cast,look,shots,trial,render] [--skip=look,finish] [--auto | --ask] [--restart] [--dry-run]',
+        description:
+            'Make the video: story, cast, look, shots, render and finish one after the other, stopping at the flags (cast and a trial clip by default). Run again to go on.',
+        resumable: true,
+    },
+    status: {
+        args: '<project-id> [--json] [--film] [--chains | --types | --filter=not-rendered,with-lines,pinned,flagged [--search=words]]',
+        description: 'Show project state and the next command - or its clips as chains, its shots by type, or the clips a filter and a search find.',
+        json: true,
+    },
     inspect: {args: '<project-id> <clip-id> [--json] [--film]', description: 'Inspect one clip, its references and prompt.', json: 'consumed'},
     stats: {
         args: '[--by=variant,gpu] [--kind=clip|picture|song|interpolation|llm] [--project=id] [--since=7d] [--sort=name|median|p90|n|failed] [--top=N] [--compare] [--baseline="GPU or group"] [--details] [--json]',
@@ -204,6 +236,15 @@ const commands: Record<string, CommandSpec> = {
     refinish: {
         args: usageArgs(refinishCommand),
         description: 'Make a finished project larger, 48 fps and finished, without rendering it again. Nothing it has is overwritten.',
+    },
+    finish: {
+        args: usageArgs(finishCommand),
+        description:
+            'Colour and sound of a finished video, with ffmpeg and without rendering a clip: <name>-finished.mp4. What is asked is kept in the project. See docs/postwork.md.',
+    },
+    'export-resolve': {
+        args: '<id> [--film]',
+        description: 'Write the cut as an FCPXML timeline for DaVinci Resolve: clips in their places, gaps where one is not rendered.',
     },
     label: {
         args: usageArgs(labelCommand),

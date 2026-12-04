@@ -1,3 +1,5 @@
+import {deliveredPlans} from '../delivery.ts'
+import {clipVersions} from '../archive.ts'
 import {offStyle} from '../style-check.ts'
 import {boundedMemo} from './memo.ts'
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
@@ -27,9 +29,12 @@ import {clipRequestFile, clipRequestsDir} from '../previous-output.ts'
 import {EXPORT_FILES} from '../timeline-export.ts'
 import {INTRO_EXTENSIONS, MARKER_PRESETS, POSTWORK_DEFAULTS} from '../postwork/config.ts'
 import {loadPostwork} from '../postwork/store.ts'
+import {finishView} from './finish.ts'
 import {finalParts, POSTWORK_ENDINGS} from '../postwork/video.ts'
 import {applyDirectionOverlay} from '../direction/service.ts'
 import {clipCheckMarks, type ClipCheckMark} from '../clip-checks.ts'
+import {allPlanFindings} from '../checks/run.ts'
+import {checkMarks, readChecks} from '../checks/store.ts'
 
 // What the workspace shows of one music video or film, in one shape for both: read from the project folder at every request,
 // nothing kept. The fast part (/api/project) only looks at which files are there; whether they are stale means hashing every
@@ -48,7 +53,16 @@ const media = (dir: string, file: string) => (existsSync(join(dir, file)) ? {fil
 const readJson = <T>(file: string): T | undefined => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined)
 
 type VideoInfo = Awaited<ReturnType<typeof probeVideo>>
-type Sidecar = {workflow?: string; size?: string; seed?: number; renderedFrames?: number; frameStart?: number}
+type Sidecar = {
+    pinned?: boolean
+    source?: string
+    seconds?: number
+    workflow?: string
+    size?: string
+    seed?: number
+    renderedFrames?: number
+    frameStart?: number
+}
 /**
  * The rendered video of a clip. `frameStart`: where the clip starts in the song now - a video rendered from another frame was made
  * for another part of the song (the timeline was cut again) and gets `moved`, the seconds it is off (#769): played here, its lips
@@ -64,6 +78,9 @@ const videoOf = (dir: string, id: string, frameStart?: number): EditorClip['vide
         seed,
         renderedFrames,
         frameStart: renderedFrom,
+        pinned,
+        source,
+        seconds,
     } = (() => {
         try {
             return readJson<Sidecar>(join(dir, `${file}.json`)) ?? {}
@@ -72,7 +89,17 @@ const videoOf = (dir: string, id: string, frameStart?: number): EditorClip['vide
         }
     })()
     const moved = frameStart !== undefined && typeof renderedFrom === 'number' && renderedFrom !== frameStart ? round(secondsAt(renderedFrom - frameStart)) : 0
-    return {...found, workflow, size, seed, renderedFrames, ...(moved ? {moved} : {})}
+    return {
+        ...found,
+        workflow,
+        size,
+        seed,
+        renderedFrames,
+        ...(moved ? {moved} : {}),
+        ...(pinned === true || source === 'user' ? {pinned: true} : {}),
+        // how long its render took, kept since #1275
+        ...(typeof seconds === 'number' ? {took: seconds} : {}),
+    }
 }
 
 const pictureOf =
@@ -154,7 +181,7 @@ const editsIn = (dir: string): PostworkView['edits'] =>
 async function postworkOf(dir: string): Promise<PostworkView> {
     const found = {markers: MARKER_PRESETS, ...introFoundIn(dir), edits: editsIn(dir)}
     try {
-        return {...(await loadPostwork(dir)), ...found}
+        return {...(await loadPostwork(dir)), ...found, finish: await finishView(dir)}
     } catch (e) {
         return {...POSTWORK_DEFAULTS, ...found, problem: (e as Error).message}
     }
@@ -329,8 +356,20 @@ function beatsOf(clips: EditorClip[], requests: ClipRequest[], data: Project, pl
 
 async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
     const requests = await readClipRequests<ClipRequest>(dir)
-    const data = applyDirectionOverlay({id, dir, kind: 'music'}, readJson<Project>(join(dir, 'project.json')) ?? {}, {allowPending: true})
+    const overlaid = applyDirectionOverlay({id, dir, kind: 'music'}, readJson<Project>(join(dir, 'project.json')) ?? {}, {allowPending: true})
     const config = await loadProjectConfig(dir)
+    // the shots as the delivery made them (#1277), as the clip prompts were built from them
+    const data =
+        config.delivery && overlaid.shotMoments
+            ? {
+                  ...overlaid,
+                  shotMoments: deliveredPlans(
+                      dir,
+                      config.delivery,
+                      Object.fromEntries(Object.entries(overlaid.shotMoments).map(([k, v]) => [k, asBeatShots(v)])),
+                  ),
+              }
+            : overlaid
     const timeline = readJson<{song?: string; bpm?: number; durationSec?: number}>(join(dir, 'output', 'timeline.json')) ?? {}
     const characters = data.cast?.characters ?? []
     const plain = (text: string) => plainText(text, characters)
@@ -341,6 +380,8 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
     const scan = readScan(dir)
     const variants = refinedVariantsOf(dir)
     const {transitions} = readTransitions(dir)
+    // the plan and render checks (#1272): the code's are made here, the model's are read from output/checks.json
+    const checked = checkMarks(dir, allPlanFindings({requests, data}, readChecks(dir)))
     const clips = requests.map((clip, i): EditorClip => {
         const beat = data.beats?.find(b => b.id === clip.beatId)
         const plan = data.shotMoments?.[clip.beatId] && asBeatShots(data.shotMoments[clip.beatId]!)
@@ -390,9 +431,10 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
             audio: clip.assets.audio.map(a => ({label: a.label, stem: a.stem, songStart: a.songStart, songEnd: a.songEnd})),
             dropped: clip.dropped ?? [],
             video: videoOf(dir, clip.id, clip.frameStart),
+            versions: clipVersions(dir, clip.id).length,
             firstFrame: media(dir, boundaryFrameAsset(clip.id, 'ff')),
             lastFrame: media(dir, boundaryFrameAsset(clip.id, 'lf')),
-            marks: marksOf(dir, clip, run, scan),
+            marks: [...marksOf(dir, clip, run, scan), ...checked(clip.id)],
             preview: previewOf(dir, clip.id),
             refined: refinedOf(dir, clip.id, variants),
             // how it comes in at the export (#1195): the first clip has nothing to come from

@@ -4,6 +4,7 @@ import {RouterLink} from 'vue-router'
 import type {ListingStatus, ProjectListing} from '../../../../shared/workspace'
 import {projectRoot, rootsOf} from '../../api/urls'
 import MediaThumb from '../../components/MediaThumb.vue'
+import StageBar from '../../components/StageBar.vue'
 import {dateOf, nextSaid, plural} from '../../lib/format'
 import {stageName} from '../plan/stages'
 
@@ -48,6 +49,7 @@ const rendered = computed(() => (props.project.clips ? (props.project.rendered /
           <span v-if="status?.clips.stale" class="chip stale">{{ status.clips.stale }} clips stale</span>
           <span v-if="status?.pictures.stale" class="chip stale">{{ status.pictures.stale }} pictures stale</span>
         </span>
+        <StageBar v-if="status?.route" :route="status.route" compact />
         <span class="next" :title="status ? [status.next.why, status.next.command, status.next.estimate].filter(Boolean).join('\n') : undefined">{{
           status ? (status.next.command ? `Next: ${nextSaid(status.next.why)}` : 'Everything is done') : ' '
         }}</span>

@@ -1,3 +1,4 @@
+import {DELIVERIES, deliveryOf} from '../shared/deliveries.ts'
 import {existsSync} from 'node:fs'
 import {isAbsolute, join, relative, resolve, sep} from 'node:path'
 import type {Aspect, Resolution} from '../comfy/helpers.ts'
@@ -60,6 +61,10 @@ export type RenderConfig = {
     // its player behind it. A fault is found like a black stretch - with qaRetries the clip is rendered again. Off by default: a call
     // per clip, and the LLM server has to answer while the clips render
     contentCheck: boolean
+    // the performer of a rendered clip is looked at by the vision model too (lib/checks/performer.ts, #1272): a face that is not
+    // the character's, a mouth shut while its line is sung. A fault is rendered again like a black stretch, with qaRetries - of two
+    // takes the one with fewer faults wins, then the face closer to the picture. Off by default: calls per shot and sung line
+    performerCheck: boolean
     // the frame rate of a second final video, <id>-<fps>fps.mp4 next to the 24 fps one: the clips get more frames by
     // frame interpolation (lib/interpolate.ts, a ComfyUI job per clip). 24 (default) = off
     finalFps: number
@@ -101,6 +106,11 @@ export type PlanConfig = {
     // a character's prop (a guitar, a drum kit) gets a picture of its own, laid into every clip its owner is in, so it stays the same
     // thing from shot to shot (#944). Off by default: three more reference pictures took about twice the render time in the A/B
     propPictures: boolean
+    // how the picture looks, an id of shared/looks.ts or of your own (bun run looks) - '' = none: input/style.txt alone (#1277)
+    look: string
+    // how the video tells its story, an id of shared/deliveries.ts: rules applied to the planned shots by code. "auto" = the
+    // planner proposes one with its reason, '' = none, the plan as the planner wrote it (#1277)
+    delivery: string
 }
 
 // The lip-sync preview (#1016): the whole song as a close-up of a dummy singer, to judge the lyric timing before the real renders
@@ -147,6 +157,7 @@ export const defaults: Omit<ProjectConfig, 'alignLyrics'> = {
     leakRetries: 0,
     qaRetries: 0,
     contentCheck: false,
+    performerCheck: false,
     finalFps: 24,
     interpolationModel: 'rife_v4.26_heavy.safetensors',
     finish: false,
@@ -158,6 +169,8 @@ export const defaults: Omit<ProjectConfig, 'alignLyrics'> = {
     locationView: 'auto',
     clipPrompt: 'full',
     propPictures: false,
+    look: '',
+    delivery: '',
     lipsyncScale: 0.125,
     lipsyncDummies: 1,
     lipsyncDummy: LIPSYNC_DUMMY,
@@ -261,8 +274,9 @@ export function finishSettingProblem(value: unknown): string | undefined {
     if (typeof value !== 'boolean') {
         if (!value || typeof value !== 'object' || Array.isArray(value))
             return `finish must be true, false or an object like {"sharpen": 0.3}, got ${JSON.stringify(value)}`
-        const unknown = Object.keys(value).filter(k => !(k in MILD_FINISH))
-        if (unknown.length) return `finish: unknown field(s) ${unknown.join(', ')} - known are ${Object.keys(MILD_FINISH).join(', ')}`
+        const known = [...Object.keys(MILD_FINISH), 'look', 'lut', 'exposure', 'temperature', 'vignette']
+        const unknown = Object.keys(value).filter(k => !known.includes(k))
+        if (unknown.length) return `finish: unknown field(s) ${unknown.join(', ')} - known are ${known.join(', ')}`
     }
     const finishing = finishOf(value as boolean | Partial<Finish>)
     const wrong = finishing && finishProblem(finishing)
@@ -328,7 +342,12 @@ export async function loadProjectConfig(projectDir: string): Promise<ProjectConf
     if (qaWrong) fail(qaWrong)
     const qaNote = qaRetriesNote(config.qaRetries)
     if (qaNote) log.warn(`${file}: ${qaNote}`)
-    if (typeof config.contentCheck !== 'boolean') fail(`contentCheck must be true or false, got ${JSON.stringify(config.contentCheck)}`)
+    for (const key of ['contentCheck', 'performerCheck'] as const)
+        if (typeof config[key] !== 'boolean') fail(`${key} must be true or false, got ${JSON.stringify(config[key])}`)
+    if (typeof config.look !== 'string' || (config.look && !/^[a-z0-9][a-z0-9-]{0,40}$/.test(config.look)))
+        fail(`look must be the id of a look or "", got ${JSON.stringify(config.look)}`)
+    if (config.delivery !== '' && config.delivery !== 'auto' && !deliveryOf(config.delivery))
+        fail(`delivery must be "", "auto" or one of ${DELIVERIES.map(d => d.id).join(', ')}, got ${JSON.stringify(config.delivery)}`)
     if (typeof config.sequenceSheets !== 'boolean') fail(`sequenceSheets must be true or false, got ${JSON.stringify(config.sequenceSheets)}`)
     if (config.renderEngine !== 'comfy' && config.renderEngine !== 'wan2gp')
         fail(`renderEngine must be "comfy" or "wan2gp", got ${JSON.stringify(config.renderEngine)}`)

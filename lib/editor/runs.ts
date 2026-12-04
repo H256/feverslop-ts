@@ -1,3 +1,4 @@
+import {SKIPPABLE, STOPS} from '../../shared/route.ts'
 import {closeSync, openSync, readSync, rmSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {lockHolder, verifiedLockHolder} from '../lock.ts'
@@ -11,7 +12,7 @@ import {lastRun, runState} from '../run-record.ts'
 import type {EditorKind, EditorTarget} from './project.ts'
 import {UNTIL_STAGES} from '../stages.ts'
 import {requestArgs} from '../command-schema.ts'
-import {creditsCommand, descriptionCommand, introCommand, labelCommand} from '../postwork/commands.ts'
+import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand} from '../postwork/commands.ts'
 import {refinishCommand} from '../refinish-command.ts'
 import {lipsyncCommand} from '../lipsync-command.ts'
 import {EXPORT_FORMATS} from '../timeline-export.ts'
@@ -123,6 +124,29 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
                 args: [id, '--film', '--adapt', ...add.map(a => `--add=${a.name.trim()}: ${a.role.trim()}`), ...remove.map(r => `--remove=${r}`)],
             }
         }
+        case 'choose-look':
+            if (kind !== 'music') throw new Error('a look is chosen for a music video')
+            if (typeof action.look !== 'string' || !/^([a-z0-9][a-z0-9-]*)?$/.test(action.look)) throw new Error(`no such look: ${JSON.stringify(action.look)}`)
+            return {script: 'tools/look.ts', args: [id, `--look=${action.look || 'none'}`]}
+        case 'make': {
+            if (kind !== 'music') throw new Error("the route to the finished video is a music video's")
+            const listed = (value: unknown, allowed: readonly string[], what: string) => {
+                if (value === undefined) return []
+                if (!Array.isArray(value) || value.some(v => typeof v !== 'string' || !allowed.includes(v)))
+                    throw new Error(`no such ${what}: ${JSON.stringify(value)}`)
+                return [`--${what}=${value.join(',') || 'none'}`]
+            }
+            return {
+                script: 'tools/make.ts',
+                args: [
+                    id,
+                    ...listed(action.stopAt, STOPS, 'stop-at'),
+                    ...listed(action.skip, SKIPPABLE, 'skip'),
+                    ...(action.auto === true ? ['--auto'] : action.auto === false ? ['--ask'] : []),
+                    ...(action.restart ? ['--restart'] : []),
+                ],
+            }
+        }
         case 'look-pictures':
             if (kind !== 'music') throw new Error('a film has its pictures from the look on: render them on the References page')
             return run('--until=look', '--render=images')
@@ -188,6 +212,9 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
         }
         case 'leak-scan':
             return {script: 'tools/leak-scan.ts', args: [id, ...KINDS[kind].flag]}
+        case 'check':
+            if (kind !== 'music') throw new Error('the plan and the renders of a music video are checked')
+            return {script: 'tools/check.ts', args: [id, ...(action.ask ? ['--ask'] : [])]}
         case 'texture-chains':
             return {script: 'tools/texture-chains.ts', args: [id, ...KINDS[kind].flag]}
         case 'check-style':
@@ -204,6 +231,10 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
         // the options of these two are their schema's (lib/postwork/commands.ts, #826): no option is checked a second time here
         case 'label':
             return {script: labelCommand.script, args: [id, ...requestArgs(labelCommand, {...action, film: KINDS[kind].film})]}
+        case 'finish':
+            return {script: finishCommand.script, args: [id, ...requestArgs(finishCommand, {...action, film: KINDS[kind].film})]}
+        case 'export-resolve':
+            return {script: 'tools/export-resolve.ts', args: [id, ...KINDS[kind].flag]}
         case 'intro':
             return {script: introCommand.script, args: [id, ...requestArgs(introCommand, {...action, film: KINDS[kind].film})]}
         case 'credits': {
@@ -315,7 +346,14 @@ export class RunControl {
     start(target: EditorTarget, action: RunAction, servers?: string[], temporary: string[] = [], dropRefused = true): RunInfo {
         const run = () => {
             const {script, args} = runCommand(target, action)
-            return this.spawn(target, script, args, !['export-song', 'leak-scan', 'texture-chains'].includes(action.type), servers, temporary)
+            return this.spawn(
+                target,
+                script,
+                args,
+                !['export-song', 'leak-scan', 'texture-chains', 'check', 'export-resolve', 'choose-look', 'make'].includes(action.type),
+                servers,
+                temporary,
+            )
         }
         return dropRefused ? this.dropping(temporary, run) : run()
     }

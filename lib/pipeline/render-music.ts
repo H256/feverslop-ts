@@ -65,7 +65,16 @@ export async function renderAndAssemble(run: MusicRenderRun) {
         }
 
         // everything at once - the renderer runs one job per server and queues the rest
-        if (render.has('images')) await renderPictures(renderer, pictures, {dir: project.dir, config, servers: serverNames(settings), render, only, args, look: project.data.lookBrief})
+        if (render.has('images'))
+            await renderPictures(renderer, pictures, {
+                dir: project.dir,
+                config,
+                servers: serverNames(settings),
+                render,
+                only,
+                args,
+                look: project.data.lookBrief,
+            })
         // clips need all their pictures, so they start after the pictures - free the image model's VRAM first
         if (render.has('videos')) {
             if (render.has('images')) await renderer.freeMemory()
@@ -147,7 +156,7 @@ export async function renderAndAssemble(run: MusicRenderRun) {
         const finishing = finishOf(config.finish)
         // where each clip is in the final video - the same seconds at every frame rate
         const spans = clips.map(c => ({id: c.id, start: secondsAt(c.frameStart), end: secondsAt(c.frameStart + c.frames)}))
-        if (finishing) await finishCopy(target, finishing, spans)
+        if (finishing) await finishCopy(target, finishing, spans, {kind: 'music', songAudio: config.songAudio})
 
         // a second video at another frame rate ("finalFps"): every clip gets more frames on ComfyUI, shot by shot (lib/final-pass.ts)
         if (config.finalFps !== FPS) {
@@ -167,7 +176,7 @@ export async function renderAndAssemble(run: MusicRenderRun) {
                 'Saved',
                 `${smooth} ${styles.muted(`${more.width}x${more.height}, ${more.frames} frames at ${config.finalFps} fps, ${more.seconds.toFixed(3)}s`)}`,
             )
-            if (finishing) await finishCopy(smooth, finishing, spans)
+            if (finishing) await finishCopy(smooth, finishing, spans, {kind: 'music', songAudio: config.songAudio})
         }
     }
 

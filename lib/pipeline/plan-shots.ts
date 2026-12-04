@@ -1,3 +1,5 @@
+import {applyDelivery, chosenDelivery, measure, proposeDelivery, readDelivery, writeDelivery} from '../delivery.ts'
+import {beatSpots, editedShots} from '../delivery-plan.ts'
 import {breakCuts, clipCuts, countShotsPerBeat, propActivityPerBeat, shotsOfClips, singingPerBeat} from '../compose.ts'
 import {beatBoundPair, likeness, MAYBE_SAME, mergeClearRepeats, mergePairs, mergeShot, remaining, SAME_MOVE, type ShotSpot} from '../shot-merge.ts'
 import {STEM_NAMES} from '../cast-stems.ts'
@@ -133,6 +135,38 @@ export async function planShots(run: ShotRun) {
         shotMoments: plannedBefore ?? project.data.shotMoments,
         // the planner numbers the shots before any were merged
         unmerged: true,
+    }
+    /** The plan as the chosen delivery makes it (lib/delivery.ts): the planner's own without one. Only its inserts ask the model. */
+    async function delivered<T extends Pick<typeof project.data, 'shotMoments' | 'summary'>>(plan: T): Promise<T> {
+        if (!config.delivery || !plan.shotMoments) return plan
+        const record = readDelivery(project.dir)
+        if (config.delivery === 'auto' && !record.chosen) {
+            record.chosen = await proposeDelivery({summary: plan.summary ?? '', sections: [...new Set(clipSlots.map(s => s.section))]})
+            writeDelivery(project.dir, record)
+        }
+        const delivery = chosenDelivery(config.delivery, record)
+        if (!delivery) return plan
+        const plans = Object.fromEntries(Object.entries(plan.shotMoments).map(([id, value]) => [id, asBeatShots(value)]))
+        const result = await applyDelivery(
+            {
+                delivery,
+                order: beats.map(b => b.id),
+                plans,
+                spots: beatSpots({slots: clipSlots, mapping, beats, characters: cast.characters, music, propActivity, shotMoments: project.data.shotMoments}),
+                characters: cast.characters,
+                record,
+                mine: editedShots(project.data.shotMoments, plans),
+            },
+            askJson,
+            line => log.warn(line),
+        )
+        writeDelivery(project.dir, record)
+        const [before, after] = [measure(plans), measure(result.plans)]
+        log.step(
+            'Delivery',
+            `${delivery.name}${config.delivery === 'auto' ? styles.muted(` - chosen by the planner: ${record.chosen!.reason}`) : ''} ${styles.muted(`shots without a face ${before.faceless} → ${after.faceless} of ${after.shots}`)}`,
+        )
+        return {...plan, shotMoments: result.plans}
     }
     // Neighbouring shots of a clip that show the same movement again become one longer shot (lib/shot-merge.ts): the clear ones by
     // their words, no call; a pair whose words only partly match is asked, one call per beat that has any.
@@ -641,7 +675,9 @@ export async function planShots(run: ShotRun) {
         log.warn(
             `direction: the clip prompts are built without ${notTaken.length === 1 ? 'this instruction' : `these ${notTaken.length} instructions`} - preview and take them on the Direction page (bun run direction ${project.id} --preview):\n${notTaken.map(line => `  - ${line}`).join('\n')}`,
         )
-    const directedPlan = applyDirectionOverlay(directionTarget, project.data, {allowPending: !render.has('videos')})
+    const overlaid = applyDirectionOverlay(directionTarget, project.data, {allowPending: !render.has('videos')})
+    // the rules of the delivery (#1277) over the plan, after the director's edits - an edited shot stays the director's
+    const directedPlan = await delivered(overlaid)
     const directedMoments = directedPlan.shotMoments
     const viewCache = directionViewCache(shotMoments, directedMoments, project.data.shotViews ?? viewsKept, project.data.shotViewPlans)
     const viewsBefore = viewCache.kept

@@ -1,3 +1,7 @@
+import {finishPreview} from './finish.ts'
+import {looksView, saveProjectLook} from './looks-view.ts'
+import {saveOwnLook} from '../looks.ts'
+import {routeOfProject} from './route-view.ts'
 import {mkdtempSync, statSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -17,7 +21,7 @@ import {readFineWaveform} from '../waveform.ts'
 import {assetSources} from './asset-sources.ts'
 import {askLayers} from '../cast-stems.ts'
 import {writeBeatCast} from './beat-cast.ts'
-import {pickVersion, writeClipTransition, writeOverride} from './choices.ts'
+import {pickVersion, pinClip, writeClipTransition, writeOverride} from './choices.ts'
 import type {Transition} from '../transitions.ts'
 import {dryRun, replaceDryRun} from './dry-run.ts'
 import {json, mediaFile, readWaveform, runEvents, stripColors} from './http.ts'
@@ -122,8 +126,12 @@ export const RENDER_ACTIONS = new Set<RunAction['type']>([
     'add-view',
     'refinish',
     'look-pictures',
+    'choose-look',
+    'make',
     'adapt-story',
     'label',
+    'finish',
+    'export-resolve',
     'intro',
     'credits',
     'description',
@@ -174,6 +182,12 @@ const pick = async (c: RouteContext) => json(await pickVersion(c.target, c.id, (
 
 /** The routes of one project. */
 export const PROJECT_ROUTES: readonly Route[] = [
+    // a frame of the final video before and after a finish: bun run finish --still (#1274), made in a folder of its own
+    {
+        method: 'GET',
+        path: 'finish-still',
+        handle: async c => json(await finishPreview(c.target, c.url.searchParams)),
+    },
     {method: 'GET', path: 'project', handle: async c => json(await readEditorProject(c.target))},
     {method: 'GET', path: 'freshness', handle: async c => json(await readEditorFreshness(c.target))},
     {
@@ -181,7 +195,10 @@ export const PROJECT_ROUTES: readonly Route[] = [
         path: 'status',
         handle: async c => {
             const {render, next, steps, changed} = await kindOf(c.target).status(c.target.id)
+            // the route to the finished video (#1271) is a music video's
+            const route = c.target.kind === 'music' ? await routeOfProject(c.target.dir, {render, steps, next}) : undefined
             return json({
+                ...(route ? {route} : {}),
                 steps,
                 changed,
                 pictures: {total: render.pictures.length, missing: render.missingPictures.length, stale: render.stalePictures.length},
@@ -404,6 +421,12 @@ export const PROJECT_ROUTES: readonly Route[] = [
     {method: 'POST', path: 'versions/:id/pick', changes: [pickVersion], handle: pick},
     {
         method: 'POST',
+        path: 'versions/:id/pin',
+        changes: [pinClip],
+        handle: async c => json(await pinClip(c.target, c.id, (await c.body<{pinned?: unknown}>()).pinned === true)),
+    },
+    {
+        method: 'POST',
         path: 'references/:id/rerender',
         changes: 'run',
         handle: async c => {
@@ -511,6 +534,13 @@ export const PROJECT_ROUTES: readonly Route[] = [
         handle: async c => json(await writeStoryBrief(c.target, (await c.body<{text?: unknown}>()).text)),
     },
     {method: 'POST', path: 'look', changes: [writeLook], handle: async c => json(await writeLook(c.target, await c.body<LookChange>()))},
+    {method: 'GET', path: 'looks', handle: async c => json(await looksView(c.target))},
+    {
+        method: 'POST',
+        path: 'look/save-as',
+        changes: [saveOwnLook],
+        handle: async c => json(await saveProjectLook(c.target, (await c.body<{name?: unknown}>()).name)),
+    },
     {method: 'POST', path: 'look/style', changes: [writeStyle], handle: async c => json(await writeStyle(c.target, (await c.body<{style?: unknown}>()).style))},
     // what a change would do, asked before it is made - or the change itself
     {

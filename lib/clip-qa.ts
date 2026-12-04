@@ -12,9 +12,15 @@ import {basename, join} from 'node:path'
 const WIDTH = 160
 const HEIGHT = 90
 
-export type FrameStats = {mean: number; peak: number; diff: number}
+// sharp: the mean difference of neighbouring pixels - what a smeared picture loses (#1272); absent in stats made by hand
+export type FrameStats = {mean: number; peak: number; diff: number; sharp?: number}
 // content: a fault the vision model saw (lib/clip-content.ts, config contentCheck) - `why` says what
-export type Finding = {kind: 'black' | 'frozen' | 'cut' | 'content'; at: number; seconds: number; why?: string}
+// smear, still: said, never a reason to render again - the thresholds are not proven. face, silent: the vision model's, of the
+// performer (lib/checks/performer.ts, config performerCheck)
+export type FindingKind = 'black' | 'frozen' | 'cut' | 'content' | 'smear' | 'still' | 'face' | 'silent'
+export type Finding = {kind: FindingKind; at: number; seconds: number; why?: string}
+/** The findings worth another render. */
+export const isHard = (f: Finding) => f.kind !== 'cut' && f.kind !== 'smear' && f.kind !== 'still'
 
 /** The thresholds, on 8-bit grey values. Start values from #405, checked against our own clips (see the PR). */
 export const QA = {
@@ -22,6 +28,11 @@ export const QA = {
     // only in a picture with light enough: in a dark one a real move is a small difference too (a dark corridor read as standing still)
     frozen: {diff: 0.25, seconds: 1.5, mean: 16},
     cut: {diff: 28, times: 8},
+    // a long smear: much less detail than the clip usually has, while the picture still changes
+    smear: {share: 0.45, diff: 1.5, seconds: 1, mean: 16},
+    // almost still: nowhere frozen, but over the whole clip hardly anything moves
+    // 0.7 marked 7 of 62 clips of a dim project, all with slow movement in them: only a clip near the frozen threshold throughout
+    still: {diff: 0.3, seconds: 3, mean: 16},
     // the model does not cut on the frame: a jump this near a cut the plan has is that cut
     planned: 0.6,
 }
@@ -30,8 +41,10 @@ export const QA = {
 export function frameStats(frame: Uint8Array, before?: Uint8Array): FrameStats {
     const histogram = new Uint32Array(256)
     let sum = 0,
-        diff = 0
+        diff = 0,
+        edges = 0
     for (let i = 0; i < frame.length; i++) {
+        if (i % WIDTH) edges += Math.abs(frame[i]! - frame[i - 1]!)
         const v = frame[i]!
         histogram[v]!++
         sum += v
@@ -45,7 +58,7 @@ export function frameStats(frame: Uint8Array, before?: Uint8Array): FrameStats {
             break
         }
     }
-    return {mean: sum / frame.length, peak, diff: before ? diff / frame.length : 0}
+    return {mean: sum / frame.length, peak, diff: before ? diff / frame.length : 0, sharp: edges / frame.length}
 }
 
 const median = (values: number[]) => {
@@ -83,11 +96,25 @@ export function findProblems(stats: FrameStats[], fps: number, cuts: number[] = 
             ? [{kind: 'cut' as const, at: n / fps, seconds: 0}]
             : [],
     )
-    return [...black, ...frozen, ...cut].sort((a, b) => a.at - b.at)
+    const detail = median(stats.flatMap(s => (s.sharp !== undefined && !isBlack(s) ? [s.sharp] : [])))
+    const smear = runs(
+        stats,
+        fps,
+        'smear',
+        QA.smear.seconds,
+        s => s.sharp !== undefined && s.sharp < detail * QA.smear.share && s.diff >= QA.smear.diff && s.mean >= QA.smear.mean,
+    )
+    const length = stats.length / fps
+    const still =
+        !frozen.length && length >= QA.still.seconds && typical < QA.still.diff && median(stats.map(s => s.mean)) >= QA.still.mean
+            ? [{kind: 'still' as const, at: 0, seconds: length}]
+            : []
+    return [...black, ...frozen, ...cut, ...smear, ...still].sort((a, b) => a.at - b.at)
 }
 
 /** How bad a take is: every finding counts 10, and its length in seconds on top - the better of two takes has the lower score. */
-export const scoreOf = (findings: Finding[]) => findings.reduce((sum, f) => sum + 10 + f.seconds, 0)
+// a face finding carries as its seconds how far the face is from the anchor, 0..1: of two takes with the same faults the closer one wins
+export const scoreOf = (findings: Finding[]) => findings.filter(isHard).reduce((sum, f) => sum + 10 + f.seconds, 0)
 
 /** The stats of the first `frames` frames of a video (all, when not given), decoded small and grey. */
 export async function clipStats(video: string, frames?: number): Promise<{stats: FrameStats[]; fps: number}> {
@@ -136,23 +163,32 @@ export async function checkClip(video: string, cuts: number[], frames?: number):
     return findProblems(stats, fps, cuts)
 }
 
-export const describe = (findings: Finding[]) =>
-    findings
-        .map(f =>
-            f.kind === 'cut'
-                ? `a jump at ${f.at.toFixed(1)} s`
-                : f.kind === 'content'
-                  ? `a fault: ${f.why}`
-                  : `${f.kind} ${f.at.toFixed(1)}-${(f.at + f.seconds).toFixed(1)} s`,
-        )
-        .join(', ')
+const describeOne = (f: Finding): string => {
+    const span = `${f.at.toFixed(1)}-${(f.at + f.seconds).toFixed(1)} s`
+    switch (f.kind) {
+        case 'cut':
+            return `a jump at ${f.at.toFixed(1)} s`
+        case 'content':
+            return `a fault: ${f.why}`
+        case 'face':
+            return `a face that is not the character's: ${f.why}`
+        case 'silent':
+            return `not singing: ${f.why}`
+        case 'smear':
+            return `a long smear ${span}`
+        case 'still':
+            return 'almost still'
+        default:
+            return `${f.kind} ${span}`
+    }
+}
+
+export const describe = (findings: Finding[]) => findings.map(describeOne).join(', ')
 
 /** What happened to the takes of a clip: rendered again, or the take before kept since the new one was worse. */
 export type TakeEvent =
     | {kind: 'again'; findings: Finding[]; seed: number; attempt: number; put: string}
     | {kind: 'kept'; seed: number; worse: number; findings: Finding[]; put: string}
-
-const isHard = (f: Finding) => f.kind !== 'cut'
 
 /**
  * The best take of a clip: while it has black or standing frames and retries are left, it is put away (`putAway(seed)`, a folder)

@@ -1,3 +1,4 @@
+import type {Route} from './route.ts'
 /**
  * Browser-safe wire contracts of the workspace: what the editor server sends and accepts as JSON. No runtime imports, nothing
  * from the pipeline - the server modules re-export these, so a change on either side is a type error on the other.
@@ -92,6 +93,8 @@ export type NewProject = {
     voice?: string // who sings the song: auto, female, male or mixed (--voice)
     songLength?: string // seconds, for a song to be made (--song-length)
     language?: string
+    delivery?: string // how the video tells its story: auto or an id (--delivery, #1277)
+    look?: string // how it looks: an id of the looks (--look)
     cast?: NewCastRef[]
 }
 /**
@@ -155,6 +158,55 @@ export type EditorServer = {
     unset?: boolean
 }
 
+////////// THE FINISH OF A VIDEO (#1274): the options of `bun run finish`, as the page asks them - what is absent stays as the project has it
+export type FinishAsk = {
+    look?: string
+    lut?: string
+    matchColour?: boolean
+    exposure?: number
+    contrast?: number
+    saturation?: number
+    temperature?: number
+    vignette?: number
+    sharpen?: number
+    grain?: number
+    musicVolume?: number
+    clipVolume?: number
+    music?: string
+    musicOffset?: number
+    fadeIn?: number
+    fadeOut?: number
+    duck?: boolean
+    sounds?: string[]
+}
+// the finish and the sound a project has, for the fields of the page
+export type FinishView = {
+    picture: {
+        look: string
+        lut: string
+        colorMatch: number
+        exposure: number
+        contrast: number
+        saturation: number
+        temperature: number
+        vignette: number
+        sharpen: number
+        grain: number
+    }
+    on: boolean
+}
+
+////////// LOOKS AND DELIVERIES (#1277): what the pickers show
+export type LookTile = {id: string; name: string; group: string; style: string; testedOn: string[]; preview?: string}
+export type LooksView = {
+    looks: LookTile[]
+    deliveries: {id: string; name: string; about: string}[]
+    workflow: string // the clip workflow a look is judged on: the project's, else the default
+    look: string
+    delivery: string
+    chosen?: {id: string; reason: string} // the delivery the planner chose for "auto", and why
+}
+
 ////////// A PROJECT
 export type EditorPerson = {name: string; text: string}
 // who is in the picture of a shot (its plan's characters) and whether they sing, play or speak in it - the timeline's cast lanes
@@ -184,7 +236,7 @@ export type EditorPicture = {
     v?: number
 }
 // grittier: texture-chains found more fine detail at a continuing join than at an ordinary cut; join: film:check-joins found the cut does not fit (#836)
-export type EditorMark = {kind: 'failed' | 'backdrop' | 'backdrop-attempt' | 'older-start' | 'dropped' | 'grittier' | 'join'; text: string}
+export type EditorMark = {kind: 'failed' | 'backdrop' | 'backdrop-attempt' | 'older-start' | 'dropped' | 'grittier' | 'join' | 'plan' | 'check'; text: string}
 // a film: the views of its place the clip can be given, and the one it has
 export type EditorViews = {locationId: string; chosen?: number; options: {n: number; name: string; shows: string; file: string; v?: number}[]}
 export type EditorOverride = {placeView?: number; order?: string[]; without?: string[]}
@@ -205,7 +257,8 @@ export type EditorClip = {
     audio: {label: string; stem?: string; songStart: number; songEnd: number}[]
     dropped: string[]
     // moved (#769): rendered for another part of the song - the seconds it is off, later (+) or earlier (-) in the song
-    video?: {file: string; v: number; workflow?: string; size?: string; seed?: number; renderedFrames?: number; moved?: number}
+    video?: {file: string; v: number; workflow?: string; size?: string; seed?: number; renderedFrames?: number; moved?: number; pinned?: boolean; took?: number}
+    versions?: number // the takes put away: older versions of it (#1275)
     firstFrame?: Media
     lastFrame?: Media
     marks: EditorMark[]
@@ -280,6 +333,8 @@ export type EditorProject = {
 }
 /** The settings of the post-work steps of a project - the defaults, the settings file and its config.json put together - for their forms. */
 export type PostworkView = {
+    finish?: FinishView
+    mix: {musicVolume: number; clipVolume: number; music: string; musicOffset: number; fadeIn: number; fadeOut: number; duck: boolean; sounds: string[]}
     label: {marker: string; mode: string; seconds: number; interval: number; corner: string; size: number; margin: number}
     intro: {file: string; fade: number}
     credits: {
@@ -321,9 +376,11 @@ export type ProjectStatus = {
     final: FinalState
     // page: the next step is done on that page of the project, not by a run (a direction waiting for its review, #782)
     next: {command?: string; why: string; estimate?: string; page?: 'direction'}
+    /** a music video's route to the finished video (#1271, shared/route.ts) - a film has none */
+    route?: Route
 }
 /** The overview only reads these fields of a status. */
-export type ListingStatus = Pick<ProjectStatus, 'clips' | 'pictures' | 'next'>
+export type ListingStatus = Pick<ProjectStatus, 'clips' | 'pictures' | 'next' | 'route'>
 export type ClipProgress = 'waiting' | 'rendering' | 'done' | 'failed'
 export type RunProgress = {clips: Record<string, ClipProgress>; done: number; total: number}
 /**
@@ -619,6 +676,8 @@ export type RunRequest =
     | {type: 'direction'}
     | {type: 'lipsync'; only?: string[]; again?: boolean} // the lip-sync preview of the lyric timing (#1016): bun run lipsync
     | {type: 'look-pictures'}
+    | {type: 'choose-look'; look: string} // a music video put into another look: bun run look <id> --look= (#1277)
+    | {type: 'make'; stopAt?: string[]; skip?: string[]; auto?: boolean; restart?: boolean} // the whole route to the finished video: bun run make (#1271)
     // pictures rendered again from the plan's prompts - a new sheet from the same anchor, or a new anchor. An edited prompt or an
     // uploaded anchor comes through a route of its own (references/:id/...), never as a path from the page
     // restyle: each anchor drawn again in the project's look (image edit) - the same person or place (#1228)
@@ -631,7 +690,10 @@ export type RunRequest =
     | {type: 'repeat'; command: string}
     | {type: 'next'; command: string}
     | {type: 'leak-scan'}
+    | {type: 'check'; ask?: boolean} // a music video's plan and renders checked: bun run check (#1272)
     | {type: 'texture-chains'} // the fine detail along the chains of continuing clips (#836)
+    | ({type: 'finish'; from?: string; plain?: boolean} & FinishAsk) // colour and sound of a finished video: bun run finish (#1274)
+    | {type: 'export-resolve'} // the cut as a timeline for DaVinci Resolve (#1274)
     | {type: 'check-joins'} // a film: the cuts within a scene, read by a model that sees pictures (#836)
     | {type: 'export'; formats: string[]} // a music video's timeline for a video editor: --export=mlt,openshot (#836)
     | {type: 'export-asset'; asset: string; as?: string}
@@ -722,7 +784,17 @@ export type RunLines = {lines: string[]; next: number}
 export type SettingView = {
     key: string
     label: string
-    group: 'Workflows' | 'Size' | 'Sampling' | 'Continuing clips' | 'Seed and retries' | 'Language model' | 'Final video' | 'Finish' | 'Lip-sync preview'
+    group:
+        | 'Workflows'
+        | 'Size'
+        | 'Sampling'
+        | 'Continuing clips'
+        | 'Seed and retries'
+        | 'Language model'
+        | 'Final video'
+        | 'Finish'
+        | 'Lip-sync preview'
+        | 'Delivery and look'
     /** select: one of `choices`; text: a free value (a size, a ratio, a file name); number: a number, whole unless `step` says otherwise */
     control: 'select' | 'text' | 'number'
     multiline?: boolean

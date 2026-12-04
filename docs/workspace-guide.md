@@ -1,6 +1,6 @@
 # Guide: the workspace
 
-The workspace shows every project and film in the browser. You see a video as a whole on a timeline and can render single parts of it again without the plan changing. This guide walks through the usual tasks; the labels are written as the page shows them. Every option in detail is in the [README](../README.md#the-workspace).
+The workspace shows every project and film in the browser. You see a video as a whole on a timeline and can render single parts of it again without the plan changing. This guide walks through the usual tasks; the labels are written as the page shows them. Every option in detail is in the [README](../README.md#the-workspace). The same by what you want to do is in the [guide by task](tasks.md). Both are in the workspace under **Help**, which opens the part for the page you are on; the **?** at a field explains it ([the texts](workspace-help.md)).
 
 ## Starting it
 
@@ -36,7 +36,7 @@ The bar at the top reads from left to right:
 - **Next to it** are the project's pages as tabs, in the order a video is made: **Plan** (**Story** - for a film **Screenplay** -, **Casting**, **Singers** and **Timing** for a music video that is sung, **Look**), **Shoot** (**References**, **Timeline**, **Direction**), **Publish** (**Post-work**), and **Settings** apart. A planned stage has ✓, the one planned next ●, and a stage that a changed input or setting makes again ⟳.
 - **Right** is the machine: which render servers answer and how busy they are, the colour scheme and the version of the workspace. With no server set up it says **No render server set up**, with a link to the start page.
 
-Under the tabs, on every page of a project, is the **Next** bar: what `bun run status` says is next, with its button and the estimate. While the plan is not done, the stages to plan are next to it (**Plan the cast**, **Plan everything**); a planned project has **Plan again…**. When the next step is done on a page - instructions of the direction to check after the shots were planned again - **Next** opens that page instead of starting anything (see [After the shots are planned again](#after-the-shots-are-planned-again)).
+Under the tabs of a music video is the **stage bar** (see [Make the video](#make-the-video)); where the next step is a run of the pipeline, its main button is the one to take. Under the tabs, on every page of a project, is the **Next** bar: what `bun run status` says is next, with its button and the estimate. While the plan is not done, the stages to plan are next to it (**Plan the cast**, **Plan everything**); a planned project has **Plan again…**. When the next step is done on a page - instructions of the direction to check after the shots were planned again - **Next** opens that page instead of starting anything (see [After the shots are planned again](#after-the-shots-are-planned-again)).
 
 ## The main terms
 
@@ -122,10 +122,10 @@ bun run plan my-video
 
 ![The timeline with the monitor and the clip's details](images/workspace/timeline.jpg)
 
-- **Top left** the video plays, **right** of it are the details of the chosen clip: **Prompt**, **Shots**, **References**, **Render** and **Versions**.
+- **Top left** the video plays, **right** of it is the **shot panel** of the chosen clip: on top **What happens** (the brief), below it the tabs **Shot** (pictures, direction, lines), **Render** and **Versions** (see [The shot panel](#the-shot-panel)).
 - **Right of the play time** you choose what plays: the finished video or **Clips over the song**, the clips one by one. To judge clips take the latter: a finished video shows the clips as they were when it was assembled.
 - **At the bottom** is the timeline, from top to bottom: the sections (for a film the scenes), the beats of the story (music video), the sound, the clips with their shots, the lines sung or spoken.
-- **Below it** every character has a narrow lane: grey where they are in the picture, orange where they sing or speak, green where they play. A click on a stretch opens that shot in the direction dialog (see [Directing a shot on the timeline](#directing-a-shot-on-the-timeline)).
+- **Below it** every character has a narrow lane: grey where they are in the picture, orange where they sing or speak, green where they play. A click on a stretch shows that shot's direction in the shot panel (see [The shot panel](#the-shot-panel)).
 
 **The bar under the lanes** shows and hides, under **Show**, the player and every lane but the clips: **Player**, **Sections** (**Scenes**), **Beats**, **Song** (**Sound**), **Sung** (**Lines**), **Cast**. The browser keeps the choice. Without the player the timeline has all the room; the sound goes on. On the right of the bar are **Fit** (the whole video) and **Zoom** (also `Ctrl`+mouse wheel over the timeline). The top edge of the timeline is dragged to make it taller or lower.
 
@@ -139,9 +139,9 @@ Useful keys: `Space` plays and pauses, `←` and `→` jump to the clip before o
 |---|---|
 | Counts | how many clips are rendered, missing, stale or pinned, marks, *goes on* |
 | Marked | only with marked clips: **Render marked**, **Preview marked**, **Plan … again**, **People…**, **Clear** (see [Several clips at once](#several-clips-at-once)) |
-| Render | **Render stale**, **Render missing**, **Render all again**, each with the number of clips |
-| Check | **Only flagged** hides all others, `‹` and `›` jump from one flagged clip to the next, **Mark flagged**, **Review**, **Scan for backdrops** (looks for grey studio backdrops, no GPU), **Check textures** (whether continuing clips get grittier from link to link, no GPU), for a film **Check cuts** (whether the cuts within a scene fit, read by a model that reads pictures). What a check finds marks the clips. |
-| Finish | **Preview all**, **Preview video**, **Refinish**, and, once there is a finished video, **Post-work** (goes to the Post-work tab) |
+| Check | **Only flagged** hides all others, `‹` and `›` jump from one flagged clip to the next, **Mark flagged**, **Review**, **Scan for backdrops** (looks for grey studio backdrops, no GPU), **Check plan and clips** (`bun run check`: marks with their reason on the clips, [what is checked](comfyui.md#checking-a-plan-and-its-renders)), **Check textures** (whether continuing clips get grittier from link to link, no GPU), for a film **Check cuts** (whether the cuts within a scene fit, read by a model that reads pictures). What a check finds marks the clips. |
+| Render | **Render stale**, **Render missing**, **Render all again**, each with the number of clips, **Preview missing**, **Preview stale**, **Preview all** |
+| Finish | **Preview video**, **Refinish**, and, once there is a finished video, **Post-work** (goes to the Post-work tab) |
 
 **Render stale**, **Render missing** and **Render all again** mark these clips and then ask the usual question with its estimate. **Render all again** also takes clips that count as current, for example after another seed - in the terminal that is `--again` with the clips in `--only`; `--render=all` renders only what is missing.
 
@@ -165,7 +165,9 @@ When only one moment is bad, give its seconds in the **Render** tab under **Rend
 
 **Transition into this clip** (Render tab, music videos) makes the clip come in with a **Crossfade**, **Through black** or **Through white** instead of a **Cut**, 0.1 to 3 seconds. The song is the clock: the clip stays on its song frame, and the transition plays over the frames the clip before it was rendered past its end (the section says how many seconds that is). A longer one is shortened, none at all stays a cut. Only the next final video changes; the clips are not rendered again. In the terminal: `bun run transition <project> <clip> --type=crossfade --seconds=0.5` (`--cut` takes it away, no clip id lists them all). They are kept in `transitions.json` of the project.
 
-The head of the clip panel shows who is in the clip, as a round picture with the name.
+The head of the shot panel shows who is in the clip, as a round picture with the name; a click on one opens the character card.
+
+The **Render** tab also has **Pin** and, folded under **Model prompt**, the text the video model gets.
 
 > **Careful:** this is not well tried yet. On the Radeon the job ran out of memory, and one try took the server down. For a film a part with dialogue does not work, because the sound belongs to the picture there.
 
@@ -176,7 +178,7 @@ The head of the clip panel shows who is in the clip, as a round picture with the
 1. `Ctrl`+click marks single clips, `Shift`+click all up to this one. **Mark flagged** marks every flagged clip.
    - A click on a **beat** marks its clips, `Ctrl`+click adds them.
    - A click on a **section** marks the clips in it, `Shift`+click the clips of every section of that name (all choruses), `Ctrl`+click adds them or takes them out.
-2. Above the lanes appear **Render marked**, **Preview marked** and **Clear**.
+2. Above the lanes appear **Render marked**, **Preview marked** and **Clear**. With two or more clips marked, the shot panel shows what they share and what can be done with all of them: **Set the shot size**, **Set the camera**, **People…**, **Plan again**, **Render marked**, **Preview marked**, **Pin**.
 3. While the run goes on, every clip on the timeline shows whether it waits, renders, is done or failed.
 
 When the marked clips belong to beats, two more buttons come - both the language model only, nothing is rendered:
@@ -207,15 +209,25 @@ The review ends at the end of its last clip, or with `Esc`. Then exactly the cli
 
 The movement, acting and framing of a project already planned can be changed afterwards. The story, the cast, the reference pictures, the sound and the cuts stay. The direction need not be decided when the project is made.
 
-### Directing a shot on the timeline
+### The shot panel
 
-**Shots → Direct this shot** on the timeline opens the shot in a dialog: framing, camera, action, and below it every person in the picture with what they do (**Start**, **In frame**, **Movement**) and whether they sing, play or speak.
+Everything about one shot is beside the player; no dialog covers the video. A clip with several shots has a button for each; they follow the playhead.
 
-- **Shot size** (wide, medium, close, extreme) changes the plan directly, without the language model, and the clip prompts are built again at once.
-- **Take out** marks a person, several too. **Take … out of the shot** takes all marked ones out in one step, by code. Whoever sings, plays or speaks in the shot cannot be taken out. If the shot's text still names one of them, one proposal of the language model starts at once that writes the shot without all of them; **Take and build the prompts** takes it, **Drop** builds the prompts with them taken out only. Otherwise the clip prompts are built again at once - in the same request that takes them out. **Rewrite the words** asks again for someone taken out before, **Undo** takes a direct change back.
-- **Bring in** shows everyone of the cast who is not in the shot. **+ Name** marks them, several too; below goes, if you like, what they do here. **Bring … into the shot** puts them into exactly this shot by code, and one proposal of the language model writes where they are and what they do. The other shots of the clip and the beat stay as they are; this way someone of shot 2 also comes into shot 1. Someone taken out with **Take out** before only has that taken back. Once the proposal is taken, **Undo** no longer takes them out; **Take out** does.
-- Under **Instructions** you write an instruction for the whole shot or, with **Instruction for …**, for one person in it. **Propose** saves it and asks the language model in one step. **Proposed** then shows only the changed fields, before and after.
-- **Take and build the prompts** takes the proposal and builds the clip prompts again; then render the clip on the timeline. **Drop** drops the proposal.
+**What happens** (the brief, always in view):
+
+- **Improve** and **Another version** ask the language model; **Proposed** shows before and after, **Take and build the prompts** takes it.
+- Type your own words and take **Keep my words**: they are pinned as written (a direct edit, no language model), until **Unpin my words**. **Rewrite** lets the language model write the shot from what you typed.
+
+**Pictures:** the place, the people, the first and last frame. A click on a picture shows its reference right there, with everything of the References page: render it again, take an older version, **Use my own anchor**. A picture file dragged onto a tile asks to become its anchor.
+
+**Direction:**
+
+- **Shot size** (wide, medium, close, extreme) and **Camera** change the plan directly, without the language model, and the clip prompts are built again at once.
+- **In the picture:** every person with their face, what they do (**Start**, **In frame**, **Movement**) and whether they sing, play or speak. A click on a face (or **Take out**) marks a person, several too; **Take … out of the shot** takes all marked ones out in one step, by code. Whoever sings, plays or speaks in the shot cannot be taken out. If the shot's text still names one of them, one proposal of the language model writes the shot without them; **Take and build the prompts** takes it, **Drop** builds the prompts with them taken out only. **Rewrite the words** asks again, **Undo** takes a direct change back.
+- **Bring in** shows everyone of the cast who is not in the shot. **+ Name** marks them; below goes, if you like, what they do here. **Bring … into the shot** puts them into exactly this shot by code, and one proposal writes where they are and what they do.
+- Under **Instructions** you write an instruction for the whole shot or, with **Instruction for …**, for one person in it. **Save and propose** asks the language model in one step.
+
+**Character card:** a click on a person's face or name in the head, or on their name under **In the picture**, shows who they are, their look, their reference pictures with their actions and the lines they sing or say. **Back to the shot** returns.
 
 Direct changes survive a new plan: the planner gets them as a given, and the code puts them through in the new plan too. A change for a single shot has to be assigned again after a new plan, because the new plan has other shots.
 
@@ -227,7 +239,7 @@ Direct changes survive a new plan: the planner gets them as a given, and the cod
 4. **Preview changes** starts the CLI's call to the language model. **Before / After** shows the changes it proposes, pose and movement included. Contradicting instructions of the same rank or a continuity problem keep it from being taken: correct the instructions or widen the scope and propose again.
 5. **Take changes** takes the proposal and builds the clip prompts again; **Drop proposal** drops it. Then render the stale clips on the timeline. The direction itself renders nothing.
 
-Under **Direct edits** you make direct changes for several shots, without the language model: take a person out of every shot of a beat, a scene, a stretch of time or of every shot with a certain character, or set the shot size there. **Add edit and build the prompts** saves them and builds the clip prompts again; **Undo edit** takes them back. For an instruction or change of a single shot, **open in the timeline** opens the shot in the direction dialog.
+Under **Direct edits** you make direct changes for several shots, without the language model: take a person out of every shot of a beat, a scene, a stretch of time or of every shot with a certain character, or set the shot size there. **Add edit and build the prompts** saves them and builds the clip prompts again; **Undo edit** takes them back. For an instruction or change of a single shot, **open in the timeline** shows the shot in the shot panel.
 
 A stretch of time covers every whole shot that overlaps it; it makes no extra cuts. **Remove instruction** removes the instruction but does not undo a movement already taken.
 
@@ -378,7 +390,69 @@ A sensible way:
 
 The variants appear in the choice next to the play time as **Clips: refine-fullhd**, the finished videos as **Refinish refine-fullhd 48 fps finished**. The options for the terminal are in the [README](../README.md#making-an-older-project-over).
 
+## The Lab
+
+**Lab** in the top bar renders one clip from your own words, outside any project. On the left: a **Preset** (a person in the
+shot, continuing from a frame, a line to the camera, a musician playing, a landscape, an object) fills the fields; you change
+style, place, person, camera, what happens by the second, a line, the sound, length, seed, draft or final, and may drop in
+a start picture or your own pictures of person and place. Choose workflows and press **Render**, or **Render on all
+workflows to compare**; several renders wait in a queue. On the right: the clips side by side, the prompt, and **Use in a
+project**, which adds the settings as an instruction for one shot of a music video ([what it does](comfyui.md#the-lab-one-clip-by-hand)).
+
+## Delivery and look
+
+The **New music video** form asks for a **Delivery** (how the video tells its story, or "Chosen by the planner") and a
+**Look** as tiles; a tile says when its look was not tested on the clip workflow. On the **Look** page, **Change the look**
+puts a planned video into another look and keeps what is planned, and **Save as my look** keeps this project's style under
+a name. The delivery of a project is changed on **Settings**. Details: [delivery-and-look.md](delivery-and-look.md).
+
+## Storyboard views
+
+With **Storyboard** on (below the timeline, under *Show*), the head of the board switches between four views of the same
+clips:
+
+- **Board** - the clips as cards under their beats.
+- **Chains** - a row per chain: a clip and the clips that go on from it. The margin says the number, what it is about, its
+  time and how many clips are rendered; a click marks the chain. A card shows the clip's last frame, **▶** plays it with
+  sound, and tags say: not rendered, stale, pinned, flagged, how many takes there are, how long it rendered, and *already
+  shot* for a clip the last render run took over.
+- **Script** - every shot as text, with a search and the filters **Not rendered**, **With lines**, **Pinned**,
+  **Flagged**. Ctrl or Shift on a clip marks several; their panel sets **Shot size** or the **Camera**, **Pin**s their
+  renders, or **Plan again**. **Plan the unpinned again** plans every beat without a pinned clip.
+- **Shot types** - every shot with time, section, length and the sung words; **Singing**, **Playing** or **Insert** with
+  one click. It is a direct edit as in Direction: the shot stays, its clip turns stale.
+
+**Pictures** opens every picture of the project: ← → move, Esc closes.
+
+The same from the terminal: `bun run status <id> --chains`, `--types`, `--filter=not-rendered,with-lines,pinned,flagged
+--search=words`; `bun run direction <id> --type=insert --scope=shot:beat-03:shot2` (and `--camera="…"`);
+`bun run versions <id> slot-007 --pin | --unpin`.
+
+## Make the video
+
+Under the tabs of every page of a music video, and on its card on the start page, the **stage bar** shows the route:
+**Story → Cast → Look → Shots → Render → Finish**, each done (✓), now (▸) or next, how much of it is there and about how
+long the rest takes; a flag (⚑) marks a stop. Its main button is what the state calls for - plan the next stage, render
+one trial clip, render what changed, assemble or rebuild the final video, or **All done**.
+
+**Make the video…** opens the overview: per stage the estimate, the model or workflow and its LoRA, **Stop after** and
+**Skip**, the trial clip, and the mode - **Ask me** (stops at the flags; the default flags are after the cast and after one
+trial clip) or **Decide yourself**. While it runs: **Stop**, and **Open and fix**, which stops and opens the page of the
+stage. After a stop, **Continue** goes on.
+
+The same as `bun run make <id> [--stop-at=cast,trial] [--skip=look,finish] [--auto]`; `bun run status <id>` names the
+stage and the stop. Skipping **Look** leaves out the stop-and-pictures run of its own (the looks are still planned, the
+pictures are rendered with the clips); skipping **Finish** renders the clips and assembles nothing. The other stages
+cannot be skipped: the video is made of them.
+
+**How good the estimates are** (measured on this machine's own history, each project predicted from the others): renders
+were within a fifth of the real time in 10 of 12 runs, two were off by about three; planning times scatter much more
+(0.3 to 3 times, three projects). A stage with nothing comparable measured says "no measurement". The final assembly is
+never estimated.
+
 ## Before publishing: the Post-work tab
+
+At the top, **Colour** and **Sound** finish the video that is there (`bun run finish`, [postwork.md](postwork.md#colour-and-sound-bun-run-finish)): a look or a LUT with the frame **before and after**, volumes, fades, ducking and extra sounds, then **Finish the video**. Under **For a video editor**, **DaVinci Resolve** writes the cut as a timeline.
 
 Everything done to a finished video before it is published is on the **Post-work** tab, in the order recommended: **AI marker**, **Title card and credits**, **Intro** and **YouTube text**. Every step is a card with its form. The first one not made yet is open; a step is *made* once any video of the project went through it, and its head names the newest such file.
 

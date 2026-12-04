@@ -8,7 +8,7 @@ import {useProject} from '../project/session'
 import {bestSource, flagged, sourceOptions, stateOf, type Source} from './clips'
 import {usePlayback} from './usePlayback'
 
-export type Tab = 'prompt' | 'shots' | 'refs' | 'render' | 'versions'
+export type Tab = 'shot' | 'render' | 'versions'
 /** A larger look: over a clip on the timeline (at a second of it), over a <Picture N> in a prompt. x and top: where, on the page. */
 export type Peek = {clip?: EditorClip; picture?: EditorPicture; at: number; x: number; top: number}
 export type Compared = {
@@ -31,15 +31,16 @@ export function createTimeline() {
   const peaks = shallowRef<number[]>()
   const progress = computed(() => run.progress.value)
   const playback = usePlayback(project, fresh, roots)
-  const tab = ref<Tab>('prompt')
+  const tab = ref<Tab>('shot')
   const marked = reactive(new Set<string>())
   const lastMarked = ref<string>()
   const onlyFlagged = ref(false)
   const versions = shallowRef<{clip: string; list: ClipVersionView[]}>()
   const compared = shallowRef<Compared>()
   const helpOpen = ref(false)
-  // the shot being directed (its direction id), in the dialog over the page
-  const directing = ref<string>()
+  // the character whose card the shot panel shows, and whether a shot was just asked to be directed
+  const card = ref<string>()
+  const directed = ref(false)
   const peek = shallowRef<Peek>()
 
   const loadFreshness = async () => {
@@ -120,6 +121,21 @@ export function createTimeline() {
       lastMarked.value = clip.id
     } else playback.seek(clip.start)
   }
+  /** To a shot (its direction id), its direction in view in the shot panel (#1278). False: no clip of the plan has it. */
+  function direct(shotId: string) {
+    for (const clip of project.value.clips) {
+      const shot = clip.shots.find(s => s.directionId === shotId)
+      if (!shot) continue
+      marked.clear()
+      card.value = undefined
+      tab.value = 'shot'
+      playback.setPlaying(false)
+      playback.seek(clip.start + shot.at + 0.01)
+      directed.value = true
+      return true
+    }
+    return false
+  }
   const markedClips = computed(() => project.value.clips.filter(c => marked.has(c.id)))
   const isFlagged = (clip: EditorClip) => flagged(clip, fresh.value)
   const markFlagged = () => {
@@ -169,7 +185,9 @@ export function createTimeline() {
     versions,
     compared,
     helpOpen,
-    directing,
+    card,
+    directed,
+    direct,
     peek,
     loadAround,
     chooseSource,

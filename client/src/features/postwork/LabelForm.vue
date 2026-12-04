@@ -23,7 +23,7 @@ const presetLabel = (marker: string) => {
 
 <template>
   <div>
-    <FormField label="From">
+    <FormField label="From" help="Post-work/From">
       <select v-model="draft.from">
         <option v-for="final in finals" :key="final.file" :value="final.file">{{ final.label }} ({{ final.file }})</option>
       </select>

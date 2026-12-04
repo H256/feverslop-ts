@@ -72,13 +72,13 @@ export function useReferenceActions(reference: Ref<EditorReference>, done: () =>
    * The user's own picture as the anchor - made in ComfyUI by hand, or anywhere: uploaded, put in by the CLI (--picture-anchor), the
    * sheet drawn from it. What is there now is put away as an older version; the prompt is kept with it as a note.
    */
-  async function putOwnAnchor(prompt: string) {
+  async function putOwnAnchor(prompt: string, file?: File) {
     const r = reference.value
     const readable = await api
       .vision()
       .then(v => v.readable)
       .catch(() => false)
-    const draft = reactive<OwnAnchor>({prompt, how: 'keep', description: r.description})
+    const draft = reactive<OwnAnchor>({prompt, how: 'keep', description: r.description, ...(file ? {file} : {})})
     // the form stays open until it is sent: while a run goes on, this question says itself that it waits behind it (#837)
     const queued = running()
     await ask({

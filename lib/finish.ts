@@ -1,4 +1,5 @@
-import {renameSync, rmSync} from 'node:fs'
+import {existsSync, renameSync, rmSync} from 'node:fs'
+import {dirname, resolve} from 'node:path'
 import {colorMatchFilter, type Span} from './colormatch.ts'
 import {probeVideo} from './assemble.ts'
 import {startSpinner, styles} from './log.ts'
@@ -18,7 +19,44 @@ export type Finish = {
     colorMatch: number
     colorReference: string // the clip id of that reference, e.g. "slot-014" - '' = the median of all clips
     grain: number // film grain over everything, last (ffmpeg noise strength, 0-100), 0 = off
+    // the colour of post-work (#1274), each off when absent: a preset, a LUT of one's own (.cube), exposure in stops,
+    // colour temperature from -1 (cool) to 1 (warm), a vignette from 0 to 1
+    look?: LookPreset
+    lut?: string // the path of a .cube file, absolute or relative to the project
+    exposure?: number
+    temperature?: number
+    vignette?: number
 }
+
+export const LOOK_PRESETS = ['none', 'film', 'warm', 'cool', 'teal-orange', 'black-white'] as const
+export type LookPreset = (typeof LOOK_PRESETS)[number]
+const PRESET_FILTERS: Record<LookPreset, string[]> = {
+    none: [],
+    // lifted blacks, soft whites, a little less colour
+    film: ["curves=master='0/0.03 0.25/0.22 0.75/0.79 1/0.96'", 'eq=saturation=0.9'],
+    warm: ['colorbalance=rs=0.06:gs=0.01:bs=-0.06:rm=0.06:bm=-0.06'],
+    cool: ['colorbalance=rs=-0.05:bs=0.06:rm=-0.05:bm=0.06'],
+    // cool shadows, warm highlights
+    'teal-orange': ['colorbalance=rs=-0.1:gs=0.02:bs=0.12:rh=0.1:gh=0.02:bh=-0.1'],
+    'black-white': ['hue=s=0', 'eq=contrast=1.06'],
+}
+
+/** A finish that changes nothing of the picture: for a video whose sound alone is mixed (lib/postwork/mix.ts). */
+export const NEUTRAL_FINISH: Finish = {blackLevel: 0, whiteLevel: 1, contrast: 1, saturation: 1, sharpen: 0, colorMatch: 0, colorReference: '', grain: 0}
+
+export const changesPicture = (f: Finish) =>
+    f.blackLevel !== 0 ||
+    f.whiteLevel !== 1 ||
+    f.contrast !== 1 ||
+    f.saturation !== 1 ||
+    f.sharpen > 0 ||
+    f.colorMatch > 0 ||
+    f.grain > 0 ||
+    (f.look ?? 'none') !== 'none' ||
+    !!f.lut ||
+    !!f.exposure ||
+    !!f.temperature ||
+    !!f.vignette
 
 /** "mild" - the strongest grade that still looked right on tides-261017 (black level, contrast, saturation, CAS 0.4). */
 export const MILD_FINISH: Finish = {
@@ -47,6 +85,19 @@ export function finishProblem(f: Finish): string | undefined {
     }
     if (!Number.isFinite(f.grain) || f.grain < 0 || f.grain > 100) return `grain must be between 0 and 100, got ${JSON.stringify(f.grain)}`
     if (typeof f.colorReference !== 'string') return `colorReference must be a clip id like "slot-014" or "", got ${JSON.stringify(f.colorReference)}`
+    if (f.look !== undefined && !(LOOK_PRESETS as readonly string[]).includes(f.look))
+        return `look must be one of ${LOOK_PRESETS.join(', ')}, got ${JSON.stringify(f.look)}`
+    if (f.lut !== undefined && (typeof f.lut !== 'string' || (f.lut && !/\.cube$/i.test(f.lut)) || /[\n\r\0]/.test(f.lut)))
+        return `lut must be the path of a .cube file or "", got ${JSON.stringify(f.lut)}`
+    for (const [key, min, max] of [
+        ['exposure', -2, 2],
+        ['temperature', -1, 1],
+        ['vignette', 0, 1],
+    ] as const) {
+        const value = f[key]
+        if (value !== undefined && !(Number.isFinite(value) && value >= min && value <= max))
+            return `${key} must be between ${min} and ${max}, got ${JSON.stringify(value)}`
+    }
     return undefined
 }
 
@@ -54,15 +105,37 @@ export function finishProblem(f: Finish): string | undefined {
  * The ffmpeg filter chain of a finish: the clips matched to each other first (`match`, colorMatchFilter), then the grade
  * and the sharpen, the grain last - sharpened grain is harsh.
  */
-export function finishFilter(f: Finish, match?: string): string {
+export function finishFilter(f: Finish, match?: string, lutFile?: string): string {
     const lv = (k: 'imin' | 'imax', v: number) => ['r', 'g', 'b'].map(c => `${c}${k}=${v}`).join(':')
+    const lut = lutFile ?? f.lut
     return [
         ...(match ? [match] : []),
+        ...(f.exposure ? [`exposure=exposure=${f.exposure}`] : []),
         `colorlevels=${lv('imin', f.blackLevel)}:${lv('imax', f.whiteLevel)}`,
         `eq=contrast=${f.contrast}:saturation=${f.saturation}`,
+        // below 6500 K the filter turns the picture warmer
+        ...(f.temperature ? [`colortemperature=temperature=${Math.round(6500 - f.temperature * 2500)}`] : []),
+        ...PRESET_FILTERS[f.look ?? 'none'],
+        ...(lut ? [`lut3d=file=${filterPath(lut)}`] : []),
+        ...(f.vignette ? [`vignette=angle=${(f.vignette * 0.9).toFixed(3)}`] : []),
         ...(f.sharpen > 0 ? [`cas=strength=${f.sharpen}`] : []),
         ...(f.grain > 0 ? [`noise=alls=${f.grain}:allf=t+u`] : []),
     ].join(',')
+}
+
+/** A path as a value inside an ffmpeg filter graph: what the graph and the option would read as their own is escaped. */
+export const filterPath = (path: string) =>
+    path
+        .replace(/\\/g, '/')
+        .replace(/[:']/g, '\\\\$&')
+        .replace(/[[\],; ]/g, '\\$&')
+
+/** The LUT of a finish as a file: absolute, or relative to the folder of the video. Throws when it is not there. */
+export function lutFile(f: Finish, dir: string): string | undefined {
+    if (!f.lut) return undefined
+    const file = resolve(dir, f.lut)
+    if (!existsSync(file)) throw new Error(`lut: no file ${f.lut} - a .cube file, absolute or relative to the project`)
+    return file
 }
 
 /** `<name>.mp4` -> `<name>-finished.mp4` */
@@ -77,7 +150,8 @@ async function renameWhenFree(from: string, to: string) {
         } catch (error) {
             const code = (error as NodeJS.ErrnoException).code
             if ((code !== 'EBUSY' && code !== 'EPERM') || attempt >= 5) {
-                if (code === 'EBUSY' || code === 'EPERM') throw new Error(`${to} is open in another program (a player?) - close it and finish again; the new video is kept as ${from}`)
+                if (code === 'EBUSY' || code === 'EPERM')
+                    throw new Error(`${to} is open in another program (a player?) - close it and finish again; the new video is kept as ${from}`)
                 throw error
             }
             await Bun.sleep(400)
@@ -93,6 +167,9 @@ export async function finishVideo(video: string, f: Finish, spans: Span[] = []):
     const target = finishedName(video)
     const partial = `${target}.partial.mp4`
     const total = (await probeVideo(video)).frames
+    const lut = lutFile(f, dirname(video))
+    // a finish of the sound alone copies the picture
+    const picture = changesPicture(f)
     // the match, the grade and the sharpen run on the CPU - minutes for a whole song, so they show what they are at
     let frame = 0
     let stage = f.colorMatch > 0 && spans.length ? 'matching the clips' : 'grading'
@@ -100,7 +177,7 @@ export async function finishVideo(video: string, f: Finish, spans: Span[] = []):
     let filter: string
     try {
         const match = f.colorMatch > 0 && spans.length ? await colorMatchFilter(video, spans, f.colorMatch, f.colorReference || undefined) : undefined
-        filter = finishFilter(f, match)
+        filter = picture ? finishFilter(f, match, lut) : ''
         stage = 'grading and sharpening'
         const proc = Bun.spawn(
             [
@@ -113,16 +190,7 @@ export async function finishVideo(video: string, f: Finish, spans: Span[] = []):
                 '-nostats',
                 '-i',
                 video,
-                '-vf',
-                filter,
-                '-c:v',
-                'libx264',
-                '-preset',
-                'medium',
-                '-crf',
-                '17',
-                '-pix_fmt',
-                'yuv420p',
+                ...(picture ? ['-vf', filter, '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p'] : ['-c:v', 'copy']),
                 '-c:a',
                 'copy',
                 '-movflags',

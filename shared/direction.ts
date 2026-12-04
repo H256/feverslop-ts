@@ -37,6 +37,12 @@ export type DirectionEdit = {
     /** a person of the cast brought into one shot (#792): the code puts them in, the preview writes what they do there */
     add?: string
     size?: DirectionSize
+    /** the camera of a shot, as the director writes it (#1275) */
+    camera?: string
+    /** what happens in the shot, in the director's own words (#1278) - it pins the shot's action */
+    brief?: string
+    /** what a shot of a music video is (#1275): somebody sings in it, plays in it, or nobody is seen */
+    type?: 'singing' | 'playing' | 'insert'
     binding?: string
 }
 export type DirectionShot = {

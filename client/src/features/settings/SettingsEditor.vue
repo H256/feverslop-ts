@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpLine from '../../components/HelpLine.vue'
+import HelpTip from '../../components/HelpTip.vue'
 import {computed, onBeforeUnmount, onMounted, ref, toRef, watch} from 'vue'
 import AppIcon from '../../components/AppIcon.vue'
 import type {ConfigImpact, SettingView} from '../../../../shared/workspace'
@@ -98,7 +100,9 @@ const save = toasts.guard(async () => {
       <input v-model="query" type="search" class="se-search" placeholder="Find a setting" aria-label="Find a setting" />
       <span v-if="form.dirty.value" class="chip stale" role="status">{{ plural(changedCount, 'setting') }} changed</span>
       <button class="btn primary" :disabled="!form.dirty.value" @click="save"><AppIcon name="save" />Save</button>
+      <HelpTip id="Settings/Stale after a change" />
     </PageBar>
+    <HelpLine id="Settings/Save" />
     <div class="se-layout">
       <nav class="se-nav" aria-label="Settings sections">
         <a
