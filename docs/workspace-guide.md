@@ -378,6 +378,15 @@ A sensible way:
 
 The variants appear in the choice next to the play time as **Clips: refine-fullhd**, the finished videos as **Refinish refine-fullhd 48 fps finished**. The options for the terminal are in the [README](../README.md#making-an-older-project-over).
 
+## The Lab
+
+**Lab** in the top bar renders one clip from your own words, outside any project. On the left: a **Preset** (a person in the
+shot, continuing from a frame, a line to the camera, a musician playing, a landscape, an object) fills the fields; you change
+style, place, person, camera, what happens by the second, a line, the sound, length, seed, draft or final, and may drop in
+a start picture or your own pictures of person and place. Choose workflows and press **Render**, or **Render on all
+workflows to compare**; several renders wait in a queue. On the right: the clips side by side, the prompt, and **Use in a
+project**, which adds the settings as an instruction for one shot of a music video ([what it does](comfyui.md#the-lab-one-clip-by-hand)).
+
 ## Before publishing: the Post-work tab
 
 At the top, **Colour** and **Sound** finish the video that is there (`bun run finish`, [postwork.md](postwork.md#colour-and-sound-bun-run-finish)): a look or a LUT with the frame **before and after**, volumes, fades, ducking and extra sounds, then **Finish the video**. Under **For a video editor**, **DaVinci Resolve** writes the cut as a timeline.

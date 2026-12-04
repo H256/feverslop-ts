@@ -14,7 +14,7 @@ import ThemeSwitch from './ThemeSwitch.vue'
 const {title, themeChanged} = ChromeService.use()
 const version = __APP_VERSION__
 const route = useRoute()
-const workspacePage = computed(() => ['/', '/library', '/stats'].includes(route.path))
+const workspacePage = computed(() => ['/', '/library', '/lab', '/stats'].includes(route.path))
 </script>
 
 <template>
@@ -24,6 +24,7 @@ const workspacePage = computed(() => ['/', '/library', '/stats'].includes(route.
       <nav :class="['crumbs', {'in-project': !workspacePage}]" aria-label="Workspace">
         <RouterLink to="/" active-class="" exact-active-class="" :aria-current="$route.path === '/' ? 'page' : undefined">Projects</RouterLink>
         <RouterLink class="crumb-more" to="/library" :aria-current="$route.path === '/library' ? 'page' : undefined">Library</RouterLink>
+        <RouterLink class="crumb-more" to="/lab" :aria-current="$route.path === '/lab' ? 'page' : undefined">Lab</RouterLink>
         <RouterLink class="crumb-more" to="/stats" :aria-current="$route.path === '/stats' ? 'page' : undefined">Stats</RouterLink>
       </nav>
       <!-- on the workspace's own pages the crumbs say where you are already -->

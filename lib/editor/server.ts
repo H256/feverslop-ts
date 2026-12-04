@@ -3,6 +3,9 @@ import {statSync} from 'node:fs'
 import {extname} from 'node:path'
 import {peaks} from '../waveform.ts'
 import {libraryDir} from '../library.ts'
+import {LabRunner, useLab} from './lab-run.ts'
+import {labDir} from '../lab/store.ts'
+import type {LabAsk} from '../../shared/lab.ts'
 import {validProjectId} from '../project-setup.ts'
 import {KINDS} from './kinds.ts'
 import {statsView} from './stats.ts'
@@ -118,6 +121,7 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
     const oneByOne = limiter(THUMBNAILS_AT_ONCE)
 
     const downloads = new ModelDownloads()
+    const lab = new LabRunner()
     // every page is the built client: its router shows the page of the address
     const serveClient = clientStatic(options.publicDir)
     const page = (request: Request) => serveClient(request, 'index.html')
@@ -167,7 +171,8 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
         try {
             const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
             if (parts[0] === 'workspace-assets') return post ? notFound() : serveClient(request, parts.slice(1).join('/'))
-            if (parts.length === 0 || (parts.length === 1 && (parts[0] === 'library' || parts[0] === 'stats'))) return post ? notFound() : page(request)
+            if (parts.length === 0 || (parts.length === 1 && (parts[0] === 'library' || parts[0] === 'stats' || parts[0] === 'lab')))
+                return post ? notFound() : page(request)
             if (parts[0] === 'api') {
                 if (parts[1] === 'projects' && !post)
                     return json({
@@ -251,8 +256,30 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
                         return refused(e)
                     }
                 }
+                // the Lab: one clip by hand (#1276) - bun run lab, queued here
+                if (parts[1] === 'lab') {
+                    try {
+                        if (!post && !parts[2]) return json(await lab.view())
+                        if (post && !parts[2]) return json(await lab.start((await request.json()) as LabAsk))
+                        if (post && parts[2] === 'stop') return json(lab.stop())
+                        if (post && parts[2] === 'use') return json(await useLab((await request.json()) as {lab: string; project: string; shot: string}))
+                    } catch (e) {
+                        return refused(e)
+                    }
+                    return notFound()
+                }
                 if (parts[1] === 'library') return libraryApi(parts.slice(2), request, url)
                 return notFound()
+            }
+            if (parts[0] === 'lab-media' && !post) {
+                let dir: string
+                try {
+                    dir = labDir(parts[1] ?? '')
+                } catch {
+                    return notFound()
+                }
+                const file = mediaFile(dir, parts.slice(2).join('/'))
+                return file ? serveMedia(file, request, url.searchParams.has('v')) : notFound()
             }
             if (parts[0] === 'library' && (parts[1] === 'media' || parts[1] === 'thumb')) {
                 const inside = parts.slice(2).join('/')

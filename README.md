@@ -42,6 +42,7 @@ See [performance statistics](docs/stats.md) for the compact dashboard, filters, 
 | `bun run models [pull]` | the model files the workflows need, per render server: there, missing or of the wrong size; `pull --defaults` fetches the missing ones, resumable and checked - see [docs/comfyui.md](docs/comfyui.md#model-files) |
 | `bun run check <id>` | the planned shots and the rendered clips checked, findings as marks with their reason; `--ask`, `--vision` use the language model, `--replan` plans marked beats again once - see [docs/comfyui.md](docs/comfyui.md#checking-a-plan-and-its-renders) |
 | `bun run finish <id>`, `export-resolve <id>` | colour and sound of a finished video without rendering a clip; the cut as a timeline for DaVinci Resolve - see [docs/postwork.md](docs/postwork.md#colour-and-sound-bun-run-finish) |
+| `bun run lab` | one clip by hand outside any project, the same input on several workflows side by side - see [docs/comfyui.md](docs/comfyui.md#the-lab-one-clip-by-hand) |
 | `bun run init`          | creates a new project - see [Creating a project](#creating-a-project)        |
 | `bun run example`       | creates a random example project and generates its song - see [Creating a project](#creating-a-project) |
 | `bun run status <id>`   | where a project stands: steps done or redone by the next run, renders missing or stale, the next command - `--film` for a film |

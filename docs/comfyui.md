@@ -12,6 +12,8 @@ To write your own workflows, see [custom-workflows.md](custom-workflows.md).
 - [Model files](#model-files)
 
 - [Checking a plan and its renders](#checking-a-plan-and-its-renders)
+
+- [The Lab](#the-lab-one-clip-by-hand)
 - [Rendering](#rendering)
 - [Project config (`config.json`)](#project-config-configjson)
 - [What happens during a render](#what-happens-during-a-render)
@@ -146,6 +148,31 @@ flagged* and in *Review*. It never blocks a render. `--no-write` only prints.
 
 A line longer than its clip is not checked: in a music video the song is the clock and a line may run into the next clip.
 Films are not covered by this command yet.
+
+## The Lab: one clip by hand
+
+`bun run lab` renders a single clip from your own words, outside any project - and the same input on several workflows (or
+servers) side by side. The workspace has it as **Lab** in the top bar.
+
+```bash
+bun run lab --presets                                   # the structures to start from
+bun run lab --preset=person                             # a draft on the default film workflow
+bun run lab --preset=line --say="You came back." --final
+bun run lab --place="a lake at dawn" --action="mist drifts" --sound="wind" \
+            --workflows=h3-ref2video-film-prism-2pass,h3-ref2video-film --seed=7
+bun run lab --preset=continuing --start=last-frame.png
+bun run lab --use=<lab> --project=<id> --shot=beat-03:shot2   # its size, camera, action and sound as an instruction of Direction
+```
+
+Each run writes `labs/<name>/`: the reference pictures (drawn from the place and person descriptions, or your own with
+`--place-picture=` / `--person-picture=`), the clips, `prompt.txt` and `compare.html`, which sets the clips side by side
+with their settings and plays them together. One seed for every target. `--per-server` renders each target on every
+server of `--comfy=`. `--dry-run` writes prompt and sheet without a server.
+
+The prompt is built by the composer of a **film** (`lib/film/compose.ts`): it needs no song, the video model makes the
+sound from the words and speaks a line (`--say=`) itself. What a Lab render shows carries over to film clips; a music
+video's clip prompt differs in how the song and its stems are referred to. A draft renders like a preview
+(`preview` of the defaults), `--final` at the workflow's own size.
 
 ## Rendering
 
