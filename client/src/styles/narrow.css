@@ -12,6 +12,11 @@
   .stage {
     aspect-ratio: 16/9;
   }
+  /* the player's buttons and the groups of the bar above the lanes wrap instead of running out of the window (#1278) */
+  .transport,
+  .legend .grp {
+    flex-wrap: wrap;
+  }
   .inspector {
     border-left: 0;
     border-top: 1px solid var(--line);
