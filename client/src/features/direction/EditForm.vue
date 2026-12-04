@@ -71,6 +71,6 @@ const add = () => emit('add', {id: crypto.randomUUID(), scope: scope.value, ...(
       </select></FormField
     >
     <div class="btn-row"><button class="btn primary" :disabled="invalid" @click="add">Add edit and build the prompts</button></div>
-    <p class="muted small">Someone into one shot: <b>Direct this shot</b> on the timeline, <b>Bring in</b>.</p>
+    <p class="muted small">Someone into one shot: the shot panel on the timeline, <b>Bring in</b>.</p>
   </fieldset>
 </template>

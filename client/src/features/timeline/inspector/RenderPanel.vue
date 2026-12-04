@@ -9,6 +9,11 @@ import {joined} from '../../../lib/format'
 import {useViewer} from '../../../services/viewer'
 import {stateOf} from '../clips'
 import {useTimeline} from '../context'
+import {isPinned} from '../../../../../shared/clip-views'
+import {TERMS} from '../../../lib/terms'
+import {useToasts} from '../../../services/toasts'
+import {useProject} from '../../project/session'
+import PromptPanel from './PromptPanel.vue'
 import RetakeSection from './RetakeSection.vue'
 import TransitionSection from './TransitionSection.vue'
 
@@ -44,6 +49,13 @@ const frames = computed(() =>
     ] as const
   ).filter(([, frame]) => frame),
 )
+const toasts = useToasts()
+const {api, reload} = useProject()
+const pinned = computed(() => isPinned(c.value, fresh.value, c.value.id))
+const pin = toasts.guard(async () => {
+  await api.pinClip(c.value.id, !pinned.value)
+  await reload()
+})
 const command = computed(() => `${project.value.command} --render=videos --only=${c.value.id}${c.value.video ? ' --again' : ''}`)
 const jump = (id: string) => {
   const target = project.value.clips.find(x => x.id === id)
@@ -58,6 +70,7 @@ const compareRefined = (version: EditorClip['refined'][number]) =>
   <div class="section btn-row">
     <button class="btn primary" @click="actions.renderAgain(clip)">{{ clip.video ? 'Render again' : 'Render' }}</button>
     <button class="btn" @click="actions.preview([clip], clip.id)">{{ clip.preview ? 'Preview again' : 'Preview' }}</button>
+    <button v-if="clip.video" class="btn" :aria-pressed="pinned" :title="TERMS.Pinned" @click="pin">{{ pinned ? 'Unpin' : 'Pin' }}</button>
   </div>
   <RetakeSection v-if="clip.video" :key="clip.id" :clip="clip" />
   <TransitionSection v-if="project.kind === 'music'" :key="`t-${clip.id}`" :clip="clip" />
@@ -112,6 +125,10 @@ const compareRefined = (version: EditorClip['refined'][number]) =>
       </figure>
     </div>
   </div>
+  <details class="section">
+    <summary>Model prompt</summary>
+    <PromptPanel :clip="clip" />
+  </details>
   <div class="section">
     <h3>The same in the terminal</h3>
     <CopyCommand :command="command" />

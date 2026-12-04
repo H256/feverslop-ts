@@ -34,8 +34,9 @@ test('timeline: the clip at the playhead, its tabs, and a render asked before it
   await expect(page.locator('.ihead h2')).toContainText('clip-1')
   // the next step: a bar under the tabs of every project page (#833)
   await expect(page.getByLabel('Next step')).toContainText('Render 1 clip')
-  await page.getByRole('tab', {name: /Shots/}).click()
-  await expect(page.getByText('Ann walks into the bar')).toBeVisible()
+  // the shot panel (#1278): the shot is the first tab, its brief in view above the tabs
+  await expect(page.getByRole('tab', {name: /^Shot/})).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('complementary', {name: 'Shot panel'})).toContainText('Ann walks into the bar')
   await expect(page.getByRole('link', {name: 'Change singers'})).toHaveAttribute('href', '/p/music/demo/singers#line-0')
   await page.getByRole('tab', {name: 'Render'}).click()
   await page.getByRole('button', {name: 'Render again'}).click()

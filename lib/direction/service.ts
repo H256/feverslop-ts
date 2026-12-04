@@ -1,3 +1,4 @@
+import {briefTokens} from '../../shared/brief.ts'
 import {createHash, randomUUID} from 'node:crypto'
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -174,8 +175,12 @@ function validateRule(r: DirectionRule) {
 function validateEdit(e: DirectionEdit) {
     if (!e || typeof e.id !== 'string' || !e.id.trim()) throw Error('edit requires id')
     validateRule({id: e.id, text: 'edit', scope: e.scope})
-    if ([e.remove, e.add, e.size, e.camera, e.type].filter(v => v !== undefined).length !== 1)
-        throw Error('an edit removes a character, adds one, or sets the size, the camera or the shot type')
+    if ([e.remove, e.add, e.size, e.camera, e.type, e.brief].filter(v => v !== undefined).length !== 1)
+        throw Error('an edit removes a character, adds one, or sets the size, the camera, the shot type or what happens')
+    if (e.brief !== undefined && (typeof e.brief !== 'string' || !e.brief.trim() || e.brief.length > 2000 || e.brief.includes('\0')))
+        throw Error('invalid brief: up to 2000 characters')
+    // one shot's words are not another's
+    if (e.brief !== undefined && e.scope.kind !== 'shot') throw Error('what happens is written for one shot (scope shot:ID)')
     if (e.camera !== undefined && (typeof e.camera !== 'string' || !e.camera.trim() || e.camera.length > 300 || /[\n\r\0]/.test(e.camera)))
         throw Error('invalid camera: one line')
     if (e.type !== undefined && !['singing', 'playing', 'insert'].includes(e.type)) throw Error('invalid shot type: singing, playing or insert')
@@ -494,7 +499,9 @@ export async function setDirectionEdits(
             if (e.add && !d.cast?.characters.some(c => c.id === e.add)) throw Error(`no character ${e.add} in the cast`)
             const bound = editBinding(t, d, e)
             if (bound === 'missing') throw Error(`no shot ${(e.scope as {id: string}).id}`)
-            return {...e, ...(bound !== undefined ? {binding: e.binding ?? bound} : {})}
+            // the people of the cast written as the plan writes them, so that the prompt names their pictures
+            const words = e.brief !== undefined ? {brief: briefTokens(e.brief.trim(), d.cast?.characters.map(c => c.name) ?? [])} : {}
+            return {...e, ...words, ...(bound !== undefined ? {binding: e.binding ?? bound} : {})}
         })
         // a proposal was made from the shots as they were
         delete s.proposal

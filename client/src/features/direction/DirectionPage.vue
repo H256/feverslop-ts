@@ -34,7 +34,7 @@ const dirty = ref(false)
 const tab = ref<'instruction' | 'edit'>('instruction')
 
 const name = (id: string) => view.value?.characters.find(c => c.id === id)?.name ?? id
-/** A shot's place on the timeline, its dialog opened there. */
+/** A shot's place on the timeline, the shot panel there on it. */
 const inTimeline = (shotId: string) => ({path: `${root}/`, query: {direct: shotId}})
 const rules = () => view.value?.rules ?? []
 const edits = () => view.value?.edits ?? []
@@ -145,8 +145,8 @@ const clearLeftovers = (only?: Item) =>
   <div class="scrollpage view direction-page">
     <PageBar title="Direction" />
     <p class="muted intro">
-      Movement, performance and framing of a planned video - story, cast, sound and cuts stay. One shot is directed best on the timeline (<b>Direct this shot</b
-      >, or a click on a cast lane); here are the instructions and edits of all shots.
+      Movement, performance and framing of a planned video - story, cast, sound and cuts stay. One shot is directed best on the timeline, in the shot panel
+      beside the player (or a click on a cast lane); here are the instructions and edits of all shots.
     </p>
     <ResourceState :loading="loading" :error="error" :loaded="!!view" @retry="reload" />
     <SplitLayout v-if="view" side="360px" sticky side-first label="Instructions and edits">

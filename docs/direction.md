@@ -174,9 +174,23 @@ Removing an instruction removes the requirement; it is not an undo of an accepte
 
 ## Workspace
 
-**Direct this shot** in the timeline's Shots panel opens one shot in a dialog: who is in it and what each of them does (start, in frame, movement, and whether they sing, play or speak). There you set the shot size or take a person out of the shot (direct edits, the clip prompts are built again at once), write an instruction for the shot or for one person in it, and **Propose** - saved and asked in one step. The proposal shows only the fields that change, before and after; **Take and build the prompts** takes it and builds the clip prompts again.
+One shot is directed in the **shot panel** beside the player on the timeline: who is in it (by their faces) and what each of them does, shot size and camera (direct edits, the clip prompts are built again at once), instructions for the shot or one person, with the proposal shown field by field before and after. Above it **What happens** is the shot's brief: **Improve**, **Another version** and **Rewrite** are fixed instructions for the shot with an immediate proposal; **Keep my words** is the direct edit `brief`, which pins the shot's action. In the terminal:
 
-For rules and direct edits over several shots, open **Direction** in a project's navigation. Its **Direct edits** section takes a person out of every shot of a beat, a scene, a time range or every shot with a character, or sets their size, and builds the clip prompts again; a rule or edit for one shot links to its dialog on the timeline (`?direct=SHOT`). Taking or restoring a proposal there builds the clip prompts again as well. Choose the scope, optionally choose a character, and write the instruction. Existing rules can be edited or removed. Ask for a preview, compare before and after, resolve any conflicts or missing bindings, then take or drop the proposal. The page also offers saved plan versions and a separate request rebuild.
+```bash
+bun run direction <id> --scope=shot:beat-03:shot2 --assist=improve   # or --assist=another
+```
+
+```bash
+bun run direction <id> --scope=shot:beat-03:shot2 --rewrite="she counts the coins at the window"
+```
+
+```bash
+bun run direction <id> --scope=shot:beat-03:shot2 --brief="{June} turns from the window and counts the coins."
+```
+
+A brief is for one shot. Names of the cast written exactly as the cast has them become `{Name}`, so that the prompt names their pictures.
+
+For rules and direct edits over several shots, open **Direction** in a project's navigation. Its **Direct edits** section takes a person out of every shot of a beat, a scene, a time range or every shot with a character, or sets their size, and builds the clip prompts again; a rule or edit for one shot links to the shot panel on the timeline (`?direct=SHOT`). Taking or restoring a proposal there builds the clip prompts again as well. Choose the scope, optionally choose a character, and write the instruction. Existing rules can be edited or removed. Ask for a preview, compare before and after, resolve any conflicts or missing bindings, then take or drop the proposal. The page also offers saved plan versions and a separate request rebuild.
 
 The workspace calls the same direction operations as the CLI and starts the CLI for the LLM preview. Project locks prevent concurrent CLI and workspace writes. No direction action starts GPU rendering.
 

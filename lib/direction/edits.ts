@@ -64,6 +64,7 @@ export function applyEdit(data: Record<string, unknown>, edit: DirectionEdit, na
         if (next.hands === id) delete next.hands
         return {data: next, mentions: namesIn(next, nameOf(id), id)}
     }
+    if (edit.brief) return data.action === edit.brief ? {} : {data: {...data, action: edit.brief}}
     if (edit.camera) return data.camera === edit.camera ? {} : {data: {...data, camera: edit.camera}}
     if (edit.type) {
         if (film) return {issue: 'a film has no shot types'}
@@ -127,6 +128,7 @@ export function describeEdit(edit: DirectionEdit, nameOf: (id: string) => string
     if (edit.remove) return `${nameOf(edit.remove)} is not in the picture`
     if (edit.add) return `${nameOf(edit.add)} is in the picture`
     if (edit.size) return `the shot is a ${SIZE_FRAMING[edit.size]}`
+    if (edit.brief) return `what happens: ${edit.brief}`
     if (edit.camera) return `the camera: ${edit.camera}`
     if (edit.type) return edit.type === 'insert' ? 'nobody is seen in it' : `somebody is ${edit.type} in it`
     return 'nothing'

@@ -39,6 +39,8 @@ export type DirectionEdit = {
     size?: DirectionSize
     /** the camera of a shot, as the director writes it (#1275) */
     camera?: string
+    /** what happens in the shot, in the director's own words (#1278) - it pins the shot's action */
+    brief?: string
     /** what a shot of a music video is (#1275): somebody sings in it, plays in it, or nobody is seen */
     type?: 'singing' | 'playing' | 'insert'
     binding?: string

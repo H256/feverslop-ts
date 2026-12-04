@@ -14,10 +14,12 @@ const props = defineProps<{
   view: DirectionView
   blocked: boolean
   name: (id: string) => string
+  /** the picture of a person, when there is one */
+  face?: (id: string) => string | undefined
   takeOut: (ids: string[]) => Promise<unknown>
   bringIn: (ids: string[], words: string) => Promise<unknown>
 }>()
-defineEmits<{instruct: [string]}>()
+defineEmits<{instruct: [string]; card: [string]}>()
 
 const data = computed(() => (props.shot.data ?? {}) as Record<string, unknown>)
 const people = computed(() => (data.value.people ?? {}) as Record<string, Record<string, unknown>>)
@@ -57,7 +59,19 @@ const into = async () => {
 <template>
   <article v-for="id in shot.characters" :key="id" class="sd-person">
     <header>
-      <b class="who">{{ name(id) }}</b>
+      <!-- the face takes them out of the shot, or lets them stay (#1278); the name opens their card -->
+      <button
+        v-if="face?.(id)"
+        type="button"
+        :class="['sd-face', {out: outs.has(id)}]"
+        :aria-pressed="outs.has(id)"
+        :aria-label="outs.has(id) ? `${name(id)} stays` : `Mark ${name(id)} to be taken out`"
+        :disabled="blocked || kept(id)"
+        @click="outs = toggled(outs, id)"
+      >
+        <img :src="face(id)" alt="" />
+      </button>
+      <button type="button" class="who" :title="`The card of ${name(id)}`" @click="$emit('card', id)">{{ name(id) }}</button>
       <span v-for="flag in flags(id)" :key="flag" class="chip">{{ flag }}</span>
       <div class="spacer" />
       <button class="btn" :disabled="blocked" @click="$emit('instruct', id)">Instruction for {{ name(id) }}</button>
@@ -97,7 +111,7 @@ const into = async () => {
         :title="`Put ${c.name} into this shot - several at once`"
         @click="ins = toggled(ins, c.id)"
       >
-        + {{ c.name }}
+        <img v-if="face?.(c.id)" :src="face(c.id)" alt="" class="sd-small" />+ {{ c.name }}
       </button>
     </div>
     <template v-if="ins.size">
@@ -134,10 +148,47 @@ const into = async () => {
   font-size: var(--text-l);
   font-weight: 600;
   margin-right: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.sd-face {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-round);
+  overflow: hidden;
+  background: var(--raised);
+  cursor: pointer;
+}
+.sd-face:disabled {
+  cursor: default;
+}
+.sd-face.out {
+  border-color: var(--danger);
+  opacity: 0.5;
+}
+.sd-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.sd-small {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-round);
+  object-fit: cover;
+  object-position: top;
+  margin-right: var(--space-1);
 }
 .sd-person dl {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-1) var(--space-4);
   margin: 10px 0 0;
   line-height: 1.4;

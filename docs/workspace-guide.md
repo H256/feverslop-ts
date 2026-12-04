@@ -122,10 +122,10 @@ bun run plan my-video
 
 ![The timeline with the monitor and the clip's details](images/workspace/timeline.jpg)
 
-- **Top left** the video plays, **right** of it are the details of the chosen clip: **Prompt**, **Shots**, **References**, **Render** and **Versions**.
+- **Top left** the video plays, **right** of it is the **shot panel** of the chosen clip: on top **What happens** (the brief), below it the tabs **Shot** (pictures, direction, lines), **Render** and **Versions** (see [The shot panel](#the-shot-panel)).
 - **Right of the play time** you choose what plays: the finished video or **Clips over the song**, the clips one by one. To judge clips take the latter: a finished video shows the clips as they were when it was assembled.
 - **At the bottom** is the timeline, from top to bottom: the sections (for a film the scenes), the beats of the story (music video), the sound, the clips with their shots, the lines sung or spoken.
-- **Below it** every character has a narrow lane: grey where they are in the picture, orange where they sing or speak, green where they play. A click on a stretch opens that shot in the direction dialog (see [Directing a shot on the timeline](#directing-a-shot-on-the-timeline)).
+- **Below it** every character has a narrow lane: grey where they are in the picture, orange where they sing or speak, green where they play. A click on a stretch shows that shot's direction in the shot panel (see [The shot panel](#the-shot-panel)).
 
 **The bar under the lanes** shows and hides, under **Show**, the player and every lane but the clips: **Player**, **Sections** (**Scenes**), **Beats**, **Song** (**Sound**), **Sung** (**Lines**), **Cast**. The browser keeps the choice. Without the player the timeline has all the room; the sound goes on. On the right of the bar are **Fit** (the whole video) and **Zoom** (also `Ctrl`+mouse wheel over the timeline). The top edge of the timeline is dragged to make it taller or lower.
 
@@ -139,9 +139,9 @@ Useful keys: `Space` plays and pauses, `←` and `→` jump to the clip before o
 |---|---|
 | Counts | how many clips are rendered, missing, stale or pinned, marks, *goes on* |
 | Marked | only with marked clips: **Render marked**, **Preview marked**, **Plan … again**, **People…**, **Clear** (see [Several clips at once](#several-clips-at-once)) |
-| Render | **Render stale**, **Render missing**, **Render all again**, each with the number of clips |
 | Check | **Only flagged** hides all others, `‹` and `›` jump from one flagged clip to the next, **Mark flagged**, **Review**, **Scan for backdrops** (looks for grey studio backdrops, no GPU), **Check textures** (whether continuing clips get grittier from link to link, no GPU), for a film **Check cuts** (whether the cuts within a scene fit, read by a model that reads pictures). What a check finds marks the clips. |
-| Finish | **Preview all**, **Preview video**, **Refinish**, and, once there is a finished video, **Post-work** (goes to the Post-work tab) |
+| Render | **Render stale**, **Render missing**, **Render all again**, each with the number of clips, **Preview missing**, **Preview stale**, **Preview all** |
+| Finish | **Preview video**, **Refinish**, and, once there is a finished video, **Post-work** (goes to the Post-work tab) |
 
 **Render stale**, **Render missing** and **Render all again** mark these clips and then ask the usual question with its estimate. **Render all again** also takes clips that count as current, for example after another seed - in the terminal that is `--again` with the clips in `--only`; `--render=all` renders only what is missing.
 
@@ -165,7 +165,9 @@ When only one moment is bad, give its seconds in the **Render** tab under **Rend
 
 **Transition into this clip** (Render tab, music videos) makes the clip come in with a **Crossfade**, **Through black** or **Through white** instead of a **Cut**, 0.1 to 3 seconds. The song is the clock: the clip stays on its song frame, and the transition plays over the frames the clip before it was rendered past its end (the section says how many seconds that is). A longer one is shortened, none at all stays a cut. Only the next final video changes; the clips are not rendered again. In the terminal: `bun run transition <project> <clip> --type=crossfade --seconds=0.5` (`--cut` takes it away, no clip id lists them all). They are kept in `transitions.json` of the project.
 
-The head of the clip panel shows who is in the clip, as a round picture with the name.
+The head of the shot panel shows who is in the clip, as a round picture with the name; a click on one opens the character card.
+
+The **Render** tab also has **Pin** and, folded under **Model prompt**, the text the video model gets.
 
 > **Careful:** this is not well tried yet. On the Radeon the job ran out of memory, and one try took the server down. For a film a part with dialogue does not work, because the sound belongs to the picture there.
 
@@ -176,7 +178,7 @@ The head of the clip panel shows who is in the clip, as a round picture with the
 1. `Ctrl`+click marks single clips, `Shift`+click all up to this one. **Mark flagged** marks every flagged clip.
    - A click on a **beat** marks its clips, `Ctrl`+click adds them.
    - A click on a **section** marks the clips in it, `Shift`+click the clips of every section of that name (all choruses), `Ctrl`+click adds them or takes them out.
-2. Above the lanes appear **Render marked**, **Preview marked** and **Clear**.
+2. Above the lanes appear **Render marked**, **Preview marked** and **Clear**. With two or more clips marked, the shot panel shows what they share and what can be done with all of them: **Set the shot size**, **Set the camera**, **People…**, **Plan again**, **Render marked**, **Preview marked**, **Pin**.
 3. While the run goes on, every clip on the timeline shows whether it waits, renders, is done or failed.
 
 When the marked clips belong to beats, two more buttons come - both the language model only, nothing is rendered:
@@ -207,15 +209,25 @@ The review ends at the end of its last clip, or with `Esc`. Then exactly the cli
 
 The movement, acting and framing of a project already planned can be changed afterwards. The story, the cast, the reference pictures, the sound and the cuts stay. The direction need not be decided when the project is made.
 
-### Directing a shot on the timeline
+### The shot panel
 
-**Shots → Direct this shot** on the timeline opens the shot in a dialog: framing, camera, action, and below it every person in the picture with what they do (**Start**, **In frame**, **Movement**) and whether they sing, play or speak.
+Everything about one shot is beside the player; no dialog covers the video. A clip with several shots has a button for each; they follow the playhead.
 
-- **Shot size** (wide, medium, close, extreme) changes the plan directly, without the language model, and the clip prompts are built again at once.
-- **Take out** marks a person, several too. **Take … out of the shot** takes all marked ones out in one step, by code. Whoever sings, plays or speaks in the shot cannot be taken out. If the shot's text still names one of them, one proposal of the language model starts at once that writes the shot without all of them; **Take and build the prompts** takes it, **Drop** builds the prompts with them taken out only. Otherwise the clip prompts are built again at once - in the same request that takes them out. **Rewrite the words** asks again for someone taken out before, **Undo** takes a direct change back.
-- **Bring in** shows everyone of the cast who is not in the shot. **+ Name** marks them, several too; below goes, if you like, what they do here. **Bring … into the shot** puts them into exactly this shot by code, and one proposal of the language model writes where they are and what they do. The other shots of the clip and the beat stay as they are; this way someone of shot 2 also comes into shot 1. Someone taken out with **Take out** before only has that taken back. Once the proposal is taken, **Undo** no longer takes them out; **Take out** does.
-- Under **Instructions** you write an instruction for the whole shot or, with **Instruction for …**, for one person in it. **Propose** saves it and asks the language model in one step. **Proposed** then shows only the changed fields, before and after.
-- **Take and build the prompts** takes the proposal and builds the clip prompts again; then render the clip on the timeline. **Drop** drops the proposal.
+**What happens** (the brief, always in view):
+
+- **Improve** and **Another version** ask the language model; **Proposed** shows before and after, **Take and build the prompts** takes it.
+- Type your own words and take **Keep my words**: they are pinned as written (a direct edit, no language model), until **Unpin my words**. **Rewrite** lets the language model write the shot from what you typed.
+
+**Pictures:** the place, the people, the first and last frame. A click on a picture shows its reference right there, with everything of the References page: render it again, take an older version, **Use my own anchor**. A picture file dragged onto a tile asks to become its anchor.
+
+**Direction:**
+
+- **Shot size** (wide, medium, close, extreme) and **Camera** change the plan directly, without the language model, and the clip prompts are built again at once.
+- **In the picture:** every person with their face, what they do (**Start**, **In frame**, **Movement**) and whether they sing, play or speak. A click on a face (or **Take out**) marks a person, several too; **Take … out of the shot** takes all marked ones out in one step, by code. Whoever sings, plays or speaks in the shot cannot be taken out. If the shot's text still names one of them, one proposal of the language model writes the shot without them; **Take and build the prompts** takes it, **Drop** builds the prompts with them taken out only. **Rewrite the words** asks again, **Undo** takes a direct change back.
+- **Bring in** shows everyone of the cast who is not in the shot. **+ Name** marks them; below goes, if you like, what they do here. **Bring … into the shot** puts them into exactly this shot by code, and one proposal writes where they are and what they do.
+- Under **Instructions** you write an instruction for the whole shot or, with **Instruction for …**, for one person in it. **Save and propose** asks the language model in one step.
+
+**Character card:** a click on a person's face or name in the head, or on their name under **In the picture**, shows who they are, their look, their reference pictures with their actions and the lines they sing or say. **Back to the shot** returns.
 
 Direct changes survive a new plan: the planner gets them as a given, and the code puts them through in the new plan too. A change for a single shot has to be assigned again after a new plan, because the new plan has other shots.
 
@@ -227,7 +239,7 @@ Direct changes survive a new plan: the planner gets them as a given, and the cod
 4. **Preview changes** starts the CLI's call to the language model. **Before / After** shows the changes it proposes, pose and movement included. Contradicting instructions of the same rank or a continuity problem keep it from being taken: correct the instructions or widen the scope and propose again.
 5. **Take changes** takes the proposal and builds the clip prompts again; **Drop proposal** drops it. Then render the stale clips on the timeline. The direction itself renders nothing.
 
-Under **Direct edits** you make direct changes for several shots, without the language model: take a person out of every shot of a beat, a scene, a stretch of time or of every shot with a certain character, or set the shot size there. **Add edit and build the prompts** saves them and builds the clip prompts again; **Undo edit** takes them back. For an instruction or change of a single shot, **open in the timeline** opens the shot in the direction dialog.
+Under **Direct edits** you make direct changes for several shots, without the language model: take a person out of every shot of a beat, a scene, a stretch of time or of every shot with a certain character, or set the shot size there. **Add edit and build the prompts** saves them and builds the clip prompts again; **Undo edit** takes them back. For an instruction or change of a single shot, **open in the timeline** shows the shot in the shot panel.
 
 A stretch of time covers every whole shot that overlaps it; it makes no extra cuts. **Remove instruction** removes the instruction but does not undo a movement already taken.
 
