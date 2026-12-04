@@ -45,7 +45,12 @@ const exportable = () => !!props.reference.picture
       missing="Not rendered yet"
     >
       <h2>{{ reference.name }}</h2>
-      <p class="muted section">{{ reference.kind }} · {{ reference.id }}{{ fresh ? ` · ${FRESH_LABEL[fresh]}` : '' }}</p>
+      <p class="muted section">
+        {{ reference.kind }} · {{ reference.id }}{{ fresh ? ` · ${FRESH_LABEL[fresh]}` : '' }}
+        <RouterLink v-if="reference.kind === 'character'" class="link u-ml-2" :to="{path: `${root}/`, query: {card: reference.look?.base ?? reference.id}}"
+          >Character card</RouterLink
+        >
+      </p>
       <CalloutBox v-if="reference.look" as="div">Another look of {{ reference.look.base }}: {{ reference.look.change }}</CalloutBox>
       <CalloutBox v-if="reference.library" as="div">
         Played by library:{{ reference.library }}. It is not rendered here: change it on the <RouterLink :to="`${root}/casting`">Casting</RouterLink> page.

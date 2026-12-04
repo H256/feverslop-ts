@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CalloutBox from '../../components/CalloutBox.vue'
 import {computed} from 'vue'
+import {RouterLink} from 'vue-router'
 import type {SingingView} from '../../../../shared/workspace'
 import MediaThumb from '../../components/MediaThumb.vue'
 import PlanChanges from '../../components/PlanChanges.vue'
@@ -12,7 +13,7 @@ import type {SingingDraft} from './useSingingDraft'
 /** The singers of the song in their colours, adding one from the cast, and what saving the changed lines does. */
 const props = defineProps<{view: SingingView; draft: SingingDraft; saved?: string}>()
 defineEmits<{save: [plan: boolean]; plan: []}>()
-const {roots, busy} = useProject()
+const {roots, busy, root} = useProject()
 const viewer = useViewer()
 const c = computed(() => props.draft.changes.value)
 const characterOf = (id: string) => props.view.characters.find(ch => ch.id === id)
@@ -56,6 +57,7 @@ const add = (event: Event) => {
       />
       <div>
         <b>{{ draft.nameOf(id) }}</b> <kbd>{{ n + 1 }}</kbd>
+        <RouterLink class="link u-ml-2" :to="{path: `${root}/`, query: {card: id}}" :aria-label="`Character card of ${draft.nameOf(id)}`">Card</RouterLink>
         <div class="muted num">{{ plural(draft.lineCount(id), 'line') }}</div>
         <div v-if="characterOf(id)?.role" class="muted about" :title="characterOf(id)?.role">{{ characterOf(id)?.role }}</div>
         <div v-if="!draft.lineCount(id)" class="muted u-small">

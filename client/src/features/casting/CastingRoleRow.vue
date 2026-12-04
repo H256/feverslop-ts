@@ -2,6 +2,7 @@
 import AppIcon from '../../components/AppIcon.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
 import {computed} from 'vue'
+import {RouterLink} from 'vue-router'
 import type {CastingRole} from '../../../../shared/workspace'
 import MediaThumb from '../../components/MediaThumb.vue'
 import NoticeList from '../../components/NoticeList.vue'
@@ -15,7 +16,7 @@ import {useProject} from '../project/session'
  */
 const props = defineProps<{role: CastingRole; options: string[]; removable: boolean; out?: boolean}>()
 const emit = defineEmits<{choose: [value: string, select: HTMLSelectElement]; remove: []; putBack: []; take: []; replace: []}>()
-const {roots, project} = useProject()
+const {roots, project, root} = useProject()
 const viewer = useViewer()
 const own = computed(() => `project:${props.role.id}`)
 const value = computed(() => props.role.entry ?? own.value)
@@ -36,6 +37,13 @@ const about = computed(() => (props.role.kind === 'character' ? props.role.role 
     <div class="player">
       <div>
         <b>{{ role.name }}</b> <span class="muted">{{ role.id }}</span>
+        <RouterLink
+          v-if="role.kind === 'character' && !out"
+          class="link u-ml-2"
+          :to="{path: `${root}/`, query: {card: role.id}}"
+          :aria-label="`Character card of ${role.name}`"
+          >Card</RouterLink
+        >
       </div>
       <div class="muted about" :title="about">{{ about }}</div>
       <div class="muted">{{ plural(role.clips.length, 'clip') }}<template v-if="!role.picture"> · no picture yet</template></div>
