@@ -1,5 +1,4 @@
-import {type ComfyServer, isWan2gp, loadSettings} from '../settings.ts'
-import {authOf} from '../comfy-cancel.ts'
+import {authHeaders, type ComfyServer, isWan2gp, loadSettings} from '../settings.ts'
 import type {EditorServer} from '../../shared/workspace.ts'
 export type {EditorServer} from '../../shared/workspace.ts'
 
@@ -10,7 +9,7 @@ const ASK_MS = 2500
 const KEPT_MS = 3000
 
 const ask = async <T>(server: ComfyServer, path: string, fetcher: typeof fetch): Promise<T> => {
-    const response = await fetcher(`${server.url}${path}`, {signal: AbortSignal.timeout(ASK_MS), headers: authOf(server)})
+    const response = await fetcher(`${server.url}${path}`, {signal: AbortSignal.timeout(ASK_MS), headers: authHeaders(server)})
     if (!response.ok) throw new Error(`${response.status}`)
     return (await response.json()) as T
 }

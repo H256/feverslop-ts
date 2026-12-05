@@ -1,3 +1,4 @@
+import {jsonStamp} from '../provenance.ts'
 import type {BeatShots, ShotPlan} from '../project.ts'
 import {asBeatShots} from '../shot-plan.ts'
 
@@ -6,7 +7,7 @@ export type ShotViewKeys = Record<string, string | string[]> // old projects sto
 
 export const shotViewInput = ({framing, camera, view, action}: ShotPlan) => ({framing, camera, view, action})
 
-const stamp = (value: unknown) => Bun.hash(JSON.stringify(value)).toString(16)
+const stamp = (value: unknown) => jsonStamp(value)
 const shotKeys = (plan: BeatShots) => plan.shots.map(shot => stamp([plan.staging, shotViewInput(shot)]))
 
 /** Reuse each view whose shot still has the same camera and action in the same staging. */

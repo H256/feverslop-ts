@@ -1,3 +1,4 @@
+import {jsonStamp} from '../provenance.ts'
 import {existsSync, readdirSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {visionUrls} from '../describe-picture.ts'
@@ -127,7 +128,7 @@ export async function chooseShotViews(
         const shots = scene.shots.map(s => ({framing: s.framing, camera: s.camera, view: s.view, action: s.action}))
         // the question itself: another wording of it asks again
         const question = shotViewsPrompt(views, scene.staging ?? '', shots)
-        const fingerprint = Bun.hash(JSON.stringify([question.input, question.reasoning])).toString(16)
+        const fingerprint = jsonStamp([question.input, question.reasoning])
         const kept = film.data.shotViews?.[scene.sceneId]
         if (kept?.fingerprint === fingerprint) {
             result[scene.sceneId] = kept.views

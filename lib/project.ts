@@ -313,7 +313,7 @@ export const STEP_NAMES = Object.keys(dependsOn) as StepName[]
 
 /** Bump when a cached step's persisted shape changes; list the affected root steps in the new version's entry. */
 export const PROJECT_FORMAT_VERSION = 1
-export const PROJECT_FORMAT_REDO: Record<number, StepName[]> = {
+const PROJECT_FORMAT_REDO: Record<number, StepName[]> = {
     1: [], // all earlier shape changes remain readable through existing adapters; no redo is required
 }
 
@@ -388,6 +388,20 @@ export function builtOnIn<S extends string>(graph: Record<S, S[]>, changed: S[],
     return (Object.keys(graph) as S[]).filter(step => reached.has(step) && !changed.includes(step) && data[step] !== undefined)
 }
 export const builtOn = (changed: StepName[], data: Partial<Record<StepName, unknown>>): StepName[] => builtOnIn(dependsOn, changed, data)
+
+/** Existing results that invalidating these steps would remove, in pipeline order. */
+export function redoneByIn<S extends string>(graph: Record<S, S[]>, names: S[], data: Partial<Record<S, unknown>>): S[] {
+    const redone = new Set<S>()
+    const steps = Object.keys(graph) as S[]
+    const visit = (name: S) => {
+        if (data[name] !== undefined) redone.add(name)
+        for (const step of steps) {
+            if (graph[step].includes(name) && data[step] !== undefined && !redone.has(step)) visit(step)
+        }
+    }
+    for (const name of names) visit(name)
+    return steps.filter(step => redone.has(step))
+}
 
 /** The fingerprint project.json keeps of an input (inputs) - the same one lib/song-library.ts keeps of a song. */
 export const fingerprintOf = (value: string | Uint8Array) => Bun.hash(value).toString(16)
@@ -491,15 +505,7 @@ export class ProjectStore {
 
     /** The steps with a result that invalidating these would remove - what invalidate() does, without doing it. */
     redoneBy(names: StepName[]): StepName[] {
-        const redone = new Set<StepName>()
-        const visit = (name: StepName) => {
-            if (this.data[name] !== undefined) redone.add(name)
-            for (const [step, deps] of Object.entries(dependsOn) as [StepName, StepName[]][]) {
-                if (deps.includes(name) && this.data[step] !== undefined && !redone.has(step)) visit(step)
-            }
-        }
-        for (const name of names) visit(name)
-        return STEP_NAMES.filter(step => redone.has(step))
+        return redoneByIn(dependsOn, names, this.data)
     }
 
     /**

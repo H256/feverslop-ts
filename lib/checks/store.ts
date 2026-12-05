@@ -1,3 +1,4 @@
+import {jsonStamp} from '../provenance.ts'
 import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {describe as describeFindings, type Finding} from '../clip-qa.ts'
@@ -20,7 +21,7 @@ export type ChecksRecord = {
     replanned: string[]
 }
 
-export const planStamp = (plan: BeatShots | string[]) => Bun.hash(JSON.stringify(plan)).toString(16)
+export const planStamp = (plan: BeatShots | string[]) => jsonStamp(plan)
 
 export function readChecks(dir: string): ChecksRecord {
     const empty: ChecksRecord = {version: 1, clips: {}, asked: {}, replanned: []}

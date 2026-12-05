@@ -3,7 +3,7 @@ import {partialOf, replaceWithPartial} from '../json-file.ts'
 import {join} from 'node:path'
 import {log, styles} from '../log.ts'
 import {dropPartials, keepEach} from '../partials.ts'
-import {builtOnIn, redoAfterIn} from '../project.ts'
+import {builtOnIn, redoAfterIn, redoneByIn} from '../project.ts'
 import type {FilmProject} from './types.ts'
 import {runEvent, stepTitle} from '../run-events.ts'
 
@@ -191,15 +191,7 @@ export class FilmStore {
 
     /** The steps with a result that invalidating these would remove - what invalidate() does, without doing it. */
     redoneBy(names: FilmStepName[]): FilmStepName[] {
-        const redone = new Set<FilmStepName>()
-        const visit = (name: FilmStepName) => {
-            if (this.data[name] !== undefined) redone.add(name)
-            for (const [step, deps] of Object.entries(dependsOn) as [FilmStepName, FilmStepName[]][]) {
-                if (deps.includes(name) && this.data[step] !== undefined && !redone.has(step)) visit(step)
-            }
-        }
-        for (const name of names) visit(name)
-        return FILM_STEP_NAMES.filter(step => redone.has(step))
+        return redoneByIn(dependsOn, names, this.data)
     }
 
     /** Redoes the steps built on an input that changed since the last run - every input is fingerprinted in project.json. */

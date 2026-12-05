@@ -1,3 +1,4 @@
+import {jsonStamp} from './lib/provenance.ts'
 import {planFilmShots} from './lib/pipeline/film-shots.ts'
 import {cli} from './lib/cli.ts'
 import {renderFilm} from './lib/pipeline/render-film.ts'
@@ -148,7 +149,7 @@ if (sceneIds.size && !redoSteps.includes('coverage'))
 const keptCoverage = sceneIds.size ? film.data.coverage : undefined
 // the shots of a scene stay only for the screenplay, cast, look and views they were planned from: a screenplay that is
 // planned again (or edited) gives other scenes and dialogue indices, and old shots would be read against them
-const coverageBasis = () => Bun.hash(JSON.stringify([film.data.screenplay, film.data.cast, film.data.lookBrief, film.data.locationViews])).toString(16)
+const coverageBasis = () => jsonStamp([film.data.screenplay, film.data.cast, film.data.lookBrief, film.data.locationViews])
 const keptBasis = keptCoverage ? coverageBasis() : undefined
 // a dry run only says what would be redone (see dryRun below)
 if (!args['dry-run']) for (const step of redoSteps) film.invalidate(step)

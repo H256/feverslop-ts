@@ -387,7 +387,7 @@ const splitList = (value: string) =>
         .map(s => s.trim())
         .filter(Boolean)
 
-export function authHeaders(server: ComfyServer): Record<string, string> {
+export function authHeaders(server: Pick<ComfyServer, 'credentials'>): Record<string, string> {
     const c = server.credentials
     if (c?.type === 'bearer_token') return {Authorization: `Bearer ${c.token}`}
     if (c?.type === 'basic') return {Authorization: `Basic ${Buffer.from(`${c.username}:${c.password}`).toString('base64')}`}

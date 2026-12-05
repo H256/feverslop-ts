@@ -1,19 +1,12 @@
 import {existsSync, readdirSync, rmSync} from 'node:fs'
 import {join} from 'node:path'
-import type {ComfyServer} from './settings.ts'
+import {authHeaders, type ComfyServer} from './settings.ts'
 
 // Cancelling our own ComfyUI jobs when a run is stopped on purpose (#736): the stop button of the workspace and Ctrl+C. A run that
 // ends otherwise - a crash, the PC going to sleep, the network gone - leaves its jobs running: the next run attaches to them through
 // their <file>.pending.json (lib/render.ts). Only the job with our own prompt id is touched, never somebody else's on the same server.
 
 const ASK_MS = 4000
-
-export const authOf = (server: Pick<ComfyServer, 'credentials'>): Record<string, string> => {
-    const credentials = server.credentials as {type?: string; token?: string; username?: string; password?: string} | undefined
-    if (credentials?.token) return {Authorization: `Bearer ${credentials.token}`}
-    if (credentials?.username) return {Authorization: `Basic ${Buffer.from(`${credentials.username}:${credentials.password ?? ''}`).toString('base64')}`}
-    return {}
-}
 
 /** What became of a job: stopped while it ran, taken out of the queue, no longer there (done or gone), or the server did not answer. */
 export type CancelOutcome = 'interrupted' | 'removed' | 'gone' | 'unreachable'
@@ -30,7 +23,7 @@ export async function cancelJob(server: Pick<ComfyServer, 'url' | 'credentials'>
         fetcher(`${server.url}${path}`, {
             method: body === undefined ? 'GET' : 'POST',
             signal: AbortSignal.timeout(ASK_MS),
-            headers: {...authOf(server), ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
+            headers: {...authHeaders(server), ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
             ...(body === undefined ? {} : {body: JSON.stringify(body)}),
         })
     try {
