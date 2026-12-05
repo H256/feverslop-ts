@@ -10,7 +10,7 @@ import {usePlayback} from './usePlayback'
 
 export type Tab = 'shot' | 'render' | 'versions'
 /** A larger look: over a clip on the timeline (at a second of it), over a <Picture N> in a prompt. x and top: where, on the page. */
-export type Peek = {clip?: EditorClip; picture?: EditorPicture; at: number; x: number; top: number}
+type Peek = {clip?: EditorClip; picture?: EditorPicture; at: number; x: number; top: number}
 export type Compared = {
   clip: EditorClip
   version: {video: string; made: number; seed?: number; id?: string; fromThisPlan?: boolean; source?: string}

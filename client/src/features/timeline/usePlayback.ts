@@ -5,7 +5,7 @@ import {clamp} from '../../lib/format'
 import {TERMS} from '../../lib/terms'
 import {clipAt, fileOf, finalOf, fpsOf, sizeOf, stateOf, type Source} from './clips'
 
-export const SPEEDS = [0.25, 0.5, 1, 1.5, 2]
+const SPEEDS = [0.25, 0.5, 1, 1.5, 2]
 // Under the song a clip follows it. A jump would show, so more than a frame off is played away a little faster or slower; only what has
 // grown large (a clip still loading) is a jump. Less than a frame is left alone: every change of the rate disturbs the video's clock.
 const JUMP_AT = 0.2

@@ -34,13 +34,13 @@ import {bandBreaks, barCuts, breakChanges, mergeShots, MIN_SHOT, shotCuts} from 
 // generate them from the Krea 2 prompts (output/assets.json) and drop them in these paths
 export const pictureAsset = (kind: 'character' | 'location' | 'prop', id: string) => `assets/${kind}s/${id}.png`
 // one view of a location's reference sheet - the frame the sheet's panel was made from, not a crop of the small panel
-export const locationViewAsset = (id: string, view: number) => sheetFrame(sequenceSheetDir('location', id), view)
+const locationViewAsset = (id: string, view: number) => sheetFrame(sequenceSheetDir('location', id), view)
 // one reference image per member of a group character, instead of the single shared id - see computeMemberCounts
 export const groupMemberId = (characterId: string, member: number) => `${characterId}-v${member}`
 
 // Cap on how many distinct member images a group character gets, how ever many are visible at once in a beat -
 // each one is a full extra image (and, with sequence sheets on, a full extra reference video) to generate.
-export const MAX_GROUP_MEMBERS = 5
+const MAX_GROUP_MEMBERS = 5
 
 // how the clip puts a player at an instrument that stands in the place: the spot of the place says only where the
 // instrument stands - written by the layout step, it put the drummer "facing the throne", at the back of the kit (tides-261115)
@@ -76,7 +76,7 @@ const trackAsset = (clipId: string, stem: string) => `output/audio/${clipId}.${s
 // a track mixed of several instrument stems (more players heard in a clip than ref_audio slots): its name, the same for the
 // same stems in any order - also the file it is mixed into (stems/<name>.wav, lib/music.ts mixStems)
 export {CONTEXT_SETTLE}
-export type MixStem = `mix-${string}`
+type MixStem = `mix-${string}`
 export const mixStem = (stems: PropStem[]): MixStem => `mix-${[...stems].sort().join('-')}`
 
 export type ClipRequest = {

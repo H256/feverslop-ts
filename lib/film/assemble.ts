@@ -280,6 +280,6 @@ export async function addScore(film: string, score: string, volumeDb: number) {
         {stdout: 'pipe', stderr: 'pipe'},
     )
     const stderr = new Response(proc.stderr).text()
-    if ((await proc.exited) !== 0) throw new Error(`ffmpeg could not mix the score:\n${stderr}`)
+    if ((await proc.exited) !== 0) throw new Error(`ffmpeg could not mix the score:\n${await stderr}`)
     renameHeld(partial, film)
 }

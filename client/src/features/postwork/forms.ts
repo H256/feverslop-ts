@@ -209,7 +209,7 @@ export const descriptionRequest = (draft: DescriptionDraft): RunRequest => ({
 export const STEPS = ['label', 'credits', 'intro', 'description'] as const
 export type Step = (typeof STEPS)[number]
 /** `<name>.mp4` -> `<name>-<ending>.mp4`: what a video step writes. */
-export const outputOf = (from: string, step: Exclude<Step, 'description'>) => from.replace(/\.mp4$/, `-${POSTWORK_STEP_ENDINGS[step]}.mp4`)
+const outputOf = (from: string, step: Exclude<Step, 'description'>) => from.replace(/\.mp4$/, `-${POSTWORK_STEP_ENDINGS[step]}.mp4`)
 
 /**
  * What each step starts from by default, in the recommended order: the video the step before wrote, when it is there, else what
