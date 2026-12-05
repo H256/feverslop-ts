@@ -54,6 +54,22 @@ test('production Vue assets boot through Bun, with navigation and direct project
   expect(errors).toEqual([])
 })
 
+test('a tab opened before a client build update can still navigate', async ({page}) => {
+  await page.goto(base)
+  await expect(page.getByRole('heading', {name: 'Projects', exact: true})).toBeVisible()
+  const entry = await page.locator('script[type="module"][src]').getAttribute('src')
+  await page.route(base + entry, route => (route.request().method() === 'HEAD' ? route.fulfill({status: 404}) : route.continue()))
+  let oldDocument = true
+  await page.route(`${base}/library`, route => {
+    oldDocument = false
+    return route.continue()
+  })
+  await page.route('**/workspace-assets/assets/LibraryPage-*.js', route => (oldDocument ? route.fulfill({status: 404}) : route.continue()))
+  await page.getByRole('navigation', {name: 'Workspace'}).getByRole('link', {name: 'Library', exact: true}).click()
+  await expect(page).toHaveURL(`${base}/library`)
+  await expect(page.getByRole('heading', {name: 'Library', exact: true})).toBeVisible()
+})
+
 test('project overview filters, expands takes, paginates and restores URL state', async ({page}) => {
   const projects = Array.from({length: 27}, (_, n) => ({
     id: `film-${n}`,
@@ -165,7 +181,7 @@ test('first run: the steps, no red server, and the new-project forms send what t
 
   await page.getByRole('button', {name: 'New film'}).first().click()
   const film = page.locator('dialog')
-  await film.getByPlaceholder('the-last-lighthouse').fill('night')
+  await film.getByLabel('Film title', {exact: true}).fill('night')
   await film.locator('textarea').first().fill('A lighthouse keeper')
   await film.getByPlaceholder('90').fill('60')
   await film.getByRole('button', {name: 'Create'}).click()
