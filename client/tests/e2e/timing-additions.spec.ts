@@ -61,6 +61,73 @@ test('a roughly moved block can save and refine its words without resetting manu
   expect(posted.filter(p => p.path === 'timing')).toHaveLength(1)
 })
 
+test('take a refined block and save its review with Enter, including after a failed save', async ({page}) => {
+  const posted = await stubProject(page)
+  let words = [
+    {text: 'Hello', start: 1, end: 2, estimated: true},
+    {text: 'night', start: 2, end: 3, estimated: true},
+  ]
+  let byHand = false
+  let failReview = true
+  const refined = words.map((w, i) => (i === 0 ? {...w, start: 1.4} : w))
+  const reviewed: unknown[] = []
+  await page.route('**/api/timing', route => {
+    if (route.request().method() === 'POST') {
+      reviewed.push(route.request().postDataJSON())
+      if (failReview) return route.fulfill({status: 409, json: {error: 'Could not save this review'}})
+      byHand = true
+      words = words.map(word => ({...word, estimated: false}))
+      return route.fulfill({json: {changed: [0], slots: [], replanned: [], staleClips: [], crossing: []}})
+    }
+    return route.fulfill({
+      json: {
+        timing: {
+          duration: 10,
+          lines: [{line: 0, section: 'Verse', text: 'Hello night', words, estimated: !byHand, byHand, beats: []}],
+          cuts: [],
+          beats: [],
+          unplanned: [],
+          outdated: [],
+        },
+      },
+    })
+  })
+  await page.route('**/api/timing-refine', route =>
+    route.fulfill({
+      json: {
+        id: 'block-review',
+        passage: {line: 0, start: 1, end: 3, targets: [0], mode: 'line-window'},
+        change: {lines: [{line: 0, words: refined}]},
+        entries: [{line: 0, text: 'Hello night', before: [1, 3], after: [1.4, 3], status: 'refined', reason: 'Listen to check.'}],
+      },
+    }),
+  )
+  await page.route('**/api/timing-refine-apply', route => {
+    words = refined
+    return route.fulfill({json: {changed: [0], slots: [], replanned: [], staleClips: [], crossing: []}})
+  })
+  await page.goto(`${editor.base}/p/music/demo/timing`)
+  await page.getByRole('button', {name: 'Refine words in block', exact: true}).click()
+  await page.getByRole('button', {name: 'This line is sung — prepare', exact: true}).click()
+  await expect(page.getByRole('button', {name: 'Take (Enter)', exact: true})).toBeEnabled()
+  await page.locator('.tedit').press('Enter')
+  const review = page.getByRole('region', {name: 'Review refined block'}).getByRole('button', {name: 'Mark reviewed', exact: true})
+  await expect(review).toBeFocused()
+  expect(reviewed).toEqual([])
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('Could not save this review')
+  await expect(review).toBeFocused()
+  failReview = false
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.tline-row')).toContainText('by hand')
+  expect(reviewed).toHaveLength(2)
+  expect(reviewed[0]).toMatchObject({lines: [{line: 0, review: {first: 0, words: [{text: 'Hello', start: 1.4, end: 2}, {text: 'night'}]}}]})
+  expect(reviewed[1]).toEqual(reviewed[0])
+  expect(posted.filter(entry => entry.path === 'timing')).toEqual([])
+  await page.reload()
+  await expect(page.locator('.tline-row')).toContainText('by hand')
+})
+
 test('confirmed passage prepares without saving and applies only its reviewed proposal', async ({page}) => {
   const posted = await stubProject(page)
   const prepared: unknown[] = [],

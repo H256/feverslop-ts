@@ -659,6 +659,8 @@ export type TimingChange = {
         off?: boolean
         reset?: boolean
         insert?: {at: number; words: TimingWord[]; expected: TimingWord[]}
+        /** Confirm a range of saved words. Their text and times guard against applying it to a newer edit. */
+        review?: {first: number; words: Pick<TimingWord, 'text' | 'start' | 'end'>[]}
     }[]
 }
 export type TimingResult = {

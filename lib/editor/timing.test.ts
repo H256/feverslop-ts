@@ -338,6 +338,25 @@ test('a structural no-op ignores object property order', () => {
     expect(applyTiming(data, {lines: [{line: 0, words: data.lyricsTiming!.lines[0]!.words}]}, []).changed).toEqual([])
 })
 
+test('reviewing the saved words of a block changes only the selected review flags', () => {
+    const data = project()
+    const [first, second] = data.lyricsTiming!.lines[1]!.words
+    const timing = structuredClone(data.lyricsTiming!)
+    const shots = structuredClone(data.shotMoments)
+    const stale = {...first!, start: first!.start - 0.1}
+    expect(() => applyTiming(data, {lines: [{line: 1, review: {first: 0, words: [stale]}}]}, requests)).toThrow('timing changed')
+    expect(data.lyricsTiming).toEqual(timing)
+    const part = applyTiming(data, {lines: [{line: 1, review: {first: 0, words: [first!]}}]}, requests)
+    expect(part).toMatchObject({changed: [1], slots: [], replanned: []})
+    expect(data.lyricsTiming!.lines[1]).toMatchObject({words: [{...first, estimated: false}, second!], confidence: 0.2})
+    expect(data.lyricsTiming!.lines[1]!.byHand).toBeUndefined()
+    const full = applyTiming(data, {lines: [{line: 1, review: {first: 1, words: [second!]}}]}, requests)
+    expect(full).toMatchObject({changed: [1], slots: [], replanned: []})
+    expect(timingView('.', data, [])!.lines[1]).toMatchObject({byHand: true, estimated: false})
+    expect(data.lyricsTiming!.lines[0]).toEqual(timing.lines[0])
+    expect(data.shotMoments).toEqual(shots)
+})
+
 test('editor-only metadata saves without invalidating shot plans', () => {
     const data = project()
     const result = applyTiming(
