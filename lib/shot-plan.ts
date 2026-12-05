@@ -47,7 +47,7 @@ const characterOf = (characters: Character[], who: string) => tokenCharacter(cha
  * its singer, three people in unison). notes: what the code repaired or what is only worth a line in the log - they never
  * cost another planner call, so a rule that is nice to have can not keep the run from going on.
  */
-export type ReadPlan = {plan: BeatShots; problems: string[]; notes: string[]; issues: Issue[]}
+type ReadPlan = {plan: BeatShots; problems: string[]; notes: string[]; issues: Issue[]}
 /**
  * A problem with the shot it is in (0-based) - none for a problem of the whole beat (its shot count): asked again for those shots only.
  * `leave`: the ids an overfull shot has to lose - a shot still overfull after the second answer is rewritten without them.
@@ -92,7 +92,7 @@ function unisonChecks(j: number, people: NonNullable<ShotPlan['people']>, charac
 }
 
 /** Who sings in shot j: the singers of the lines sung in it - all of the beat's singers for an input from before singersPerShot. */
-export type ShotSingers = {singerIds: string[]; singingPerShot: boolean[]; singersPerShot?: string[][]}
+type ShotSingers = {singerIds: string[]; singingPerShot: boolean[]; singersPerShot?: string[][]}
 /**
  * Whose instrument is heard in which shot of a beat. `heardPerShot[j]`: when in shot j it is heard, in seconds of the shot - only
  * where that is not (nearly) the whole shot (#968).

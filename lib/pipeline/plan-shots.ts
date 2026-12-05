@@ -30,7 +30,7 @@ import {KEPT_BY_HAND, keepAsPartials} from '../partials.ts'
 // The steps are the project's (project.step): cached, redone by --redo, the same as when they were part of index.ts.
 
 /** What the shots are planned from: the run, the song and its timing, the story, the cast and the look as the steps before made them. */
-export type ShotRun = {
+type ShotRun = {
     project: ProjectStore
     config: ProjectConfig
     args: {'legacy-moments': boolean}

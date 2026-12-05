@@ -43,7 +43,7 @@ export function applyLibraryText<T>(values: Record<string, T>, id: string, value
     return true
 }
 /** Every character and place of the cast as "project:<id>" - what the file starts as. */
-export const defaultCasting = (cast: Cast): CastingFile => ({
+const defaultCasting = (cast: Cast): CastingFile => ({
     characters: Object.fromEntries(cast.characters.map(c => [c.id, `project:${c.id}`])),
     locations: Object.fromEntries(cast.locations.map(l => [l.id, `project:${l.id}`])),
 })
@@ -155,7 +155,7 @@ export function resolveCasting(
 }
 
 /** The record and images of the library asset at the time it is copied. */
-export function libraryFingerprint(library: string, kind: AssetKind, libraryId: string): string {
+function libraryFingerprint(library: string, kind: AssetKind, libraryId: string): string {
     const folder = join(library, libraryFolder(kind, libraryId))
     const parts = ['asset.json', 'picture.png', 'sheet/anchor.png'].map(f =>
         existsSync(join(folder, f)) ? Bun.hash(readFileSync(join(folder, f))).toString(16) : '-',

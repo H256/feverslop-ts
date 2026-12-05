@@ -8,7 +8,7 @@ import type {Character, ShotPlan} from './project.ts'
 import type {Issue, ShotProps} from './shot-plan.ts'
 
 /** heard: how the stem has the instrument in the shot - through it, in single hits with silence between, or for part of it (#1024) */
-export type PlayingCase = {shot: number; name: string; prop: string; plays: string; motion?: string; heard: string}
+type PlayingCase = {shot: number; name: string; prop: string; plays: string; motion?: string; heard: string}
 
 const HEARD = {
     sustained: 'through the whole shot',

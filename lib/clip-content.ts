@@ -10,10 +10,10 @@ import {askJson, type AskOptions} from './llm.ts'
 import {runProcess} from './process.ts'
 import {removeHeld} from './previous-output.ts'
 
-export type ContentFault = {fault: 'twice' | 'keys'; why: string}
+type ContentFault = {fault: 'twice' | 'keys'; why: string}
 
 /** Whether someone is in a frame twice, judged on the whole frames of the clip. */
-export function twicePrompt(images: string[]): AskOptions {
+function twicePrompt(images: string[]): AskOptions {
     return {
         input: `The attached images are frames of one short video clip, in order. Is the same person in one frame twice - two copies of one face, build and clothes? Different people who only dress alike are not.
 Answer only with JSON: {"faults": [{"why": "one short sentence: who is there twice in which frame"}]} - an empty list when nobody is.`,
@@ -30,7 +30,7 @@ Answer only with JSON: {"faults": [{"why": "one short sentence: who is there twi
 
 // Seen whole, a frame is too small for the keys: two takes with a thin keyboard seen face-on, its keys toward the lens, passed.
 // So the keyboard is found first (a box), cut out of the frame at full size, and its keys judged on these close views alone.
-export function boxPrompt(image: string): AskOptions {
+function boxPrompt(image: string): AskOptions {
     return {
         input: `Where is the keyboard (piano, synthesizer, organ) in the attached picture, with the hands and body of whoever plays it? Answer only with JSON: {"box": [left, top, right, bottom]} as fractions of the picture's width and height from 0 to 1 - or {"box": null} when no keyboard is in it.`,
         images: [image],
@@ -44,7 +44,7 @@ export function boxPrompt(image: string): AskOptions {
     }
 }
 
-export function keysPrompt(crops: string[]): AskOptions {
+function keysPrompt(crops: string[]): AskOptions {
     return {
         input: `Each attached picture is a close view of a keyboard (piano, synthesizer, organ) and the person playing it, cut out of a video frame. Look at the keys and the gaps between them: which way do the front edges of the keys face - toward the player, or toward the camera? A keyboard is wrong when the front edges of its keys face the camera while its player is behind it on the far side, reaching over it. It is right when the keys face the player: then the camera sees the back panel or the top of the instrument, or the player from the side.
 Answer only with JSON: {"wrong": [{"picture": <its number, from 1>, "why": "one short sentence"}]} - an empty list when every keyboard faces its player.`,

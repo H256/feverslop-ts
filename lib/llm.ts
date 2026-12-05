@@ -6,7 +6,7 @@ import {predictLlmSeconds} from './predict.ts'
 import {countWords, failRun, formatDuration, formatRate, log, showsDetails, startSpinner, styles, suffix} from './log.ts'
 import {THINKING_STEPS, type Thinking, type VisionSettings} from './settings.ts'
 
-export type LlmSettings = {url?: string; apiKey?: string; model?: string; parallel?: number; vision?: VisionSettings}
+type LlmSettings = {url?: string; apiKey?: string; model?: string; parallel?: number; vision?: VisionSettings}
 
 // One server and model the calls go to: the text one, and the one a call with pictures goes to - the same, unless
 // llm.vision names another server or model (a text server without a vision projector). Connected on first use.
@@ -222,7 +222,7 @@ export async function llmMap<T, R>(items: T[], run: (item: T, index: number) => 
 
 // none: no thinking at all, for a call that only picks or copies (a view number, a phrase out of a description) - for a
 // model that cannot switch it off, it is low
-export type ReasoningStrength = 'none' | 'low' | 'medium' | 'high' | 'xhigh'
+type ReasoningStrength = 'none' | 'low' | 'medium' | 'high' | 'xhigh'
 
 let thinkingBySteps: Thinking = {}
 /** A project's thinking per step (config.json `llm.thinking`) for the calls of this run. */
@@ -307,9 +307,9 @@ export function applyReasoning(prompt: ResponseCreateParamsStreaming, level: Rea
 // Responses API of llama.cpp ignores text.format without a word; its Chat Completions API honours response_format (also
 // with reasoning), so an answer with a schema is asked there. A server that refuses it is asked the plain way for the rest
 // of the run, and the answer is read and repaired as before.
-export type JsonSchema = Record<string, unknown>
+type JsonSchema = Record<string, unknown>
 
-export async function fetchAndDisplayResponse(
+async function fetchAndDisplayResponse(
     prompt: ResponseCreateParamsStreaming,
     reasoning: ReasoningStrength = 'low',
     schema?: JsonSchema,

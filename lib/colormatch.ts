@@ -9,7 +9,7 @@ import {runProcess} from './process.ts'
 // (x3.3). So the gain stays near 1, and frames that are nearly black leave the luma alone.
 
 /** Black to white of the luma below this: too few levels to measure a gain on - the luma is left as it is. */
-export const DARK_RANGE = 30
+const DARK_RANGE = 30
 /** How far a match stretches or squeezes the luma, at most. */
 export const GAIN_LIMIT = {min: 0.85, max: 1.18}
 

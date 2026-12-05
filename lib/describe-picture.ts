@@ -41,7 +41,7 @@ export function visionUrls(files: string[]): Promise<string[]> {
  * The description from the picture(s) - the LLM must be configured. A character can be given several pictures of it (its anchor
  * and full-body views), a place one. Throws when the model fails (e.g. takes no images).
  */
-export async function describePicture(
+async function describePicture(
     images: string | string[],
     subject: {kind: 'character'; name: string; role: string} | {kind: 'location'; name: string},
 ): Promise<string | undefined> {

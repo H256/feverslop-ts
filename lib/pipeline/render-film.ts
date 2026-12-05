@@ -34,7 +34,7 @@ import type {Settings} from '../settings.ts'
 // together.
 
 /** What the film's run has planned and been asked for, as its end needs it - and how its clips are planned again once the sheets are there. */
-export type FilmRenderRun = {
+type FilmRenderRun = {
     film: FilmStore
     config: LoadedFilmConfig
     settings: Settings

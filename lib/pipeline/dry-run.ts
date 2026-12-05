@@ -16,7 +16,7 @@ import type {Settings} from '../settings.ts'
 // --render would render with the estimate. Only reads.
 
 /** What makes steps be redone: the project, its inputs and settings as the run read them. */
-export type ReasonsRun = {
+type ReasonsRun = {
     project: ProjectStore
     config: ProjectConfig
     readInput: (name: string) => Promise<string>
@@ -25,7 +25,7 @@ export type ReasonsRun = {
 }
 
 /** And what a dry run says beyond the reasons: what would be rendered. */
-export type DryRunRun = ReasonsRun & {
+type DryRunRun = ReasonsRun & {
     settings: Settings
     args: {again: boolean}
     render: Set<string>
@@ -106,7 +106,7 @@ export async function dryRun(run: DryRunRun) {
 }
 
 /** What --render asks for, as a dry run reads it. */
-export type RenderAsk = {render: Set<string>; refresh: Set<string>; only: Set<string>; again: boolean}
+type RenderAsk = {render: Set<string>; refresh: Set<string>; only: Set<string>; again: boolean}
 
 /**
  * What --render would render, with the estimate from the measured timings - into `found` and the log, the same for the music video

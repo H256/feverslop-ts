@@ -28,7 +28,7 @@ import {readTransitions} from '../transitions.ts'
 // before; this only renders and puts together.
 
 /** What the run has planned and been asked for, as the end of the run needs it. */
-export type MusicRenderRun = {
+type MusicRenderRun = {
     project: ProjectStore
     config: ProjectConfig
     settings: Settings

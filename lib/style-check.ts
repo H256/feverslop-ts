@@ -12,14 +12,14 @@ import {ownPictureTarget} from './own-picture.ts'
 import {fileFingerprint, fingerprint, freshness} from './provenance.ts'
 import type {PictureJob} from './render.ts'
 
-export const STYLE_CHECKS_FILE = join('assets', 'style-checks.json')
+const STYLE_CHECKS_FILE = join('assets', 'style-checks.json')
 
-export type StyleCheck = {fingerprint: string; matches: boolean; why: string}
-export type StyleChecks = Record<string, StyleCheck>
+type StyleCheck = {fingerprint: string; matches: boolean; why: string}
+type StyleChecks = Record<string, StyleCheck>
 
 type Picture = Pick<PictureJob, 'kind' | 'id' | 'file'>
 
-export function styleCheckPrompt(image: string, lookBrief: string): AskOptions {
+function styleCheckPrompt(image: string, lookBrief: string): AskOptions {
     return {
         input: `The attached image is a reference picture for a film: a video model takes the look of its shots from pictures like it. Is it in the look of the film below?
 

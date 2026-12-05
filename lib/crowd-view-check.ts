@@ -7,7 +7,7 @@ import {askJson, type AskOptions} from './llm.ts'
 import type {Character, LocationSet, ShotPlan} from './project.ts'
 import type {Issue} from './shot-plan.ts'
 
-export type CrowdViewCase = {shot: number; crowd: string; band: string[]; view: string}
+type CrowdViewCase = {shot: number; crowd: string; band: string[]; view: string}
 
 /** Every shot that shows a crowd with a fixed place in the set together with somebody who plays, with its camera words. */
 export function crowdViewCases(

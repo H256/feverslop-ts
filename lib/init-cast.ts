@@ -15,9 +15,9 @@ import {putAwayPicture} from './render.ts'
 import {sequenceSheetDir} from './sequenceSheet.ts'
 import {toSlug} from './slug.ts'
 
-export const INIT_CAST_FILE = join('input', 'cast.json')
+const INIT_CAST_FILE = join('input', 'cast.json')
 /** One set person or place: "library:<id>", or a picture in input/cast/; the description given, or written from the picture. */
-export type InitCastEntry = {name: string; source: string; description?: string}
+type InitCastEntry = {name: string; source: string; description?: string}
 export type InitCast = {characters?: InitCastEntry[]; locations?: InitCastEntry[]}
 const SECTIONS = [
     ['characters', 'character'],

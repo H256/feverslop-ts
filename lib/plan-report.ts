@@ -1,7 +1,7 @@
 import type {Timing} from './timings.ts'
 
 /** One step of a planning run (#1250): what its LLM calls cost, split into first calls and repeats of the same label. */
-export type PlanStepRow = {
+type PlanStepRow = {
     step: string
     calls: number
     first: number

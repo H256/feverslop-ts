@@ -11,9 +11,9 @@ import {round} from './frames.ts'
 
 /** How a stem plays in a part, against its own playing level: through (sustained), with pauses between hits, or not at all (still). */
 export type Articulation = 'sustained' | 'hits' | 'partial' | 'still'
-export type PartLevel = 'pause' | 'low' | 'mid' | 'high'
+type PartLevel = 'pause' | 'low' | 'mid' | 'high'
 
-export type PartStem = {
+type PartStem = {
     stem: string
     /** the part's level against the stem's own loud bars (the 95th percentile), in dB: above 0 = louder than it usually gets */
     relDb: number
@@ -24,7 +24,7 @@ export type PartStem = {
     articulation: Articulation
 }
 
-export type SongPart = {
+type SongPart = {
     start: number
     end: number
     energy: number
@@ -33,10 +33,10 @@ export type SongPart = {
     /** the stem that is above its own usual level while the others are not: it carries the part (a solo) */
     leads?: string
 }
-export type InstrumentGap = {start: number; end: number; parts: SongPart[]}
+type InstrumentGap = {start: number; end: number; parts: SongPart[]}
 
 export const MIN_GAP_SEC = 8
-export const MIN_PART_SEC = 4
+const MIN_PART_SEC = 4
 // a stem plays where it is at most this far below its loud bars, and a pause is far below that
 const PLAYING_MARGIN_DB = 20
 const PAUSE_MARGIN_DB = 30

@@ -17,7 +17,7 @@ export type FrameStats = {mean: number; peak: number; diff: number; sharp?: numb
 // content: a fault the vision model saw (lib/clip-content.ts, config contentCheck) - `why` says what
 // smear, still: said, never a reason to render again - the thresholds are not proven. face, silent: the vision model's, of the
 // performer (lib/checks/performer.ts, config performerCheck)
-export type FindingKind = 'black' | 'frozen' | 'cut' | 'content' | 'smear' | 'still' | 'face' | 'silent'
+type FindingKind = 'black' | 'frozen' | 'cut' | 'content' | 'smear' | 'still' | 'face' | 'silent'
 export type Finding = {kind: FindingKind; at: number; seconds: number; why?: string}
 /** The findings worth another render. */
 export const isHard = (f: Finding) => f.kind !== 'cut' && f.kind !== 'smear' && f.kind !== 'still'
@@ -186,7 +186,7 @@ const describeOne = (f: Finding): string => {
 export const describe = (findings: Finding[]) => findings.map(describeOne).join(', ')
 
 /** What happened to the takes of a clip: rendered again, or the take before kept since the new one was worse. */
-export type TakeEvent =
+type TakeEvent =
     | {kind: 'again'; findings: Finding[]; seed: number; attempt: number; put: string}
     | {kind: 'kept'; seed: number; worse: number; findings: Finding[]; put: string}
 
