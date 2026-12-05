@@ -38,17 +38,21 @@ export function introFilter(join: IntroJoin, intro: IntroSettings, main = {video
     const d = join.introSeconds.toFixed(join.introFrames === undefined ? 3 : 6)
     const start = join.introFrames === undefined ? '' : 'setpts=PTS-STARTPTS,'
     const duration = join.introFrames === undefined ? '' : `,tpad=stop_mode=clone:stop=${join.introFrames},trim=end_frame=${join.introFrames}`
+    // Both fps filters already provide the same frame timebase for a frame-aligned fade.
+    const timebase = join.introFrames !== undefined && intro.fade > 0 ? '' : ',settb=AVTB'
     const parts = [
-        `[0:v]${start}fps=${fps}${duration},scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p,settb=AVTB[iv]`,
-        `[${main.video}]${intro.fade > 0 ? `fps=${fps},` : ''}setsar=1,format=yuv420p,settb=AVTB[introMainV]`,
+        `[0:v]${start}fps=${fps}${duration},scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p${timebase}[iv]`,
+        `[${main.video}]${intro.fade > 0 ? `fps=${fps},` : ''}setsar=1,format=yuv420p${timebase}[introMainV]`,
     ]
     if (join.videoAudio) {
         parts.push(join.introAudio ? `[0:a]${SOUND},apad,atrim=duration=${d}[ia]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${d},${SOUND}[ia]`)
         parts.push(`[${main.audio}]${SOUND}[introMainA]`)
     }
     if (intro.fade > 0) {
-        parts.push(`[iv][introMainV]xfade=transition=fade:duration=${intro.fade}:offset=${videoStart(join, intro.fade).toFixed(3)}[v]`)
-        if (join.videoAudio) parts.push(`[ia][introMainA]acrossfade=d=${intro.fade}:c1=tri:c2=tri[a]`)
+        const fade = join.introFrames === undefined ? intro.fade : intro.fade.toFixed(6)
+        const offset = videoStart(join, intro.fade).toFixed(join.introFrames === undefined ? 3 : 6)
+        parts.push(`[iv][introMainV]xfade=transition=fade:duration=${fade}:offset=${offset}[v]`)
+        if (join.videoAudio) parts.push(`[ia][introMainA]acrossfade=d=${fade}:c1=tri:c2=tri[a]`)
     } else {
         parts.push(join.videoAudio ? '[iv][ia][introMainV][introMainA]concat=n=2:v=1:a=1[v][a]' : '[iv][introMainV]concat=n=2:v=1:a=0[v]')
     }

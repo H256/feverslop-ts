@@ -4,7 +4,7 @@ import {probeVideo} from '../assemble.ts'
 import {runProcess, SHORT_PROCESS_TIMEOUT_MS} from '../process.ts'
 import type {CreditsSettings, IntroSettings, LabelSettings} from './config.ts'
 import {creditsFilter, creditsPlan, withCreditTexts, type CreditCards, type CreditFiles} from './credits.ts'
-import {introFilter, introProblem, videoStart} from './intro.ts'
+import {introFilter, introProblem} from './intro.ts'
 import {labelFilter} from './label.ts'
 import {encode, finalParts, postworkName, sourceVideo, VIDEO_ENCODE} from './video.ts'
 
@@ -97,6 +97,7 @@ export async function publicationVideo(master: string, intro: string, edit: Publ
     }
     const wrong = introProblem(join, edit.intro)
     if (wrong) throw Error(wrong)
+    const fadeFrames = Math.min(introFrames - 1, Math.round(edit.intro.fade * main.fps))
 
     const paths = [intro, master, resolve(edit.marker)]
     const at = {video: 'labeled', audio: '1:a', marker: undefined as number | undefined, sound: undefined as number | undefined}
@@ -107,10 +108,10 @@ export async function publicationVideo(master: string, intro: string, edit: Publ
     const filter = [
         labelFilter(edit.label, main.height, {video: 1, marker: 2, output: at.video}),
         credits.filter,
-        introFilter(join, edit.intro, withCredits),
+        introFilter(join, {...edit.intro, fade: fadeFrames / main.fps}, withCredits),
         `[v]setparams=${colours}[published]`,
     ].join(';')
-    const lead = Math.round(videoStart(join, edit.intro.fade) * join.fps) / join.fps + (plan.opening?.seconds ?? 0)
+    const lead = (introFrames - fadeFrames) / main.fps + (plan.opening?.seconds ?? 0)
     const frames = main.frames + Math.round((lead + (plan.end?.seconds ?? 0)) * join.fps)
     const subtitles = paths.length
     const target = postworkName(master, 'published')
