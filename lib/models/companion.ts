@@ -110,7 +110,7 @@ export function companionHandler(
 
 /** What `bun run models` says to a companion. */
 export function companionClient(settings: CompanionSettings) {
-    const headers = authHeaders({url: settings.url, name: '', ...(settings.token ? {credentials: {type: 'bearer_token', token: settings.token}} : {})})
+    const headers = authHeaders(settings.token ? {credentials: {type: 'bearer_token', token: settings.token}} : {})
     const ask = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
         let response: Response
         try {

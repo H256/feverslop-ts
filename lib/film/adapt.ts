@@ -1,3 +1,4 @@
+import {jsonStamp} from '../provenance.ts'
 import {toSlug} from '../slug.ts'
 import type {Brief, FilmCast, FilmCharacter, FilmProject, Screenplay} from './types.ts'
 import {characterOf, locationOf, toScreenplay} from './screenplay.ts'
@@ -22,8 +23,7 @@ export type ScreenplayProposal = {
 }
 
 /** The version of a screenplay with its cast a proposal is for. */
-export const screenplayFingerprint = (data: Pick<FilmProject, 'screenplay' | 'cast'>) =>
-    Bun.hash(JSON.stringify([data.screenplay, data.cast?.characters.map(c => c.id)])).toString(16)
+export const screenplayFingerprint = (data: Pick<FilmProject, 'screenplay' | 'cast'>) => jsonStamp([data.screenplay, data.cast?.characters.map(c => c.id)])
 
 /** Why a film cannot have a role added or taken out by a screenplay told anew - or nothing when it can. */
 export function adaptRefusal(data: FilmProject): string | undefined {

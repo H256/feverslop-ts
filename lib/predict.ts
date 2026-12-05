@@ -124,23 +124,6 @@ export function predictLlmSeconds(timings: Timing[], model: string, step: string
 
 export type TokenSums = {calls: number; prompt: number; completion: number; reasoning: number; cached: number}
 
-/** Token sums per key (step, project, model …) - only calls that reported usage count their tokens. */
-export function sumTokens(timings: Timing[], key: (t: Timing) => string): Map<string, TokenSums> {
-    const sums = new Map<string, TokenSums>()
-    for (const t of timings) {
-        // a cut-off or empty answer is kept as a retry: its tokens were spent all the same
-        if (t.kind !== 'llm' || t.outcome === 'failed' || t.outcome === 'again') continue
-        const sum = sums.get(key(t)) ?? {calls: 0, prompt: 0, completion: 0, reasoning: 0, cached: 0}
-        sum.calls++
-        sum.prompt += t.promptTokens ?? 0
-        sum.completion += t.completionTokens ?? 0
-        sum.reasoning += t.reasoningTokens ?? 0
-        sum.cached += t.cachedTokens ?? 0
-        sums.set(key(t), sum)
-    }
-    return sums
-}
-
 export type Price = {inputPerMillion: number; outputPerMillion: number; currency?: string}
 
 /** Tokens × the price per million (from the settings) - undefined when the model has no price. Reasoning tokens are part of the completion. */

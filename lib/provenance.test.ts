@@ -2,11 +2,17 @@ import {describe, expect, spyOn, test} from 'bun:test'
 import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {fingerprint, freshness, isUserFile, pinnedSidecar, recordedFingerprint} from './provenance.ts'
+import {fingerprint, freshness, isUserFile, jsonStamp, pinnedSidecar, recordedFingerprint} from './provenance.ts'
 import {clipFingerprint} from './render.ts'
 import type {ClipRequest} from './compose.ts'
 
 const dir = () => mkdtempSync(join(tmpdir(), 'prov-'))
+
+test('JSON stamps preserve the stored hash for a value and for fingerprint parts', () => {
+    const value = {step: 'story', voices: ['a', 'b']}
+    expect(jsonStamp(value)).toBe(Bun.hash(JSON.stringify(value)).toString(16))
+    expect(fingerprint(value)).toBe(Bun.hash(JSON.stringify([value])).toString(16))
+})
 
 describe('freshness', () => {
     test('a generated video without readable metadata is stale, not implicitly user-pinned (#650)', () => {

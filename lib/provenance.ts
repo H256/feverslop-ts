@@ -9,7 +9,8 @@ import {existsSync, readFileSync} from 'node:fs'
 
 export type Freshness = 'pinned' | 'current' | 'stale'
 
-export const fingerprint = (...parts: unknown[]) => Bun.hash(JSON.stringify(parts)).toString(16)
+export const jsonStamp = (value: unknown) => Bun.hash(JSON.stringify(value)).toString(16)
+export const fingerprint = (...parts: unknown[]) => jsonStamp(parts)
 
 /** The fingerprint of a file's content - 'missing' for a file that is not there yet. Within eachFileOnce, each file is read once. */
 export function fileFingerprint(path: string) {

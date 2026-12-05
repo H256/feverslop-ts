@@ -1,3 +1,4 @@
+import {jsonStamp} from './provenance.ts'
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {type Delivery, DELIVERIES, deliveryOf} from '../shared/deliveries.ts'
@@ -32,13 +33,11 @@ export function readDelivery(dir: string): DeliveryRecord {
 }
 export const writeDelivery = (dir: string, record: DeliveryRecord) => writeJsonFile(join(dir, DELIVERY_FILE), record)
 
-const hash = (value: unknown) => Bun.hash(JSON.stringify(value)).toString(16)
-
 /** The delivery of a config value: '' none, 'auto' the one the planner chose, else its id. */
 export const chosenDelivery = (setting: string, record: DeliveryRecord): Delivery | undefined =>
     deliveryOf(setting === 'auto' ? (record.chosen?.id ?? '') : setting)
 
-export const appliedKey = (delivery: Delivery, plans: Record<string, BeatShots>) => hash([delivery, plans])
+export const appliedKey = (delivery: Delivery, plans: Record<string, BeatShots>) => jsonStamp([delivery, plans])
 
 /** The plans as the delivery made them, when they still are of this plan - else the planner's own. */
 export function deliveredPlans(dir: string, setting: string, plans: Record<string, BeatShots>): Record<string, BeatShots> {
@@ -165,7 +164,7 @@ export async function applyDelivery(
     said: (line: string) => void = () => {},
 ) {
     const {plans, chosen} = applyRules(o.delivery, o.order, o.plans, o.spots, o.mine)
-    const keyOf = (c: Chosen) => hash([o.delivery.id, plans[c.beat]!.shots[c.index]!.action, plans[c.beat]!.staging])
+    const keyOf = (c: Chosen) => jsonStamp([o.delivery.id, plans[c.beat]!.shots[c.index]!.action, plans[c.beat]!.staging])
     const beats = [...new Set(chosen.map(c => c.beat))]
     for (const beat of beats) {
         const wanted = chosen.filter(c => c.beat === beat && !o.record.inserts[keyOf(c)])

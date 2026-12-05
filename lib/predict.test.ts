@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'bun:test'
-import {cost, describePrediction, median, percentile, predictJob, predictJobs, predictLlmSeconds, resolutionPixels, sumTokens} from './predict.ts'
+import {cost, describePrediction, median, percentile, predictJob, predictJobs, predictLlmSeconds, resolutionPixels} from './predict.ts'
 import type {Timing} from './timings.ts'
 
 const clip = (seconds: number, extra: Partial<Timing> = {}): Timing => ({
@@ -93,17 +93,6 @@ describe('LLM', () => {
     })
     test('no reported numbers, no prediction', () => {
         expect(predictLlmSeconds([call({step: 'story'})], 'm', 'story')).toBeUndefined()
-    })
-    test('token sums only count what was reported, per key; retries count, failures do not', () => {
-        const timings = [
-            call({step: 'a', project: 'p1', promptTokens: 10, completionTokens: 20, reasoningTokens: 5, cachedTokens: 2}),
-            call({step: 'a', project: 'p2', promptTokens: 1, completionTokens: 2, outcome: 'retry'}),
-            call({step: 'a', outcome: 'failed'}),
-            call({step: 'b'}),
-        ]
-        const sums = sumTokens(timings, t => t.step ?? '')
-        expect(sums.get('a')).toEqual({calls: 2, prompt: 11, completion: 22, reasoning: 5, cached: 2})
-        expect(sums.get('b')).toEqual({calls: 1, prompt: 0, completion: 0, reasoning: 0, cached: 0})
     })
     test('cost needs a price', () => {
         const sum = {calls: 1, prompt: 1_000_000, completion: 500_000, reasoning: 0, cached: 0}

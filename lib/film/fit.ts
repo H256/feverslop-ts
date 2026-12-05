@@ -1,3 +1,4 @@
+import {jsonStamp} from '../provenance.ts'
 // What the user chose for one clip (clip-overrides/<clip>.json) is more than its pictures: a person left out is still named in the
 // shots as planned, and a chosen view of the place changes only the background picture while the shot's own words keep the camera
 // where it was planned (#531). The plan run has the language model fit the shots of such a clip to the choice; the code only checks
@@ -103,7 +104,7 @@ export async function fitOverrides(
         }))
         const change = {without: fit.without.map(c => c.name), view: fit.view}
         const question = clipFitPrompt(shots, change, staging)
-        const fingerprint = Bun.hash(JSON.stringify([question.input, question.reasoning])).toString(16)
+        const fingerprint = jsonStamp([question.input, question.reasoning])
         let answer = kept[clip.id]?.fingerprint === fingerprint ? kept[clip.id]!.shots : undefined
         if (!answer) {
             try {

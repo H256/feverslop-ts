@@ -68,19 +68,23 @@ export type Timing = {
 
 const FILE = 'timings.jsonl'
 const HISTORY_MONTHS = 24
+const MONTH_FILE = /^timings-(\d{4}-\d{2})\.jsonl$/
 let project: string | undefined
 
 const currentMonth = () => new Date().toISOString().slice(0, 7)
+function historyCutoff() {
+    const [year, month] = currentMonth().split('-').map(Number) as [number, number]
+    return new Date(year!, month! - HISTORY_MONTHS, 1).toISOString().slice(0, 7)
+}
 const monthFile = (dir: string, month = currentMonth()) => join(dir, `timings-${month}.jsonl`)
 export const timingsFile = () => process.env.FEVERSLOP_TIMINGS || monthFile(dirname(settingsPath()))
 
 function pruneTimingHistory(file: string) {
     if (process.env.FEVERSLOP_TIMINGS) return
     const dir = dirname(file)
-    const [year, month] = currentMonth().split('-').map(Number) as [number, number]
-    const cutoff = new Date(year!, month! - HISTORY_MONTHS, 1).toISOString().slice(0, 7)
+    const cutoff = historyCutoff()
     for (const name of readdirSync(dir)) {
-        const match = /^timings-(\d{4}-\d{2})\.jsonl$/.exec(name)
+        const match = MONTH_FILE.exec(name)
         if (match && match[1]! < cutoff) rmSync(join(dir, name), {force: true})
     }
 }
@@ -88,8 +92,7 @@ function pruneTimingHistory(file: string) {
 function timingFiles(file: string): string[] {
     if (process.env.FEVERSLOP_TIMINGS) return [file]
     const dir = dirname(file)
-    const [year, month] = currentMonth().split('-').map(Number) as [number, number]
-    const cutoff = new Date(year!, month! - HISTORY_MONTHS, 1).toISOString().slice(0, 7)
+    const cutoff = historyCutoff()
     let entries: Dirent[]
     try {
         entries = readdirSync(dir, {withFileTypes: true})
@@ -98,7 +101,7 @@ function timingFiles(file: string): string[] {
         throw error
     }
     const monthly = entries.flatMap(entry => {
-        const match = entry.isFile() && /^timings-(\d{4}-\d{2})\.jsonl$/.exec(entry.name)
+        const match = entry.isFile() && MONTH_FILE.exec(entry.name)
         return match && match[1]! >= cutoff && match[1]! <= currentMonth() ? [join(dir, entry.name)] : []
     })
     const legacy = join(dir, FILE)
