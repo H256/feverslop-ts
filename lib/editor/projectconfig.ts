@@ -614,12 +614,17 @@ const ownFinish = (own: Record<string, unknown>, key: string) => {
 
 const NOTHING = {clips: [] as string[], pictures: [] as string[]}
 
+function settingsWith(own: Record<string, unknown>, change: ConfigChange) {
+    const trimmed = Object.fromEntries(Object.entries(change).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]))
+    return applied(own, foldLlm(own, foldFinish(own, trimmed)))
+}
+
 /** What a change would do, without doing it: whether the loader takes it, which keys change, and what goes stale. */
 export async function previewConfig(target: EditorTarget, change: ConfigChange): Promise<ConfigImpact> {
     const known = definitionsOf(target).map(d => d.key)
     const unknown = Object.keys(change).filter(key => !known.includes(key))
     const own = ownSettings(target)
-    const next = applied(own, foldLlm(own, foldFinish(own, change)))
+    const next = settingsWith(own, change)
     const changed = Object.keys(change).filter(key => known.includes(key) && !same(settingIn(own, key), settingIn(next, key)))
     // a finish written whole another way (an object for `true`): still a change of the file
     if ('finish' in change && !changed.includes('finish') && !same(own.finish, next.finish)) changed.push('finish')
@@ -676,7 +681,7 @@ export async function writeConfig(target: EditorTarget, change: ConfigChange): P
         const impact = await previewConfig(target, change)
         if (impact.problems.length || !impact.changed.length) return {...impact, written: false}
         const own = ownSettings(target)
-        const text = `${JSON.stringify(applied(own, foldLlm(own, foldFinish(own, change))), null, 2)}\n`
+        const text = `${JSON.stringify(settingsWith(own, change), null, 2)}\n`
         // whole or not at all: a file a run is reading is never half written
         const temporary = `${configFile(target)}.tmp`
         writeFileSync(temporary, text)

@@ -141,6 +141,20 @@ describe('what a change would do', () => {
 })
 
 describe('writing it', () => {
+    test('text settings discard surrounding whitespace before validation and saving', async () => {
+        const target = {id: 'pasted-settings', kind: 'music' as const, dir: join(root, 'projects', 'pasted-settings')}
+        write(join(target.dir, 'config.json'), {})
+        const change = {lipsyncDummy: '  A puppet with blue hair. \r\n', lipsyncDummy2: '\n A singer in a red coat. \t'}
+        expect(await previewConfig(target, change)).toMatchObject({problems: [], changed: ['lipsyncDummy', 'lipsyncDummy2']})
+        expect(await writeConfig(target, change)).toMatchObject({written: true})
+        expect(configOf(target)).toEqual({lipsyncDummy: 'A puppet with blue hair.', lipsyncDummy2: 'A singer in a red coat.'})
+        expect(await writeConfig(target, {lipsyncDummy: ' A puppet with blue hair.\n'})).toMatchObject({written: false, changed: []})
+        expect(await writeConfig(target, {lipsyncDummy: ' A puppet.\nA red coat. \n'})).toMatchObject({
+            written: false,
+            problems: [expect.stringContaining('lipsyncDummy must be one line of text')],
+        })
+    })
+
     test('what is changed is written and the rest of config.json stays; null takes a key back out; nothing wrong is written', async () => {
         const target = {id: 'written', kind: 'music' as const, dir: join(root, 'projects', 'written')}
         write(join(target.dir, 'config.json'), {singers: ['elias'], seed: 5})

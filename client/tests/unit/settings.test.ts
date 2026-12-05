@@ -15,6 +15,12 @@ const setting = (key: string, value: unknown, more: Partial<SettingView> = {}): 
 })
 
 describe('the settings of a project', () => {
+  test('pasted text is trimmed before comparing drafts without collapsing paragraphs', () => {
+    const settings = [setting('lipsyncDummy', 'A puppet')]
+    expect(changesOf(settings, {lipsyncDummy: ' \nA puppet\n'})).toEqual({})
+    expect(changesOf(settings, {lipsyncDummy: ' A woman\n\nIn a red coat \n'})).toEqual({lipsyncDummy: 'A woman\n\nIn a red coat'})
+  })
+
   test('only what differs from what the project has is sent', () => {
     const settings = [setting('videoWorkflow', 'h3-ref2video'), setting('qaRetries', 0, {group: 'Seed and retries'})]
     expect(changesOf(settings, {videoWorkflow: 'h3-ref2video', qaRetries: 0})).toEqual({})

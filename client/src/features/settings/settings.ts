@@ -26,7 +26,8 @@ export const valueOfField = (setting: SettingView, text: string): unknown => {
 export function changesOf(settings: SettingView[], draft: Record<string, unknown>): ConfigChange {
   const change: ConfigChange = {}
   for (const setting of settings) {
-    const value = draft[setting.key]
+    const entered = draft[setting.key]
+    const value = typeof entered === 'string' ? entered.trim() : entered
     if (same(value, setting.value)) continue
     change[setting.key] = same(value, setting.default) ? null : value
   }
