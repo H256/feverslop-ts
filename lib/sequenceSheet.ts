@@ -1,4 +1,4 @@
-import {renameHeld} from './previous-output.ts'
+import {produceMedia} from './media-file.ts'
 // The reference-sheet feature: instead of one flat, static hero image as a character's or location's only visual
 // anchor for the whole song, generate a short silent turnaround video from that hero image (see
 // comfy/workflows/h3-sequence-to-sheet.ts), sample a few of its hard-cut "beats" as frames, and composite them
@@ -211,11 +211,11 @@ export async function composeSheet(framePaths: string[], target: string, panel: 
     const filter = `${scalePad};${stackInputs}xstack=inputs=${framePaths.length}:layout=${layout}:fill=black[out]`
 
     mkdirSync(dirname(target), {recursive: true})
-    const partial = target.replace(/\.png$/, '.partial.png')
-    const {code, stderr} = await captureProcess(
-        ['ffmpeg', '-y', '-v', 'error', ...framePaths.flatMap(f => ['-i', f]), '-filter_complex', filter, '-map', '[out]', '-frames:v', '1', partial],
-        {stdout: 'ignore', timeoutMs: SHORT_PROCESS_TIMEOUT_MS},
-    )
-    if (code !== 0) throw new Error(`ffmpeg failed to compose the reference sheet:\n${stderr}`)
-    renameHeld(partial, target)
+    await produceMedia(target, async partial => {
+        const {code, stderr} = await captureProcess(
+            ['ffmpeg', '-y', '-v', 'error', ...framePaths.flatMap(f => ['-i', f]), '-filter_complex', filter, '-map', '[out]', '-frames:v', '1', partial],
+            {stdout: 'ignore', timeoutMs: SHORT_PROCESS_TIMEOUT_MS},
+        )
+        if (code !== 0) throw new Error(`ffmpeg failed to compose the reference sheet:\n${stderr}`)
+    })
 }

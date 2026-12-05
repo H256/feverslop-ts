@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {formatSlotRanges, framesOnGrid, probeVideo} from '../assemble.ts'
 import {FPS, formatTime, secondsAt} from '../frames.ts'
 import {log, startSpinner, styles} from '../log.ts'
-import {runProcess} from '../process.ts'
+import {runFfmpegProgress, runProcess} from '../process.ts'
 
 // a clip's sound starts and ends with a very short fade, so that no click is heard where two clips meet
 const FADE_SEC = 0.02
@@ -102,13 +102,6 @@ export async function assembleFilm({
 
     const partial = `${target}.partial.mp4`
     const args = [
-        'ffmpeg',
-        '-y',
-        '-v',
-        'error',
-        '-progress',
-        'pipe:1',
-        '-nostats',
         ...files.flatMap(f => ['-i', f]),
         '-filter_complex',
         filters.join(';'),
@@ -138,13 +131,10 @@ export async function assembleFilm({
     let frame = 0
     const stopSpinner = startSpinner(() => `${styles.name('ffmpeg')} ${styles.muted(`frame ${frame} / ${totalFrames}`)}`)
     try {
-        const proc = Bun.spawn(args, {stdout: 'pipe', stderr: 'pipe'})
-        const stderr = new Response(proc.stderr).text()
-        for await (const chunk of proc.stdout) {
-            const match = new TextDecoder().decode(chunk).match(/frame=(\d+)/g)
-            if (match) frame = Number(match.at(-1)!.slice(6))
-        }
-        if ((await proc.exited) !== 0) throw new Error(`ffmpeg failed:\n${await stderr}`)
+        const {code, stderr} = await runFfmpegProgress(args, value => {
+            frame = value
+        })
+        if (code !== 0) throw new Error(`ffmpeg failed:\n${stderr}`)
     } finally {
         stopSpinner()
     }
@@ -290,6 +280,6 @@ export async function addScore(film: string, score: string, volumeDb: number) {
         {stdout: 'pipe', stderr: 'pipe'},
     )
     const stderr = new Response(proc.stderr).text()
-    if ((await proc.exited) !== 0) throw new Error(`ffmpeg could not mix the score:\n${await stderr}`)
+    if ((await proc.exited) !== 0) throw new Error(`ffmpeg could not mix the score:\n${stderr}`)
     renameHeld(partial, film)
 }

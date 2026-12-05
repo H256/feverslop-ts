@@ -1,3 +1,4 @@
+import {produceMedia} from './media-file.ts'
 import {renameHeld, removeHeld} from './previous-output.ts'
 import {commandStart} from './run-record.ts'
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs'
@@ -6,7 +7,7 @@ import {log, startSpinner, styles} from './log.ts'
 import {FPS, formatTime, frameAt, secondsAt} from './frames.ts'
 import type {ClipRequest} from './compose.ts'
 import {joinGraph, type Transitions} from './transitions.ts'
-import {captureProcess, runProcess, SHORT_PROCESS_TIMEOUT_MS} from './process.ts'
+import {captureProcess, runFfmpegProgress, runProcess, SHORT_PROCESS_TIMEOUT_MS} from './process.ts'
 
 export type VideoInfo = {frames: number; width: number; height: number; fps: number; hasAudio: boolean}
 
@@ -102,13 +103,13 @@ export async function trimHead(video: string, frames: number) {
 
 /** Saves frame `index` (0-based) of a video as a PNG - written next to the target first, like the downloads. */
 export async function extractFrame(video: string, index: number, target: string) {
-    const partial = target.replace(/\.png$/, '.partial.png')
-    const {stderr, code} = await captureProcess(['ffmpeg', '-y', '-v', 'error', '-i', video, '-vf', `select=eq(n\\,${index})`, '-frames:v', '1', partial], {
-        stdout: 'ignore',
-        timeoutMs: SHORT_PROCESS_TIMEOUT_MS,
+    await produceMedia(target, async partial => {
+        const {stderr, code} = await captureProcess(['ffmpeg', '-y', '-v', 'error', '-i', video, '-vf', `select=eq(n\\,${index})`, '-frames:v', '1', partial], {
+            stdout: 'ignore',
+            timeoutMs: SHORT_PROCESS_TIMEOUT_MS,
+        })
+        if (code !== 0 || !existsSync(partial)) throw new Error(`ffmpeg could not extract frame ${index} of ${video}:\n${stderr}`)
     })
-    if (code !== 0 || !existsSync(partial)) throw new Error(`ffmpeg could not extract frame ${index} of ${video}:\n${stderr}`)
-    renameHeld(partial, target)
 }
 
 /**
@@ -303,13 +304,6 @@ export async function assembleFinal({
     const filterFile = `${target}.filters.txt`
     writeFileSync(filterFile, filters.join(';'))
     const args = [
-        'ffmpeg',
-        '-y',
-        '-v',
-        'error',
-        '-progress',
-        'pipe:1',
-        '-nostats',
         ...files.flatMap(f => ['-i', f]),
         ...(songAudio ? ['-i', songFile] : []),
         ...filterFromFile(filterFile),
@@ -340,13 +334,10 @@ export async function assembleFinal({
     const outFrames = Math.round((totalFrames * outFps) / FPS)
     const stopSpinner = startSpinner(() => `${styles.name('ffmpeg')} ${styles.muted(`frame ${frame} / ${outFrames}`)}`)
     try {
-        const proc = Bun.spawn(args, {stdout: 'pipe', stderr: 'pipe'})
-        const stderr = new Response(proc.stderr).text()
-        for await (const chunk of proc.stdout) {
-            const match = new TextDecoder().decode(chunk).match(/frame=(\d+)/g)
-            if (match) frame = Number(match.at(-1)!.slice(6))
-        }
-        if ((await proc.exited) !== 0) throw new Error(`ffmpeg failed:\n${await stderr}`)
+        const {code, stderr} = await runFfmpegProgress(args, value => {
+            frame = value
+        })
+        if (code !== 0) throw new Error(`ffmpeg failed:\n${stderr}`)
     } finally {
         stopSpinner()
         removeHeld(filterFile)

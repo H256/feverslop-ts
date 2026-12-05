@@ -25,7 +25,7 @@ export type CreditFacts = {
 }
 
 /** One line of a card or of the credits; an empty text is a gap. */
-export type CreditLine = {text: string; size: 'title' | 'large' | 'normal' | 'small'}
+type CreditLine = {text: string; size: 'title' | 'large' | 'normal' | 'small'}
 
 // what a workflow file names as a model: the diffusion model, the checkpoint, a LoRA, the text encoder
 const MODEL_FIELDS = /\b(?:unet_name|ckpt_name|lora_name|clip_name\d?)\s*:\s*'([^']+)'/g
@@ -274,7 +274,7 @@ export function linesFilter(
     return {filter: parts.join(','), files, height: Math.round(y)}
 }
 
-export type CreditsPlan = {
+type CreditsPlan = {
     width: number
     height: number
     fps: number

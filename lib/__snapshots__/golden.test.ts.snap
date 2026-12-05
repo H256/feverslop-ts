@@ -12158,7 +12158,7 @@ exports[`rendering and joining, with ffmpeg music video: a clip and one that goe
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/music-pinned/assets/clips/slot-007_ff.partial.png",
+      "<tmp>/music-pinned/assets/clips/slot-007_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -12171,7 +12171,7 @@ exports[`rendering and joining, with ffmpeg music video: a clip and one that goe
       "select=eq(n\\,71)",
       "-frames:v",
       "1",
-      "<tmp>/music-pinned/assets/clips/slot-007_lf.partial.png",
+      "<tmp>/music-pinned/assets/clips/slot-007_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -12200,7 +12200,7 @@ exports[`rendering and joining, with ffmpeg music video: a clip and one that goe
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/music-pinned/assets/clips/slot-008_ff.partial.png",
+      "<tmp>/music-pinned/assets/clips/slot-008_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -12213,7 +12213,7 @@ exports[`rendering and joining, with ffmpeg music video: a clip and one that goe
       "select=eq(n\\,47)",
       "-frames:v",
       "1",
-      "<tmp>/music-pinned/assets/clips/slot-008_lf.partial.png",
+      "<tmp>/music-pinned/assets/clips/slot-008_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -13560,7 +13560,7 @@ exports[`rendering and joining, with ffmpeg music video: context frames, two-pas
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/music-context/assets/clips/slot-007_ff.partial.png",
+      "<tmp>/music-context/assets/clips/slot-007_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -13573,7 +13573,7 @@ exports[`rendering and joining, with ffmpeg music video: context frames, two-pas
       "select=eq(n\\,71)",
       "-frames:v",
       "1",
-      "<tmp>/music-context/assets/clips/slot-007_lf.partial.png",
+      "<tmp>/music-context/assets/clips/slot-007_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -13692,7 +13692,7 @@ exports[`rendering and joining, with ffmpeg music video: context frames, two-pas
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/music-context/assets/clips/slot-008_ff.partial.png",
+      "<tmp>/music-context/assets/clips/slot-008_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -13705,7 +13705,7 @@ exports[`rendering and joining, with ffmpeg music video: context frames, two-pas
       "select=eq(n\\,47)",
       "-frames:v",
       "1",
-      "<tmp>/music-context/assets/clips/slot-008_lf.partial.png",
+      "<tmp>/music-context/assets/clips/slot-008_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -15341,7 +15341,7 @@ exports[`rendering and joining, with ffmpeg film: a clip and one that goes on fr
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/film/assets/clips/clip-003_ff.partial.png",
+      "<tmp>/film/assets/clips/clip-003_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -15354,7 +15354,7 @@ exports[`rendering and joining, with ffmpeg film: a clip and one that goes on fr
       "select=eq(n\\,123)",
       "-frames:v",
       "1",
-      "<tmp>/film/assets/clips/clip-003_lf.partial.png",
+      "<tmp>/film/assets/clips/clip-003_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -15383,7 +15383,7 @@ exports[`rendering and joining, with ffmpeg film: a clip and one that goes on fr
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/film/assets/clips/clip-004_ff.partial.png",
+      "<tmp>/film/assets/clips/clip-004_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -15396,7 +15396,7 @@ exports[`rendering and joining, with ffmpeg film: a clip and one that goes on fr
       "select=eq(n\\,39)",
       "-frames:v",
       "1",
-      "<tmp>/film/assets/clips/clip-004_lf.partial.png",
+      "<tmp>/film/assets/clips/clip-004_lf.png.partial.png",
     ],
   ],
   "jobs": [
@@ -16346,10 +16346,10 @@ exports[`rendering and joining, with ffmpeg music video: the final video, its fi
       "17",
       "-pix_fmt",
       "yuv420p",
-      "-c:a",
-      "copy",
       "-movflags",
       "+faststart",
+      "-c:a",
+      "copy",
       "<tmp>/final/golden-finished.mp4.partial.mp4",
     ],
     [
@@ -16385,10 +16385,10 @@ exports[`rendering and joining, with ffmpeg music video: the final video, its fi
       "17",
       "-pix_fmt",
       "yuv420p",
-      "-c:a",
-      "copy",
       "-movflags",
       "+faststart",
+      "-c:a",
+      "copy",
       "<tmp>/final/golden-48fps-finished.mp4.partial.mp4",
     ],
   ],
@@ -19127,7 +19127,7 @@ exports[`rendering and joining, with ffmpeg music video: the backdrop check afte
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/music-leak/assets/clips/slot-007_ff.partial.png",
+      "<tmp>/music-leak/assets/clips/slot-007_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -19140,7 +19140,7 @@ exports[`rendering and joining, with ffmpeg music video: the backdrop check afte
       "select=eq(n\\,71)",
       "-frames:v",
       "1",
-      "<tmp>/music-leak/assets/clips/slot-007_lf.partial.png",
+      "<tmp>/music-leak/assets/clips/slot-007_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -19273,7 +19273,7 @@ exports[`rendering and joining, with ffmpeg music video: the backdrop check afte
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/music-leak/assets/clips/slot-008_ff.partial.png",
+      "<tmp>/music-leak/assets/clips/slot-008_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -19286,7 +19286,7 @@ exports[`rendering and joining, with ffmpeg music video: the backdrop check afte
       "select=eq(n\\,47)",
       "-frames:v",
       "1",
-      "<tmp>/music-leak/assets/clips/slot-008_lf.partial.png",
+      "<tmp>/music-leak/assets/clips/slot-008_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -21865,7 +21865,7 @@ exports[`rendering and joining, with ffmpeg film: context frames - the end of a 
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/film-context/assets/clips/clip-003_ff.partial.png",
+      "<tmp>/film-context/assets/clips/clip-003_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -21878,7 +21878,7 @@ exports[`rendering and joining, with ffmpeg film: context frames - the end of a 
       "select=eq(n\\,123)",
       "-frames:v",
       "1",
-      "<tmp>/film-context/assets/clips/clip-003_lf.partial.png",
+      "<tmp>/film-context/assets/clips/clip-003_lf.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -21997,7 +21997,7 @@ exports[`rendering and joining, with ffmpeg film: context frames - the end of a 
       "select=eq(n\\,0)",
       "-frames:v",
       "1",
-      "<tmp>/film-context/assets/clips/clip-004_ff.partial.png",
+      "<tmp>/film-context/assets/clips/clip-004_ff.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -22010,7 +22010,7 @@ exports[`rendering and joining, with ffmpeg film: context frames - the end of a 
       "select=eq(n\\,39)",
       "-frames:v",
       "1",
-      "<tmp>/film-context/assets/clips/clip-004_lf.partial.png",
+      "<tmp>/film-context/assets/clips/clip-004_lf.png.partial.png",
     ],
   ],
   "jobs": [
@@ -22908,10 +22908,10 @@ exports[`rendering and joining, with ffmpeg film: the finished copy with the cli
       "17",
       "-pix_fmt",
       "yuv420p",
-      "-c:a",
-      "copy",
       "-movflags",
       "+faststart",
+      "-c:a",
+      "copy",
       "<tmp>/film-smooth/film-finished.mp4.partial.mp4",
     ],
     [
@@ -23466,7 +23466,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,12)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_00.partial.png",
+      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_00.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23479,7 +23479,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,30)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_01.partial.png",
+      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_01.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23492,7 +23492,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,48)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_02.partial.png",
+      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_02.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23505,7 +23505,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,66)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_03.partial.png",
+      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_03.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23518,7 +23518,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,84)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_04.partial.png",
+      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_04.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23531,7 +23531,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,489)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_05.partial.png",
+      "<tmp>/sheets-music/assets/sequence/characters/ann/frames/frame_05.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23556,7 +23556,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "[out]",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/characters/ann.partial.png",
+      "<tmp>/sheets-music/assets/characters/ann.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23569,7 +23569,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,12)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_00.partial.png",
+      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_00.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23582,7 +23582,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,30)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_01.partial.png",
+      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_01.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23595,7 +23595,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,48)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_02.partial.png",
+      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_02.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23608,7 +23608,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,66)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_03.partial.png",
+      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_03.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23621,7 +23621,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,836)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_04.partial.png",
+      "<tmp>/sheets-music/assets/sequence/locations/hall/frames/frame_04.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23644,7 +23644,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "[out]",
       "-frames:v",
       "1",
-      "<tmp>/sheets-music/assets/locations/hall.partial.png",
+      "<tmp>/sheets-music/assets/locations/hall.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23657,7 +23657,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,12)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_00.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_00.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23670,7 +23670,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,30)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_01.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_01.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23683,7 +23683,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,48)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_02.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_02.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23696,7 +23696,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,66)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_03.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_03.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23709,7 +23709,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,84)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_04.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_04.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23722,7 +23722,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,489)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_05.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian/frames/frame_05.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23747,7 +23747,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "[out]",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/characters/vyvian.partial.png",
+      "<tmp>/sheets-film/assets/characters/vyvian.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23760,7 +23760,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,30)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_00.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_00.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23773,7 +23773,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,48)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_01.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_01.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23786,7 +23786,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,66)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_02.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_02.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23799,7 +23799,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,84)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_03.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_03.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23812,7 +23812,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,102)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_04.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_04.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23825,7 +23825,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "select=eq(n\\,495)",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_05.partial.png",
+      "<tmp>/sheets-film/assets/sequence/characters/vyvian--soaked/frames/frame_05.png.partial.png",
     ],
     [
       "ffmpeg",
@@ -23850,7 +23850,7 @@ exports[`rendering and joining, with ffmpeg the reference sheets: a character an
       "[out]",
       "-frames:v",
       "1",
-      "<tmp>/sheets-film/assets/characters/vyvian--soaked.partial.png",
+      "<tmp>/sheets-film/assets/characters/vyvian--soaked.png.partial.png",
     ],
   ],
   "jobs": [

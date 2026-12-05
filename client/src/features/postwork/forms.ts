@@ -1,3 +1,4 @@
+import {POSTWORK_STEP_ENDINGS, PUBLISHED_ENDING} from '../../../../shared/postwork'
 import type {EditorFinal, PostworkView, RunRequest} from '../../../../shared/workspace'
 
 // The forms of the post-work steps (docs/postwork.md): optional steps on a finished video, each a command that writes a new video next
@@ -6,8 +7,7 @@ type Choice = readonly (readonly [string, string])[]
 type ValueOf<C extends Choice> = C[number][0]
 
 type FinalChoice = {file: string; label: string; preview: boolean; v?: number; postwork?: boolean}
-// the ending each video step adds to the name of the one it starts from (lib/postwork/video.ts POSTWORK_ENDINGS)
-const ENDINGS = {label: 'labeled', credits: 'credits', intro: 'intro'} as const
+const publishedEnding = `-${PUBLISHED_ENDING}.mp4`
 
 /**
  * The video a step starts from by default: the finished final video, else the final one - as the command takes it without --from.
@@ -19,8 +19,8 @@ export function defaultSource(id: string, finals: FinalChoice[]): string | undef
   const names = finals.filter(f => !f.preview).map(f => f.file)
   const own = [`${id}-finished.mp4`, `${id}.mp4`].find(name => names.includes(name))
   if (own) return own
-  const stepEnding = new RegExp(`(-(${Object.values(ENDINGS).join('|')}))+\\.mp4$`)
-  const sources = names.filter(name => !stepEnding.test(name) && !name.endsWith('-published.mp4'))
+  const stepEnding = new RegExp(`(-(${Object.values(POSTWORK_STEP_ENDINGS).join('|')}))+\\.mp4$`)
+  const sources = names.filter(name => !stepEnding.test(name) && !name.endsWith(publishedEnding))
   // made from it: its name, then nothing but the endings of the steps ("…-48fps-finished" is another video, not a step of "…")
   const madeFrom = (source: string) => {
     const stem = source.replace(/\.mp4$/, '')
@@ -209,7 +209,7 @@ export const descriptionRequest = (draft: DescriptionDraft): RunRequest => ({
 export const STEPS = ['label', 'credits', 'intro', 'description'] as const
 export type Step = (typeof STEPS)[number]
 /** `<name>.mp4` -> `<name>-<ending>.mp4`: what a video step writes. */
-export const outputOf = (from: string, step: Exclude<Step, 'description'>) => from.replace(/\.mp4$/, `-${ENDINGS[step]}.mp4`)
+export const outputOf = (from: string, step: Exclude<Step, 'description'>) => from.replace(/\.mp4$/, `-${POSTWORK_STEP_ENDINGS[step]}.mp4`)
 
 /**
  * What each step starts from by default, in the recommended order: the video the step before wrote, when it is there, else what
@@ -225,7 +225,7 @@ export function chainSources(id: string, finals: FinalChoice[]): Record<Step, st
     sources[step] = step === 'description' ? (from === first ? '' : from) : from
     if (step !== 'description' && from && names.has(outputOf(from, step))) from = outputOf(from, step)
   }
-  const published = finals.filter(final => !final.preview && final.file.endsWith('-published.mp4')).sort((a, b) => (b.v ?? 0) - (a.v ?? 0))[0]
+  const published = finals.filter(final => !final.preview && final.file.endsWith(publishedEnding)).sort((a, b) => (b.v ?? 0) - (a.v ?? 0))[0]
   if (published) sources.description = published.file
   return sources
 }
@@ -237,6 +237,8 @@ export function chainSources(id: string, finals: FinalChoice[]): Record<Step, st
  * one are both the marker - the step is made when any video of the project went through it. The YouTube text: any video with one.
  */
 export function madeByAny(step: Step, finals: EditorFinal[]): EditorFinal | undefined {
-  const through = finals.filter(f => (step === 'description' ? f.youtube !== undefined : !f.preview && new RegExp(`-${ENDINGS[step]}(-|\\.mp4$)`).test(f.file)))
+  const through = finals.filter(f =>
+    step === 'description' ? f.youtube !== undefined : !f.preview && new RegExp(`-${POSTWORK_STEP_ENDINGS[step]}(-|\\.mp4$)`).test(f.file),
+  )
   return through.reduce<EditorFinal | undefined>((newest, f) => (!newest || f.v > newest.v ? f : newest), undefined)
 }
