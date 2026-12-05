@@ -527,6 +527,11 @@ describe('singingPerBeat', () => {
         expect(shots.length).toBeGreaterThanOrEqual(2)
         expect(shots[0]).toEqual(['lead'])
         expect(shots.at(-1)).toEqual(['lead', 'band'])
+
+        singing.lines[0]!.singers = []
+        const reassigned = singingPerBeat({slots: [slot], mapping: [{slotId: 'slot-001', beatId: 'b1'}], beats: [beat], characters: [], music: bars8, singing})
+        expect(reassigned.b1!.singersPerShot[0]).toEqual([])
+        expect(reassigned.b1!.singingPerShot[0]).toBe(false)
     })
 
     test('a line whose singer changes within it: each shot has the singer of the words sung in it', () => {

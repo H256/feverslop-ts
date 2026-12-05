@@ -521,6 +521,7 @@ export function singingPerBeat(input: CutsInput & Pick<Input, 'singing' | 'lyric
                             singerIds,
                         ),
                     )
+                    .filter(piece => piece.singers.length)
                     .map(piece => ({
                         start: slot!.start + piece.start,
                         end: slot!.start + piece.end,
