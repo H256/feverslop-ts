@@ -1,9 +1,8 @@
 import {cli} from '../lib/cli.ts'
-import {extraArgument} from '../lib/command-schema.ts'
+import {extraArgument, parseArgsOptions, usageOf} from '../lib/command-schema.ts'
 // When each sung line and word of a music video is, as the workspace's Timing page moves them on the vocals - CLI first (#549).
 // Without an option every line is printed with its start and end; --json gives the words in the form --set takes back. A moved
 // line changes the clips it is sung in; their beats lose their shot plan, the next plan run plans just those again.
-// usage: bun run timing <project-id> [--json | --set=timing.json | --tighten | --off=12,40 | --on=12 | --reset=12,40|all]
 // --off: lines left out - heard, but not sung (a misheard ad-lib on top of a line): no clip sings them. --on sings them again.
 // --tighten: the first word of each line that starts in silence starts where the singing does (the lines placed by hand stay) - a project
 // aligned before that was part of the alignment gets it here, and a run of --redo=lyricsTiming has it by itself.
@@ -21,29 +20,16 @@ import {commandTarget} from '../lib/editor/preproduction.ts'
 import {readTiming, type TimingChange, writeTiming} from '../lib/editor/timing.ts'
 import {prepareTimingRefinement, applyTimingRefinement} from '../lib/editor/timing-refinement.ts'
 import type {RefinementLanguage} from '../shared/timing-refinement.ts'
-cli('timing')
+import {timingCommand} from '../lib/timing-command.ts'
+cli(timingCommand.command)
 
-const usage =
-    'usage: bun run timing <project-id> [--json | --set=timing.json | --tighten | --off=12,40 | --on=12 | --reset=12,40|all | --refine=de|en|fr [--refine-line=N --confirm-sung [--within-block]] | --apply-refinement=<proposal-id> [--lines=3,5]]'
+const usage = usageOf(timingCommand)
 const {values: args, positionals} = (() => {
     try {
         return parseArgs({
             args: Bun.argv.slice(2),
             allowPositionals: true,
-            options: {
-                json: {type: 'boolean', default: false},
-                set: {type: 'string'},
-                tighten: {type: 'boolean', default: false},
-                off: {type: 'string'},
-                on: {type: 'string'},
-                reset: {type: 'string'},
-                refine: {type: 'string'},
-                'refine-line': {type: 'string'},
-                'within-block': {type: 'boolean'},
-                'confirm-sung': {type: 'boolean'},
-                'apply-refinement': {type: 'string'},
-                lines: {type: 'string'},
-            },
+            options: parseArgsOptions(timingCommand.options),
         })
     } catch (e) {
         return log.usageError(e instanceof Error ? e.message : String(e), usage)

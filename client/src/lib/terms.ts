@@ -13,5 +13,5 @@ export const TERMS = {
   Take: 'Projects whose names differ only by a date or an ending, folded together on the start page.',
 } as const
 /** A colour per section, scene or singer, the same one wherever it comes back. */
-export const HUES = [25, 255, 145, 320, 80, 200, 0, 290]
+const HUES = [25, 255, 145, 320, 80, 200, 0, 290]
 export const hueAt = (n: number) => HUES[n % HUES.length]!

@@ -34,6 +34,29 @@ test('all package CLI entry points provide help without starting work', async ()
     }
 }, 60_000)
 
+test('timing help lists the supported editing and refinement options', () => {
+    const result = run('tools/timing.ts', '--help')
+    expect(result.exitCode).toBe(0)
+    const usage = result.stdout
+        .toString()
+        .split(/\r?\n/)
+        .find(line => line.startsWith('Usage:'))
+    expect(usage?.match(/--[a-z-]+/g)).toEqual([
+        '--json',
+        '--set',
+        '--tighten',
+        '--off',
+        '--on',
+        '--reset',
+        '--refine',
+        '--refine-line',
+        '--confirm-sung',
+        '--within-block',
+        '--apply-refinement',
+        '--lines',
+    ])
+})
+
 test('quiet preserves failures and prints no human stdout', () => {
     const result = run('tools/status.ts', 'nonexistent-cli-test-project', '--quiet')
     expect(result.exitCode).toBe(1)

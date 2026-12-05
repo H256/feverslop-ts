@@ -1,5 +1,6 @@
 import type {CommandSchema} from './command-schema.ts'
 import {filmCommand, planCommand} from './pipeline-commands.ts'
+import {timingCommand} from './timing-command.ts'
 
 // What --help says beyond the usage line. No imports of the pipeline: help stays instant. The options of the two pipelines are
 // those of their schema (lib/pipeline-commands.ts), in its order; lib/cli-help.test.ts checks every step is named here.
@@ -31,6 +32,15 @@ export const commandHelp: Record<string, Help> = {
             'Specificity: shot > beat/scene/time > character > global. Equal-priority contradictions and continuity conflicts block take.',
             'New source plans require review; scene/shot bindings never silently follow reused IDs.',
             'Take/restore do not render. Run the pipeline to rebuild requests, then selectively render stale clips.',
+        ],
+    },
+    timing: {
+        options: optionRows(timingCommand),
+        steps: [],
+        notes: [
+            'Choose one timing action at a time. --off and --on can be combined.',
+            'To refine a single line, use --refine, --refine-line and --confirm-sung together. Add --within-block to keep the current line window.',
+            'Use --lines with --apply-refinement to apply only part of a proposal.',
         ],
     },
     plan: {

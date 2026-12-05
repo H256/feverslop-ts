@@ -30,6 +30,8 @@ bun index.ts my-project --render=videos --quiet
 bun run init --banner
 ```
 
+Run `bun run timing --help` for the editing and refinement options. You can mark different lines as sung and unsung in one run with `bun run timing <project> --off=12 --on=40`.
+
 On a pipeline failure, completed outputs remain available. Correct the reported cause and repeat the command to reuse completed steps. Use `bun run status <project>` to inspect missing/stale outputs before changing redo or refresh flags. `--debug` adds a stack trace; the error also links the full run log when one is open.
 
 A run that writes keeps its command and how it ended in `<project>/logs/last-run.json`, with `--llm-key` left out. When renders fail, the error names each one and the command to repeat. `status` (and `lastRun` in `status --json`) and the next run say when the last run failed or ended without a result - it was stopped or crashed.

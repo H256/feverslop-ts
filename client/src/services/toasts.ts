@@ -3,7 +3,7 @@ import {isAbort} from '../api/http'
 import {errorText} from '../lib/format'
 import {defineService} from './service'
 
-export type Toast = {text: string; bad: boolean; id: number}
+type Toast = {text: string; bad: boolean; id: number}
 
 /** How many failures are kept at once: the oldest goes when another comes (#940). */
 export const MOST_ERRORS = 4
