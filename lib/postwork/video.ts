@@ -7,7 +7,7 @@ import {startSpinner, styles} from '../log.ts'
 // ending - so the steps chain in any order (<id>-labeled.mp4, then <id>-labeled-credits.mp4) and nothing is overwritten.
 
 /** The ending of each step's video, and what the workspace calls it (lib/editor/project.ts finalLabel). */
-export const POSTWORK_ENDINGS = {labeled: 'AI label', credits: 'credits', intro: 'intro'} as const
+export const POSTWORK_ENDINGS = {labeled: 'AI label', credits: 'credits', intro: 'intro', published: 'publication export'} as const
 export type PostworkEnding = keyof typeof POSTWORK_ENDINGS
 export const POSTWORK_ENDING_NAMES = Object.keys(POSTWORK_ENDINGS) as PostworkEnding[]
 
@@ -51,7 +51,7 @@ export function sourceVideo(dir: string, id: string, from?: string): string {
     return found
 }
 
-/** The encode of a step's video: the settings of the final video, so a step adds no visible loss of its own. */
+/** The H.264 encode shared by the post-work exports. */
 export const VIDEO_ENCODE = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
 
 /**

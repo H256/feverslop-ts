@@ -1,5 +1,5 @@
 import {usageArgs} from './command-schema.ts'
-import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand} from './postwork/commands.ts'
+import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand, publicationCommand} from './postwork/commands.ts'
 import {refinishCommand} from './refinish-command.ts'
 import {lipsyncCommand} from './lipsync-command.ts'
 import {filmCommand, planCommand} from './pipeline-commands.ts'
@@ -265,6 +265,10 @@ const commands: Record<string, CommandSpec> = {
         args: usageArgs(introCommand),
         description:
             'Put an intro clip (input/intro.mp4, or a path) in front of a finished video: <name>-intro.mp4 next to it. Optional, see docs/postwork.md.',
+    },
+    'publish-video': {
+        args: usageArgs(publicationCommand),
+        description: 'Export a finished master with the AI marker, title card, credits and intro in one encode: <name>-published.mp4.',
     },
     'add-view': {
         args: '<film-id> <location-id> --name=<where the camera is> --shows=<what is seen> [--from=<view>] [--comfy=URL]',

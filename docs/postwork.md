@@ -12,10 +12,23 @@ before. All steps are off until you run them.
 | The AI marker | `bun run label <id>` | `<name>-labeled.mp4` | #607 |
 | A title card and credits | `bun run credits <id>` | `<name>-credits.mp4` | #609 |
 | An intro | `bun run intro <id>` | `<name>-intro.mp4` | #608 |
+| Publication export | `bun run publish-video <id>` | `<name>-published.mp4` | #1363 |
 | The YouTube text | `bun run description <id> --from=<video>` | `<name>.youtube.txt`, `.youtube.json` | #805 |
 
 The steps need nothing but ffmpeg: the marker is ffmpeg's own `overlay` filter, the intro its `concat`, `xfade` and
 `acrossfade`, the credits its `drawtext` (with libfreetype, which the usual builds have) in a font of the repo.
+
+## Publication export
+
+Use **Export for publication** in **Post-work** to apply the AI marker, opening and end credits, and intro in one encode.
+The source is a finished master. The highest frame rate is selected by default, so a `-48fps-finished.mp4`
+master produces a 48 fps publication video. The master also sets the output resolution and colour metadata.
+The order is intro, opening card, music video with its marker, then end credits. The export shifts the subtitles
+by the length of the lead-in, accounting for an intro fade.
+
+The workspace uses the current values in the three forms. The CLI uses the saved project settings and accepts
+`--from=demo-48fps-finished.mp4` to choose a different master. An empty intro path uses `input/intro.mp4`
+or another supported intro file in the project's `input/` folder. Choose the `-published.mp4` file for the YouTube text.
 
 ## Colour and sound: `bun run finish`
 

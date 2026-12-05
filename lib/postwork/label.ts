@@ -30,13 +30,13 @@ export function labelPosition(corner: LabelSettings['corner'], margin: number): 
  * The filter graph of the marker over a video of `height` pixels: input 0 is the video, input 1 the PNG. The marker is
  * scaled to its size in % of the height; the margin is in % of the height as well, so it looks the same at any size.
  */
-export function labelFilter(label: LabelSettings, height: number): string {
+export function labelFilter(label: LabelSettings, height: number, inputs = {video: 0, marker: 1, output: 'v'}): string {
     const size = even((height * label.size) / 100)
     const margin = Math.round((height * label.margin) / 100)
     const {x, y} = labelPosition(label.corner, margin)
     const enable = labelEnable(label)
     // the PNG is one frame: overlay keeps showing its last frame to the end of the video
-    return `[1:v]scale=-2:${size}:flags=lanczos,format=rgba[marker];[0:v][marker]overlay=x=${x}:y=${y}:format=auto${enable ? `:enable='${enable}'` : ''},format=yuv420p[v]`
+    return `[${inputs.marker}:v]scale=-2:${size}:flags=lanczos,format=rgba[marker];[${inputs.video}:v][marker]overlay=x=${x}:y=${y}:format=auto${enable ? `:enable='${enable}'` : ''},format=yuv420p[${inputs.output}]`
 }
 
 /** Writes `<video>-labeled.mp4` next to the video, with the marker over it. The sound and subtitles are copied as they are. */

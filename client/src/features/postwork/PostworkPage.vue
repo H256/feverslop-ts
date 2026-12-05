@@ -16,6 +16,7 @@ import CreditsForm from './CreditsForm.vue'
 import DescriptionForm from './DescriptionForm.vue'
 import EditorExport from './EditorExport.vue'
 import FinishSection from './FinishSection.vue'
+import FormField from '../../components/FormField.vue'
 import {
   chainSources,
   creditsRequest,
@@ -27,6 +28,8 @@ import {
   newDescription,
   newIntro,
   newLabel,
+  publicationMasters,
+  publicationRequest,
   type Step,
   STEPS,
 } from './forms'
@@ -56,6 +59,17 @@ const drafts = {
   intro: reactive(newIntro(postwork.intro, first.intro)),
   description: reactive({...newDescription(postwork.description), from: first.description}),
 }
+const masters = computed(() => publicationMasters(finals.value))
+const chosenMaster = ref('')
+const master = computed({
+  get: () => masters.value.find(final => final.file === chosenMaster.value)?.file ?? masters.value[0]?.file ?? '',
+  set: (file: string) => (chosenMaster.value = file),
+})
+const hasIntro = computed(() => Boolean(drafts.intro.file.trim() || postwork.introFound))
+const publish = toasts.guard(async () => {
+  await start(publicationRequest(master.value, drafts, kind))
+  toasts.show('Publication export started')
+})
 // a step that ran: the ones after it start from what it wrote
 watch(
   () => sources.value.map(f => f.file).join('\n'),
@@ -157,6 +171,16 @@ const copy = toasts.guard(async (text: string) => {
     <SplitLayout side="minmax(320px, 440px)" sticky label="What the steps made">
       <div class="pw-main">
         <FinishSection v-if="postwork.finish" />
+        <PanelCard v-if="masters.length" title="Publication export">
+          <FormField label="Finished master">
+            <select v-model="master">
+              <option v-for="final in masters" :key="final.file" :value="final.file">{{ final.label }} · {{ final.file }}</option>
+            </select>
+          </FormField>
+          <p class="muted small">Uses the AI marker, credits and intro settings below. The master sets the frame rate and resolution.</p>
+          <p v-if="!hasIntro" class="muted small">Choose an intro in the Intro section.</p>
+          <button class="btn primary" :disabled="!master || !hasIntro" @click="publish">Export for publication</button>
+        </PanelCard>
         <ol class="pw-steps">
           <PanelCard
             v-for="(step, n) in STEPS"

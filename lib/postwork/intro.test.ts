@@ -23,7 +23,7 @@ describe('intro - a clip in front of a finished video (#608)', () => {
         )
     })
     test('a hard cut is a concat; a fade overlaps the two, picture and sound', () => {
-        expect(introFilter(join16x9, intro)).toEndWith('[iv][ia][mv][ma]concat=n=2:v=1:a=1[v][a]')
+        expect(introFilter(join16x9, intro)).toEndWith('[iv][ia][introMainV][introMainA]concat=n=2:v=1:a=1[v][a]')
         const faded = introFilter(join16x9, {...intro, fade: 0.5})
         expect(faded).toContain('xfade=transition=fade:duration=0.5:offset=2.500[v]')
         expect(faded).toContain('acrossfade=d=0.5')
@@ -32,7 +32,7 @@ describe('intro - a clip in front of a finished video (#608)', () => {
     test("a video without sound stays without: the intro's sound is left out", () => {
         const filter = introFilter({...join16x9, introAudio: true, videoAudio: false}, intro)
         expect(filter).not.toContain('[0:a]')
-        expect(filter).toEndWith('[iv][mv]concat=n=2:v=1:a=0[v]')
+        expect(filter).toEndWith('[iv][introMainV]concat=n=2:v=1:a=0[v]')
     })
     test('a fade as long as the intro is refused', () => {
         expect(introProblem(join16x9, {...intro, fade: 3})).toContain('must be shorter than the intro')
