@@ -96,6 +96,47 @@ test('protected timing rejected with bounded retries; conflicts cannot be accept
     expect(readDirection(target).proposal).toBeUndefined()
     expect(readDirection(target).activeVersion).toBeDefined()
 })
+test('a rear-view direction can hide a singer’s face while keeping the singing in the shot', async () => {
+    const {target, data} = fixture()
+    data.shotMoments.s1.shots[0].people = {a: {frame: 'seen from the front', singing: true}}
+    writeFileSync(join(target.dir, 'project.json'), JSON.stringify(data))
+    const id = readDirection(target).shots[0]!.id
+    await setDirectionRules(target, {
+        rules: [{id: 'r', text: 'A walks away from the camera with their back to it throughout the shot.', scope: {kind: 'shot', id}}],
+    })
+    await previewDirection(target, async o => {
+        const r = answer(JSON.parse(o.input))
+        r.changes[0].after.people.a = {frame: 'seen from behind', singing: true, faceHidden: true}
+        return r
+    })
+    await takeDirection(target)
+    expect(applyDirectionOverlay(target, data).shotMoments!.s1!.shots[0]!.people?.a).toEqual({
+        frame: 'seen from behind',
+        singing: true,
+        faceHidden: true,
+    })
+    await previewDirection(target, async o => {
+        const r = answer(JSON.parse(o.input))
+        delete r.changes[0].after.people.a.faceHidden
+        return r
+    })
+    expect(readDirection(target).proposal!.changes[0]!.after.people).toEqual({
+        a: {frame: 'seen from behind', singing: true, faceHidden: true},
+    })
+})
+test('direction rejects a non-boolean faceHidden value', async () => {
+    const {target, data} = fixture()
+    data.shotMoments.s1.shots[0].people = {a: {frame: 'seen from the front'}}
+    writeFileSync(join(target.dir, 'project.json'), JSON.stringify(data))
+    await setDirectionRules(target, {rules: [{id: 'r', text: 'Walk away.', scope: {kind: 'global'}, characterId: 'a'}]})
+    await expect(
+        previewDirection(target, async o => {
+            const r = answer(JSON.parse(o.input))
+            r.changes[0].after.people.a.faceHidden = 'true'
+            return r
+        }),
+    ).rejects.toThrow('invalid faceHidden: expected boolean')
+})
 test('stale proposals and reused shot IDs rejected, broad intent retained after replan', async () => {
     const {target, data} = fixture()
     const id = readDirection(target).shots[0]!.id
