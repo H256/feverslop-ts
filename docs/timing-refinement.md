@@ -31,6 +31,8 @@ Move/resize the lyric block to the part of the vocals where it is sung, then cho
 
 This mode accepts a line previously moved by hand without resetting its timing. Its saved start/end define the exact audio window (up to 30 seconds); only that line's text is aligned. Words may move inward to detected singing but never outside those bounds. Neighbouring lines remain untouched. Individual word anchors and structural groups/joins still require an explicit edit before replacement. Whole-song refinement continues to protect manually placed lines. Final small word corrections can be made normally after applying.
 
+After **Take**, the block stays selected and **Mark reviewed** receives focus next to the waveform. Press **Enter** again to save the review, or select individual words to review just those. A regular line displays **by hand** once every word has been reviewed.
+
 ```powershell
 bun run timing <project-id> --refine=de --refine-line=15 --confirm-sung --within-block
 bun run timing <project-id> --apply-refinement=<proposal-id>

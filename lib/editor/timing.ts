@@ -260,6 +260,37 @@ export function applyTiming(data: Project, change: TimingChange, requests: Reque
         const line = lines.find(l => l.line === entry.line)
         if (!line) throw new Error(`no sung line ${entry.line}`)
         const name = `line ${entry.line + 1} ("${line.text}")`
+        if (entry.review !== undefined) {
+            const review = entry.review
+            if (
+                !review ||
+                !Number.isInteger(review.first) ||
+                review.first < 0 ||
+                !Array.isArray(review.words) ||
+                !review.words.length ||
+                entry.words !== undefined ||
+                entry.off !== undefined ||
+                entry.reset ||
+                entry.insert
+            )
+                throw new Error(`${name}: invalid review`)
+            for (const [i, expected] of review.words.entries()) {
+                const word = line.words[review.first + i]
+                if (!expected || !word || word.text !== expected.text || word.start !== expected.start || word.end !== expected.end)
+                    throw new Error(`${name}: timing changed; reload before reviewing`)
+            }
+            const end = review.first + review.words.length
+            const words = line.words.map((word, i) => (i >= review.first && i < end ? {...word, estimated: false} : word))
+            const allReviewed = words.every(word => word.estimated === false)
+            if (words.every((word, i) => word.estimated === line.words[i]!.estimated) && (!allReviewed || line.byHand)) continue
+            if (allReviewed) {
+                line.confidence = 1
+                line.byHand = true
+            }
+            line.words = words
+            result.changed.push(line.line)
+            continue
+        }
         // back to what the alignment makes of it: its words and times, not placed by hand any more
         if (entry.reset) {
             const auto = automatic?.lines.find(l => l.line === line.line && !!l.adlib === !!line.adlib)

@@ -7,7 +7,7 @@ import type {TimingView, TimingWord} from '../../../../shared/workspace'
 import type {useSnippetPlayer} from '../../composables/useSnippetPlayer'
 import type {TimingDraft} from './useTimingDraft'
 import {clipText, clipWords} from './edit'
-const props = defineProps<{draft: TimingDraft; view: TimingView; player: ReturnType<typeof useSnippetPlayer>}>()
+const props = defineProps<{draft: TimingDraft; view: TimingView; player: ReturnType<typeof useSnippetPlayer>; reviewInBlock?: boolean}>()
 const error = ref(''),
   from = ref(0),
   to = ref(0),
@@ -148,7 +148,7 @@ const clips = computed(() =>
       <button class="btn" :disabled="unplaced" @click="run(() => draft.patchSelection({anchor: !selected.every(w => w.anchor)}))">
         {{ selected.every(w => w.anchor) ? 'Release anchors' : 'Anchor onsets' }}
       </button>
-      <button class="btn" @click="run(() => draft.patchSelection({estimated: false}))">Mark reviewed</button>
+      <button v-if="!reviewInBlock" class="btn" @click="run(() => draft.patchSelection({estimated: false}))">Mark reviewed</button>
       <button class="btn" @click="run(() => draft.patchSelection({estimated: true}))">Mark unchecked</button>
       <button class="btn" :disabled="unplaced || selected.length < 2" @click="run(draft.groupSelection)">Group selection</button>
       <button v-if="group" class="btn" @click="collapse">{{ draft.collapsed.value.has(group) ? 'Expand group' : 'Collapse group' }}</button>

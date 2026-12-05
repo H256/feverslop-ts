@@ -2,7 +2,7 @@
 import AppIcon from '../../components/AppIcon.vue'
 import SplitLayout from '../../components/SplitLayout.vue'
 import CalloutBox from '../../components/CalloutBox.vue'
-import {computed, h, onMounted, ref, toRef, watch} from 'vue'
+import {computed, h, nextTick, onMounted, ref, toRef, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import type {TimingView} from '../../../../shared/workspace'
 import type {TimingRefinement, RefinementLanguage} from '../../../../shared/timing-refinement'
@@ -413,30 +413,67 @@ const dropProposal = () => {
   dropped.value = new Set([...dropped.value, n])
   if (after !== undefined) choose(after)
 }
-const takeProposal = toasts.guard(() =>
-  saving.during(async () => {
-    const n = draft.selected.value
-    const current = refinement.value
-    if (n === undefined || !current) return
-    if (draft.edits.value.size) throw new Error('Save or discard your moved words first: the proposal is taken from the saved timing.')
-    if (current.passage) return takeRefinement()
+const takeProposal = toasts.guard(async () => {
+  const n = draft.selected.value
+  const current = refinement.value
+  if (n === undefined || !current) return
+  if (draft.edits.value.size) throw new Error('Save or discard your moved words first: the proposal is taken from the saved timing.')
+  if (current.passage) return takeRefinement()
+  await saving.during(async () => {
     const after = open.value.find(e => e.line > n)?.line ?? open.value.find(e => e.line !== n)?.line
     const result = await api.applyTimingRefinement(current.id, [n])
     refinement.value = result.refinement
     await props.refresh()
     if (after !== undefined) choose(after)
     saved.value = `Line ${n + 1} taken; its words are unchecked. ${result.replanned.length} affected beats need planning again.`
-  }),
-)
-const takeRefinement = toasts.guard(() =>
-  saving.during(async () => {
-    if (!refinement.value || draft.edits.value.size) return
-    const result = await api.applyTimingRefinement(refinement.value.id)
+  })
+})
+const takenBlock = ref<number>()
+const reviewButton = ref<HTMLButtonElement>()
+const blockReview = computed(() => {
+  const [selection] = draft.selection.value
+  if (refinement.value || draft.selection.value.length !== 1 || !selection || selection.line.line !== takenBlock.value || draft.isChanged(selection.line))
+    return undefined
+  return selection
+})
+const canReviewBlock = computed(() => {
+  const selection = blockReview.value
+  return !!selection && selection.line.words.slice(selection.first, selection.last + 1).some(w => w.estimated !== false)
+})
+const focusReview = async () => {
+  await nextTick()
+  if (reviewButton.value && canReviewBlock.value) reviewButton.value.focus({preventScroll: true})
+  else editor.value?.focus()
+}
+const takeRefinement = toasts.guard(async () => {
+  const current = refinement.value
+  if (!current || draft.edits.value.size) return
+  const block = current.passage?.mode === 'line-window' ? current.passage.line : undefined
+  await saving.during(async () => {
+    const result = await api.applyTimingRefinement(current.id)
     refinement.value = undefined
-    await props.refresh()
+    if ((await props.refresh()) && block !== undefined) {
+      takenBlock.value = block
+      draft.choose(block)
+    }
     saved.value = `Refined ${result.changed.length} lines. Listen to the unchecked words. ${result.replanned.length} affected beats need planning again. Original timing was backed up.`
-  }),
-)
+  })
+  if (block !== undefined && takenBlock.value === block) await focusReview()
+})
+const markBlockReviewed = toasts.guard(async () => {
+  const selection = blockReview.value
+  if (!selection || !canReviewBlock.value) return
+  const {line, first, last} = selection
+  const words = line.words.slice(first, last + 1).map(({text, start, end}) => ({text, start, end}))
+  try {
+    await saving.during(async () => {
+      await api.saveTiming({lines: [{line: line.line, review: {first, words}}]})
+      if (await props.refresh()) saved.value = `${plural(words.length, 'word')} reviewed and saved.`
+    })
+  } finally {
+    await focusReview()
+  }
+})
 const save = toasts.guard((then: 'none' | 'plan' | 'cut') =>
   saving.during(async () => {
     const result = await api.saveTiming(draft.request())
@@ -605,6 +642,10 @@ onMounted(() => {
             </button>
             <button class="btn mini" @click="refinement = undefined"><AppIcon name="close" />Dismiss</button>
           </span>
+        </div>
+        <div v-else-if="blockReview" class="tw-proposal" role="region" aria-label="Review refined block">
+          <span class="tw-why">{{ canReviewBlock ? 'Block taken. Listen and confirm the selected words.' : 'Selected words reviewed.' }}</span>
+          <button ref="reviewButton" class="btn primary" :disabled="!canReviewBlock || saving.pending.value" @click="markBlockReviewed">Mark reviewed</button>
         </div>
         <div class="tedit-head btn-row">
           <template v-if="draft.line.value">
@@ -775,7 +816,7 @@ onMounted(() => {
             <button class="btn" title="Ctrl+wheel, + / -" @click="draft.zoom(1.25)">−</button>
           </span>
         </TimingEditor>
-        <TimingTools ref="timingTools" :draft="draft" :view="view" :player="player" />
+        <TimingTools ref="timingTools" :draft="draft" :view="view" :player="player" :review-in-block="!!blockReview" />
         <div>
           <CalloutBox v-if="draft.line.value && draft.crossing(draft.line.value).length" kind="warn" as="div">
             A clip cut falls into
