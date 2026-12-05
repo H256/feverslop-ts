@@ -86,7 +86,7 @@ const save = () => {
   const same = old && sameScope(old.scope, scope.value) && old.characterId === (characterId.value || undefined)
   emit('save', {
     id: old?.id ?? crypto.randomUUID(),
-    text: text.value,
+    text: old?.text === text.value ? old.text : text.value.trim(),
     scope: scope.value,
     ...(characterId.value ? {characterId: characterId.value} : {}),
     ...(same && old.binding ? {binding: old.binding} : {}),

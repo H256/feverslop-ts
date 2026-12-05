@@ -47,8 +47,13 @@ async function send<T>(url: string, init: RequestInit = {}): Promise<T> {
 export const getJson = <T>(url: string, signal?: AbortSignal) => send<T>(url, {signal})
 // Normalize submitted text at the boundary, leaving internal whitespace and uploaded files intact.
 const trimText = (value: unknown) => (typeof value === 'string' ? value.trim() : value)
-export const postJson = <T>(url: string, body: unknown, signal?: AbortSignal) =>
-  send<T>(url, {method: 'POST', signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body, (_key, value: unknown) => trimText(value))})
+export const postJson = <T>(url: string, body: unknown, {signal, preserveText = false}: {signal?: AbortSignal; preserveText?: boolean} = {}) =>
+  send<T>(url, {
+    method: 'POST',
+    signal,
+    headers: {'Content-Type': 'application/json'},
+    body: preserveText ? JSON.stringify(body) : JSON.stringify(body, (_key, value: unknown) => trimText(value)),
+  })
 export const postForm = <T>(url: string, form: FormData) => {
   const body = new FormData()
   form.forEach((value, key) => body.append(key, typeof value === 'string' ? value.trim() : value))

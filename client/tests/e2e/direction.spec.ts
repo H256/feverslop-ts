@@ -187,3 +187,20 @@ test('a failure stays until closed or until the same action works - a notice doe
   await page.keyboard.press('Enter')
   await expect(failure).toHaveCount(0)
 })
+
+test('direction: adding an instruction preserves the text of existing instructions', async ({page}) => {
+  await stubProject(page)
+  const state = view()
+  const existing = {id: 'existing', text: '  Turn left.  ', scope: {kind: 'global' as const}}
+  state.rules = [existing]
+  await page.route('**/api/direction', async route => {
+    if (route.request().method() === 'POST') state.rules = route.request().postDataJSON().rules
+    await route.fulfill({json: state})
+  })
+  await page.goto(`${editor.base}/p/music/demo/direction?shot=b1%3Ashot1`)
+  await page.getByLabel('Instruction', {exact: true}).fill('  Walk away.\n')
+  await page.getByRole('button', {name: 'Save instruction', exact: true}).click()
+  await expect.poll(() => state.rules.length).toBe(2)
+  expect(state.rules.find(rule => rule.id === existing.id)).toEqual(existing)
+  expect(state.rules.find(rule => rule.id !== existing.id)?.text).toBe('Walk away.')
+})
