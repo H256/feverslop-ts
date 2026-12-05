@@ -25,6 +25,7 @@ const props = defineProps<{
 defineEmits<{edit: [DirectionRule]; remove: [DirectionRule]; undo: [DirectionEdit]; rebind: [DirectionRule]; clear: [Item?]}>()
 
 const leftovers = computed(() => props.items.filter(item => item.leftover))
+const hasLeftoverRules = computed(() => leftovers.value.some(item => item.rule))
 const review = computed(() => props.shown.filter(item => item.issues.length && !item.leftover && !item.writes))
 const leftoverBeats = computed(() => [...new Set(leftovers.value.flatMap(i => ('id' in i.scope ? [shotGroup(i.scope.id)] : [])))].join(', '))
 const grouped = computed(() => groupItems(props.shown, props.view, props.name))
@@ -36,13 +37,14 @@ const activeOf = (list: Item[]) => list.filter(item => !item.planned)
   <PanelCard v-if="leftovers.length" title="Left over from the old plan" tone="quiet">
     <template #head>
       <div class="spacer" />
-      <button class="btn primary" :disabled="blocked" @click="$emit('clear')">Clear them out</button>
+      <button class="btn" :disabled="blocked" @click="$emit('clear')">Clear them out</button>
     </template>
     <p class="muted small">
-      {{ leftoverBeats }} {{ leftoverBeats.includes(',') ? 'were' : 'was' }} planned again. These {{ leftovers.length }} were made for the shots before and no
-      longer apply - the new plan has its own. Nothing to decide: clear them out.
+      {{ leftoverBeats }} {{ leftoverBeats.includes(',') ? 'were' : 'was' }} planned again.
+      <template v-if="hasLeftoverRules">Keep an instruction if it still fits the new shot, or clear it.</template>
+      <template v-else>Recreate any edits you still need in the timeline, then clear the old ones here.</template>
     </p>
-    <DisclosureBox class="planned" title="Show them" quiet small>
+    <div class="planned">
       <DirectionItem
         v-for="item in leftovers"
         :key="item.key"
@@ -53,7 +55,7 @@ const activeOf = (list: Item[]) => list.filter(item => !item.planned)
         @rebind="$emit('rebind', $event)"
         @clear="$emit('clear', $event)"
       />
-    </DisclosureBox>
+    </div>
   </PanelCard>
 
   <PanelCard
