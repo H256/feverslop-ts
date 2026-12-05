@@ -2,7 +2,7 @@
 // reached ComfyUI unnoticed: "the the empty rooms" in every clip of a project, a subject named that no picture stands for.
 // This reads the text the code itself put together - its labels, its times, its joins - never what a language model meant.
 
-export type CheckedClip = {
+type CheckedClip = {
     id: string
     prompt: string
     duration?: number

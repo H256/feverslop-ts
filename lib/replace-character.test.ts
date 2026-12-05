@@ -1,8 +1,9 @@
-import {expect, test} from 'bun:test'
+import {expect, spyOn, test} from 'bun:test'
 import {existsSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {inTemp as sharedInTemp} from './test-temp.ts'
-import {clearSheetOfOldAnchor, renderedClipsWith, replacedPictureFile} from './replace-character.ts'
+import {log} from './log.ts'
+import {askDescription, clearSheetOfOldAnchor, renderedClipsWith, replacedPictureFile} from './replace-character.ts'
 
 const inTemp = (run: (dir: string) => void | Promise<void>) => sharedInTemp('replace-character', run)
 const write = (file: string, text = 'x') => {
@@ -51,5 +52,27 @@ test(
         expect(existsSync(join(archive, 'anna.png'))).toBe(true)
         expect(existsSync(join(archive, 'frames/frame_00.png'))).toBe(true)
         expect(clearSheetOfOldAnchor(dir, 'anna', changes)).toBe(false)
+    }),
+)
+
+test(
+    'the command-line vision fallback keeps the description and uses the shared warning',
+    inTemp(async dir => {
+        const warn = spyOn(log, 'warn').mockImplementation(() => {})
+        try {
+            const description = await askDescription(
+                join(dir, 'missing.png'),
+                {name: 'Anna', role: 'Lead'},
+                () => Promise.resolve(),
+                () => {
+                    throw new Error('The command-line fallback should never prompt')
+                },
+                'vision',
+            )
+            expect(description).toBeUndefined()
+            expect(warn.mock.calls[0]?.[0]).toContain('The vision description failed - the connected model may not take images')
+        } finally {
+            warn.mockRestore()
+        }
     }),
 )

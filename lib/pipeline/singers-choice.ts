@@ -10,7 +10,7 @@ import {toSlug} from '../slug.ts'
 // story beats then have to do so that they can be lip-synced.
 
 /** What the choice is made from: the cast, the lyrics and the story as the run has them. */
-export type SingerStory = {
+type SingerStory = {
     cast: {characters: Character[]; locations: Location[]}
     config: ProjectConfig
     lyricSections: LyricSection[]

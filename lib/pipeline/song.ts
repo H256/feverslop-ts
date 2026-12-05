@@ -14,7 +14,7 @@ import {energyBar} from './energy-bar.ts'
 // cached, redone by --redo, the same as when they were part of index.ts.
 
 /** What the song is heard with: the run, the song file and its lyrics, and the language and idea of the project. */
-export type SongRun = {
+type SongRun = {
     project: ProjectStore
     config: ProjectConfig
     songFile: string

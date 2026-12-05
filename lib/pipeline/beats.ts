@@ -24,7 +24,7 @@ import {textOf} from '../text.ts'
 // same as when they were part of index.ts.
 
 /** What the beats are made from: the run, the song and its lyrics, the story, the cast and its looks. */
-export type BeatsRun = {
+type BeatsRun = {
     project: ProjectStore
     config: ProjectConfig
     args: {review: boolean}
@@ -227,7 +227,7 @@ export function parseFact(f: unknown): Fact {
 }
 
 /** What the members of a group are made from: the beats (how many are seen at once) and the looks of the cast. */
-export type MembersRun = {
+type MembersRun = {
     project: ProjectStore
     config: ProjectConfig
     cast: {characters: Character[]; locations: Location[]}

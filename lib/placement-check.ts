@@ -8,7 +8,7 @@ import {askJson, type AskOptions} from './llm.ts'
 import type {Character, ShotPlan} from './project.ts'
 import type {Issue} from './shot-plan.ts'
 
-export type PlacementCase = {shot: number; view: string; people: {name: string; state: string; frame: string}[]}
+type PlacementCase = {shot: number; view: string; people: {name: string; state: string; frame: string}[]}
 
 /** Every shot with three or more people who have an entry with a place in the picture: the camera and each one's words. */
 export function placementCases(shots: ShotPlan[], characters: Pick<Character, 'id' | 'name'>[]): PlacementCase[] {

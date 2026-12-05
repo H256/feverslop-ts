@@ -6,12 +6,10 @@ import {renameHeld} from './previous-output.ts'
 import * as p from '@clack/prompts'
 import {existsSync, mkdirSync, readdirSync, renameSync} from 'node:fs'
 import {basename, dirname, join, relative} from 'node:path'
-import {visionUrls} from './describe-picture.ts'
-import {ask} from './llm.ts'
+import {describeOrFail, visionFailed} from './describe-picture.ts'
 import {log} from './log.ts'
 import {clipRequestsDir} from './previous-output.ts'
 import {runProcess} from './process.ts'
-import {characterImageDescriptionPrompt} from './prompts.ts'
 import {pinnedSidecar} from './provenance.ts'
 import {pictureAsset} from './compose.ts'
 import {archiveFiles, versionStamp} from './archive.ts'
@@ -101,16 +99,13 @@ export async function askDescription(
     if (mode === 'vision') {
         await configure()
         log.info('Asking the vision model - can take a while, see the spinner below')
-        try {
-            const generated = (await ask(characterImageDescriptionPrompt(await visionUrls([picture]), char))).trim() || undefined
-            if (generated) {
-                log.success('Description generated from the image:')
-                log.info(generated)
-                return generated
-            }
-        } catch (e) {
-            log.warn(`Vision description failed - the connected model may not support images (${(e as Error).message})`)
+        const {description, failed} = await describeOrFail(picture, {kind: 'character', name: char.name, role: char.role})
+        if (description) {
+            log.success('Description generated from the image:')
+            log.info(description)
+            return description
         }
+        if (failed !== undefined) log.warn(visionFailed(failed))
         // told on the command line: nobody to ask - the description stays as it is
         if (given) {
             log.warn('The description stays as it is - give it with --description=<text>, or describe the picture on the References page')

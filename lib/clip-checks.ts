@@ -15,7 +15,7 @@ export const videoStamp = (dir: string, clip: string) => {
 
 export type TextureJoin = {from: string; to: string; kind: 'context' | 'last frame' | 'cut'; fine: number; structure: number}
 /** A continuing join with more fine detail than clips differ by anyway, by the clip that goes on. */
-export type GrittyJoin = {from: string; fine: number; usual: number; videos: [number, number]}
+type GrittyJoin = {from: string; fine: number; usual: number; videos: [number, number]}
 export const TEXTURE_FILE = join('output', 'texture-chains.json')
 
 /** The continuing joins that got grittier than an ordinary cut changes a clip: the fine detail up by a fifth more than at the median cut. */

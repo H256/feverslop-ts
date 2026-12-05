@@ -1,6 +1,6 @@
 import type {LyricSection, LyricsTiming, MusicMap, MusicSection, Slot, SlotVocal, TimedLine, TimedWord, TranscriptWord} from './project.ts'
 
-export type ActivityRange = {start: number; end: number}
+type ActivityRange = {start: number; end: number}
 import {EARLY_FROM, leadOf} from '../shared/timing-fit.ts'
 import {barSeconds, frameAt, round, secondsAt} from './frames.ts'
 
@@ -34,7 +34,7 @@ export function splitWords(text: string): string[] {
     return text.split(' ').flatMap(part => (UNSPACED.test(part) ? [...segmenter.segment(part)].filter(s => s.isWordLike).map(s => s.segment) : [part]))
 }
 
-export type SungLine = {line: number; sectionIndex: number; section: string; text: string; words: string[]}
+type SungLine = {line: number; sectionIndex: number; section: string; text: string; words: string[]}
 
 /**
  * The sung lines of the lyrics, numbered in song order - lines that are only a performance note like
@@ -65,7 +65,7 @@ export function normalizeWord(word: string) {
 }
 
 // 1 - Levenshtein distance / length of the longer word
-export function similarity(a: string, b: string) {
+function similarity(a: string, b: string) {
     if (a === b) return 1
     if (!a || !b) return 0
     let previous = Array.from({length: b.length + 1}, (_, j) => j)
@@ -270,7 +270,7 @@ export function keepTogether<W extends {start: number; end: number; sim: number}
  * Whisper sometimes loops on a hard stretch and writes the same words over and over on one timestamp. Such a stack
  * carries no timing at all and drags matching lyric lines to its timestamp - the stack is dropped.
  */
-export function dropLoops(words: TranscriptWord[]): TranscriptWord[] {
+function dropLoops(words: TranscriptWord[]): TranscriptWord[] {
     const kept: TranscriptWord[] = []
     for (let i = 0; i < words.length;) {
         let j = i + 1
@@ -285,7 +285,7 @@ export function dropLoops(words: TranscriptWord[]): TranscriptWord[] {
  * Whisper stretches a word over the pause after it (a lone "Wo" before a break lasting 4 s) - a word ends when the
  * vocal activity it starts in ends.
  */
-export function clampToActivity(words: TranscriptWord[], activity?: ActivityRange[]): TranscriptWord[] {
+function clampToActivity(words: TranscriptWord[], activity?: ActivityRange[]): TranscriptWord[] {
     if (!activity?.length) return words
     return words.map(w => {
         const range = activity.find(r => w.start >= r.start - 0.15 && w.start < r.end)

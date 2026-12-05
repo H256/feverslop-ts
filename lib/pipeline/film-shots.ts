@@ -17,7 +17,7 @@ import type {Brief, FilmCast, FilmMode, FilmProp, LocationView, Screenplay} from
 // when it was part of film.ts.
 
 /** What the shots are planned from: the film, its screenplay, cast, look and places, and the scenes planned again. */
-export type FilmShotsRun = {
+type FilmShotsRun = {
     film: FilmStore
     config: LoadedFilmConfig
     mode: FilmMode

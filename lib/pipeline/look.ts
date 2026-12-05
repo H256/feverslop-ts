@@ -27,7 +27,7 @@ import {textOf, messageOf} from '../text.ts'
 // steps are the project's (project.step): cached, redone by --redo, the same as when they were part of index.ts.
 
 /** What the look is made from: the run, the story and the cast, and what the casting took from the library. */
-export type LookRun = {
+type LookRun = {
     project: ProjectStore
     args: {review: boolean}
     style: string

@@ -21,10 +21,10 @@ import {MISSING_WORD_LEAD, voiceLead} from '../shared/timing-fit.ts'
 // a subject defined by text alone.
 
 /** The settings of the preview: what config.json says (lipsyncScale, lipsyncDummies, lipsyncDummy, lipsyncDummy2). */
-export type LipsyncSettings = Pick<ProjectConfig, 'lipsyncScale' | 'lipsyncDummies' | 'lipsyncDummy' | 'lipsyncDummy2' | 'lyricsLanguage'>
+type LipsyncSettings = Pick<ProjectConfig, 'lipsyncScale' | 'lipsyncDummies' | 'lipsyncDummy' | 'lipsyncDummy2' | 'lyricsLanguage'>
 
 /** The audio track a clip is given besides the full song: the vocals where somebody sings, else the drums (the whole song when the stems are not there). */
-export type LipsyncTrack = 'vocals' | 'drums' | 'song'
+type LipsyncTrack = 'vocals' | 'drums' | 'song'
 
 export type LipsyncClip = {
     /** the id of the clip of the cut this is the preview of: slot-007 */
@@ -124,7 +124,7 @@ function withSingerCuts(cuts: number[], pieces: {start: number; end: number; dum
 const subject = (dummy: number) => `<Subject ${dummy + 1}>`
 
 /** The prompt of one clip, in the form of a real one (subject_definitions, summary, retention_analysis, detailed_description) - with the dummy for the cast. */
-export function lipsyncPrompt(
+function lipsyncPrompt(
     clip: {section: string; start: number; end: number; duration: number; track: LipsyncTrack},
     pieces: Piece[],
     shots: {at: number; dummy: number}[],

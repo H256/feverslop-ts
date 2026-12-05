@@ -27,7 +27,7 @@ export const filmableRules = `Keep to what a camera can really see, with ordinar
 // server's prompt cache keeps them; everything that changes from call to call (the data, which shots, the problems of an
 // answer asked again) is in the input, at its end.
 /** What the beats of one planner call have, as the code knows it from the plan - never from their words (#825). */
-export type BeatNeeds = {
+type BeatNeeds = {
     /** a character of the call carries or uses a fixed prop */
     props: boolean
     /** a fight cut into one-bar pieces */

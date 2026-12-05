@@ -59,7 +59,7 @@ export function usedPictures(pictures: PictureJob[], clips: {assets: {pictures: 
     return pictures.filter(p => files.has(p.file) || ids.has(`${p.kind}:${p.id}`))
 }
 
-export type RequestsRun = {
+type RequestsRun = {
     project: ProjectStore
     config: ProjectConfig
     args: {'debug-audio': boolean; 'legacy-moments': boolean}

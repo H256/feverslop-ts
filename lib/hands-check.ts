@@ -8,7 +8,7 @@ import {askJson, type AskOptions} from './llm.ts'
 import type {Character, ShotPlan} from './project.ts'
 import type {Issue} from './shot-plan.ts'
 
-export type HandsCase = {shot: number; name: string; prop: string; text: string}
+type HandsCase = {shot: number; name: string; prop: string; text: string}
 
 /** Every person of the shots who carries their prop (not one that stands in a place), with all their entry says. */
 export function handsCases(shots: ShotPlan[], characters: Pick<Character, 'id' | 'name' | 'prop' | 'propCarried'>[]): HandsCase[] {

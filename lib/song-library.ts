@@ -17,7 +17,7 @@ import type {ProjectStore} from './project.ts'
 import {fingerprintOf, type Project, STEP_NAMES, type StepName, type Stems} from './project.ts'
 
 /** The steps that are the song's own - built on nothing but the audio, the lyrics and their language. */
-export const SONG_STEPS = ['music', 'stems', 'transcript', 'lyricsTiming'] as const satisfies readonly StepName[]
+const SONG_STEPS = ['music', 'stems', 'transcript', 'lyricsTiming'] as const satisfies readonly StepName[]
 
 export type LibrarySong = {
     id: string
@@ -55,7 +55,7 @@ export async function readLibrarySong(library: string, id: string): Promise<Libr
 }
 
 /** The fingerprints of a song file and its lyrics - the way project.json keeps them (lib/inputs.ts trims the lyrics). */
-export async function songFingerprints(songFile: string, lyrics: string) {
+async function songFingerprints(songFile: string, lyrics: string) {
     return {song: fingerprintOf(await Bun.file(songFile).bytes()), lyrics: fingerprintOf(lyrics.trim())}
 }
 
@@ -69,7 +69,7 @@ export async function songsLike(library: string, songFile: string, lyrics: strin
 }
 
 /** Why a project's song cannot go into the library yet - undefined when it can. */
-export function songNotReady(dir: string, data: Project): string | undefined {
+function songNotReady(dir: string, data: Project): string | undefined {
     const missing = SONG_STEPS.filter(step => data[step] === undefined)
     if (missing.length)
         return `the song is not worked out yet (${missing.join(', ')}) - plan it first, at least up to the story: bun index.ts ${basename(dir)} --until=story`
@@ -141,7 +141,7 @@ export async function exportSong(
  * project that is not the library's is put away in old/song-<time>/ first, never deleted - the same ones stay. Returns what
  * was put away.
  */
-export async function copySongFiles(library: string, song: LibrarySong, dir: string): Promise<string[]> {
+async function copySongFiles(library: string, song: LibrarySong, dir: string): Promise<string[]> {
     const from = join(library, songFolder(song.id))
     const input = join(dir, 'input')
     mkdirSync(input, {recursive: true})
@@ -168,7 +168,7 @@ export async function copySongFiles(library: string, song: LibrarySong, dir: str
 }
 
 /** The song's steps as a project keeps them: the stem paths are the same, relative to the project. */
-export const songSteps = (song: LibrarySong): Pick<Project, (typeof SONG_STEPS)[number]> => ({
+const songSteps = (song: LibrarySong): Pick<Project, (typeof SONG_STEPS)[number]> => ({
     music: song.music,
     stems: song.stems,
     transcript: song.transcript,

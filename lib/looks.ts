@@ -8,18 +8,18 @@ import {libraryDir} from './library.ts'
 // The looks there are (#1277): those shipped (shared/looks.ts) and the user's own, kept in the library (looks.json) - with the
 // workflows the user saw a look hold on, and one preview picture per look, made on the user's servers (looks/<id>.png).
 
-export type LooksFile = {looks: Look[]; tested: Record<string, string[]>}
+type LooksFile = {looks: Look[]; tested: Record<string, string[]>}
 
 const fileIn = (library: string) => join(library, 'looks.json')
 
-export function readLooksFile(library: string): LooksFile {
+function readLooksFile(library: string): LooksFile {
     const file = fileIn(library)
     if (!existsSync(file)) return {looks: [], tested: {}}
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<LooksFile>
     return {looks: raw.looks ?? [], tested: raw.tested ?? {}}
 }
 
-export function writeLooksFile(library: string, content: LooksFile) {
+function writeLooksFile(library: string, content: LooksFile) {
     mkdirSync(library, {recursive: true})
     writeJsonFile(fileIn(library), content)
 }
@@ -48,7 +48,7 @@ export const lookStyle = (look: Look | undefined, freeText: string) => (look ? s
 
 export const peopleRules = (look: Look | undefined) => (look ? `${look.people} The picture is framed so: ${look.framing}` : undefined)
 
-export const OWN_LOOK_ID = /^[a-z0-9][a-z0-9-]{0,40}$/
+const OWN_LOOK_ID = /^[a-z0-9][a-z0-9-]{0,40}$/
 
 /** "Save as my look": the style of a project under the user's name, with the rules of the look it started from. */
 export async function saveOwnLook(name: string, style: string, base: Look | undefined): Promise<Look> {
