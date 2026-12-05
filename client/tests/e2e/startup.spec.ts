@@ -181,7 +181,7 @@ test('first run: the steps, no red server, and the new-project forms send what t
 
   await page.getByRole('button', {name: 'New film'}).first().click()
   const film = page.locator('dialog')
-  await film.getByPlaceholder('the-last-lighthouse').fill('night')
+  await film.getByLabel('Film title', {exact: true}).fill('night')
   await film.locator('textarea').first().fill('A lighthouse keeper')
   await film.getByPlaceholder('90').fill('60')
   await film.getByRole('button', {name: 'Create'}).click()
