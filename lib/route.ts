@@ -1,3 +1,4 @@
+import {MUSIC_ROUTE_SONG_STEPS, PLAN_STAGE_STEPS} from '../shared/plan-steps.ts'
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {type MainAction, type MakeOptions, type Route, ROUTE, type RouteStage, DEFAULT_STOPS, type StageView, type Stop, STOPS} from '../shared/route.ts'
@@ -32,22 +33,10 @@ export const writeMake = (dir: string, record: MakeRecord) => writeJsonFile(join
 
 /** The planning steps of each stage, as project.json has them. */
 const STAGE_STEPS: Record<'story' | 'cast' | 'look' | 'shots', string[]> = {
-    story: ['songStyle', 'music', 'stems', 'transcript', 'lyricsTiming', 'story', 'summary'],
-    cast: ['instrumentStems', 'cast', 'props', 'singing'],
-    look: [
-        'beats',
-        'timeline',
-        'lookBrief',
-        'characterLooks',
-        'characterLookVariants',
-        'characterDescriptionVariants',
-        'locationLooks',
-        'characterDescriptions',
-        'locationDescriptions',
-        'locationAnchors',
-        'locationLayouts',
-    ],
-    shots: ['mapping', 'propActivity', 'shotActivity', 'blocking', 'shotMoments', 'shotViews', 'wan2gpPrompts'],
+    story: [...MUSIC_ROUTE_SONG_STEPS.story, ...PLAN_STAGE_STEPS.music.story],
+    cast: [...MUSIC_ROUTE_SONG_STEPS.cast, ...PLAN_STAGE_STEPS.music.cast],
+    look: PLAN_STAGE_STEPS.music.look,
+    shots: PLAN_STAGE_STEPS.music.plan,
 }
 const PLAN_OF: Record<'story' | 'cast' | 'look' | 'shots', PlanStage> = {story: 'story', cast: 'cast', look: 'look', shots: 'plan'}
 

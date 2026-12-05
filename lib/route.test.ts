@@ -1,3 +1,4 @@
+import {MUSIC_ROUTE_SONG_STEPS, PLAN_STAGE_STEPS} from '../shared/plan-steps.ts'
 import {describe, expect, test} from 'bun:test'
 import {DEFAULT_STOPS, ROUTE, type RouteStage, timeSaid} from '../shared/route.ts'
 import {defaultMake, llmStepSeconds, mainAction, type MakeRecord, nextStep, type RouteFacts, stagesOf} from './route.ts'
@@ -72,6 +73,22 @@ describe('make', () => {
 })
 
 describe('the stage bar', () => {
+    test('counts every music planning step in exactly its route stage, including song preparation', () => {
+        const {story, cast, look, plan} = PLAN_STAGE_STEPS.music
+        const groups = [
+            ['story', [...MUSIC_ROUTE_SONG_STEPS.story, ...story]],
+            ['cast', [...MUSIC_ROUTE_SONG_STEPS.cast, ...cast]],
+            ['look', look],
+            ['shots', plan],
+        ] as const
+        for (const [stage, steps] of groups) {
+            for (const step of steps) {
+                const planning = stagesOf({...fresh(), toPlan: [step]}, defaultMake).slice(0, groups.length)
+                expect(planning.filter(s => s.done < s.total).map(s => s.stage)).toEqual([stage])
+                expect(planning.find(s => s.stage === stage)).toMatchObject({total: steps.length, done: steps.length - 1})
+            }
+        }
+    })
     test('each stage done, now or next, with one main action', () => {
         const facts = after(fresh(), 'shots')
         const stages = stagesOf(facts, defaultMake)

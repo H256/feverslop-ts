@@ -126,7 +126,7 @@ export function finishFilter(f: Finish, match?: string, lutFile?: string): strin
 }
 
 /** A path as a value inside an ffmpeg filter graph: what the graph and the option would read as their own is escaped. */
-export const filterPath = (path: string) =>
+const filterPath = (path: string) =>
     path
         .replace(/\\/g, '/')
         .replace(/[:']/g, '\\\\$&')

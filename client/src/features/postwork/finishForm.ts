@@ -35,7 +35,7 @@ export function newFinish(view: FinishView, postwork: Pick<PostworkView, 'mix'>,
     sounds: mix.sounds.join('\n'),
   }
 }
-export type FinishDraft = ReturnType<typeof newFinish>
+type FinishDraft = ReturnType<typeof newFinish>
 
 /** The colour as the page asks it - for the preview and the run. */
 export function colourAsk(draft: FinishDraft, kind: ProjectKind): FinishAsk {
