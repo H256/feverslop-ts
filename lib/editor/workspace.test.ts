@@ -1127,6 +1127,8 @@ describe('a picture sent from the page', () => {
     test('as the anchor of a reference picture: only for one there is, only a picture', async () => {
         const project = target('own-anchor')
         write(join(project.dir, 'input/lyrics.txt'))
+        write(join(project.dir, 'casting.json'), {characters: {ann: 'library:ann-v1'}})
+        write(join(project.dir, 'project.json'), {castingCopies: {'character:ann': {library: 'ann-v1', fingerprint: 'original'}}})
         write(join(project.dir, 'output/assets.json'), [
             {kind: 'character', id: 'ann', name: 'Ann', file: 'assets/characters/ann.png', prompt: 'Ann', description: 'Ann'},
             {kind: 'prop', id: 'cup', name: 'Cup', file: 'assets/props/cup.png', prompt: 'a cup', description: 'a cup'},

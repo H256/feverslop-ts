@@ -347,6 +347,43 @@ test("references: a picture from an edited prompt shows it, and goes back to the
   await expect.poll(() => posted.find(p => p.path === 'references/cem/rerender')?.body).toEqual({newAnchor: false, servers: ['gpu']})
 })
 
+test('references: a project copy can redraw its sheet and restore an older version', async ({page}) => {
+  const picture = {file: 'output/assets/ann.png', v: 1}
+  await page.route('**/api/references', route =>
+    route.fulfill({
+      json: {
+        references: [
+          {
+            id: 'ann',
+            kind: 'character',
+            name: 'Ann',
+            file: picture.file,
+            picture,
+            prompt: 'Ann in red',
+            description: 'Ann',
+            library: 'ann-library',
+            hasSheet: true,
+            ownPicture: true,
+            ownAnchor: true,
+            frames: [],
+            clips: [],
+            looks: [],
+            versions: [{id: 'old/attempts/ann-1', picture, source: 'library', made: 0}],
+          },
+        ],
+      },
+    }),
+  )
+  await page.goto(`${base}/p/music/demo/references#ann`)
+  await expect(page.getByRole('button', {name: 'Use my own anchor'})).toBeEnabled()
+  await page.getByRole('button', {name: 'New sheet, same anchor'}).click()
+  await dialog(page).getByRole('button', {name: 'Render it'}).click()
+  await expect.poll(() => posted.find(p => p.path === 'references/ann/rerender')?.body).toMatchObject({newAnchor: false})
+  await page.getByRole('button', {name: 'Make current'}).click()
+  await dialog(page).getByRole('button', {name: 'Make it current'}).click()
+  await expect.poll(() => posted.find(p => p.path === 'references/ann/pick')?.body).toEqual({version: 'old/attempts/ann-1'})
+})
+
 test('references: your own picture goes up as the anchor, with a description written by hand', async ({page}) => {
   await page.goto(`${base}/p/music/demo/references#ann`)
   await page.getByRole('button', {name: 'Use my own anchor'}).click()

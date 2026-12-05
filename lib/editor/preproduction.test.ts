@@ -160,26 +160,24 @@ describe('casting.json changed after the plan - what Plan now plans again', () =
     const entry = {kind: 'character' as const, id: 'mara', libraryId: 'mara-v2'}
     test('a role the library plays now: what was planned from the old looks, not the looks themselves', () => {
         const data = {...lookStage(), beats: [], timeline: {} as Project['timeline'], mapping: [], blocking: {}, shotMoments: {}}
-        expect(castingRedoOf('music', data, [entry], () => 'f1')).toEqual({changes: ['mara is played by library:mara-v2'], redo: ['blocking']})
+        expect(castingRedoOf('music', data, [entry])).toEqual({changes: ['mara takes a project copy from library:mara-v2'], redo: ['blocking']})
     })
 
     test('nothing new in casting.json, or nothing planned from it yet: no --redo', () => {
         const data = {...lookStage(), castingCopies: {'character:mara': {library: 'mara-v2', fingerprint: 'f1'}}}
-        expect(castingRedoOf('music', data, [entry], () => 'f1')).toEqual({changes: [], redo: []})
-        // the asset changed in the library since it was copied
-        expect(castingRedoOf('music', data, [entry], () => 'f2').changes).toEqual(['mara is played by library:mara-v2'])
+        expect(castingRedoOf('music', data, [entry])).toEqual({changes: [], redo: []})
         // planned up to the look: nothing reads the looks yet
-        expect(castingRedoOf('music', lookStage(), [entry], () => 'f1').redo).toEqual([])
+        expect(castingRedoOf('music', lookStage(), [entry]).redo).toEqual([])
     })
 
     test('a role back to its own: its look is made anew, and everything after it', () => {
         const data = {...lookStage(), castingCopies: {'location:deck': {library: 'old-deck', fingerprint: 'f'}}}
-        expect(castingRedoOf('music', data, [], () => 'f')).toEqual({changes: ['deck is made by the project again'], redo: ['locationLooks']})
+        expect(castingRedoOf('music', data, [])).toEqual({changes: ['deck is made by the project again'], redo: ['locationLooks']})
     })
 
     test('a film: the views of the places are planned from the place looks', () => {
         const data: FilmProject = {locationLooks: {}, locationViews: {}, coverage: []}
-        expect(castingRedoOf('film', data, [{kind: 'location', id: 'hall', libraryId: 'hall'}], () => 'f').redo).toEqual(['locationViews'])
+        expect(castingRedoOf('film', data, [{kind: 'location', id: 'hall', libraryId: 'hall'}]).redo).toEqual(['locationViews'])
     })
 })
 
@@ -428,14 +426,15 @@ describe('the look by hand', () => {
         expect(data.partials!.locationLooks).toEqual({deck: {fingerprint: KEPT_BY_HAND, value: 'd'}})
     })
 
-    test('the look of the whole changed: every look goes; a role played by the library is not changed here', () => {
+    test('the look of the whole can change and a copied role can be edited locally', () => {
         const data = planned()
         expect(applyLook('music', data, {lookBrief: 'grainy 16 mm '}).changed).toBe(false)
         const result = applyLook('music', data, {lookBrief: 'clean digital, cold light'})
         expect(result.dropped).toContain('characterLooks')
         expect(data.characterLooks).toBeUndefined()
         const library = {...planned(), castingCopies: {'character:ben': {library: 'ben-v2', fingerprint: 'f'}}}
-        expect(() => applyLook('music', library, {elements: [{kind: 'character', id: 'ben', look: 'x'}]})).toThrow('played by library:ben-v2')
+        expect(applyLook('music', library, {elements: [{kind: 'character', id: 'ben', look: 'x'}]}).changed).toBe(true)
+        expect(library.characterLooks?.ben).toBe('x')
         expect(() => applyLook('music', library, {elements: [{kind: 'character', id: 'nobody', look: 'x'}]})).toThrow('no character nobody')
     })
 })

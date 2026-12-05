@@ -145,7 +145,6 @@ export function applyLook(kind: EditorKind, data: Data, change: LookChange): Loo
             const value = cleanText(wanted[field], `the ${field} of ${element.name}`, 8000)
             // a whole look given back (bun run look --set) has every text: only a changed one counts
             if (sameText(value, element[field]!)) continue
-            if (element.library) throw new Error(`${element.name} is played by library:${element.library} - its texts are the library's`)
             values[wanted.id] = field === 'layout' ? {...(values[wanted.id] as object), layout: value} : value
             add(edited, step, wanted.id)
         }
@@ -153,7 +152,6 @@ export function applyLook(kind: EditorKind, data: Data, change: LookChange): Loo
     for (const wanted of change.again ?? []) {
         const element = known(wanted.kind, wanted.id)
         if (!element) throw new Error(`no ${wanted.kind} ${wanted.id}`)
-        if (element.library) throw new Error(`${element.name} is played by library:${element.library} - its texts are the library's`)
         add(again, LOOK_FIELDS[kind][wanted.kind].look!, wanted.id)
     }
     // what is written from a changed text, for that element, unless it was changed by hand too

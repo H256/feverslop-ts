@@ -140,17 +140,23 @@ export function sheetPlan(picture: PictureJob, projectDir: string, config: Sheet
     const sequenceFrames = look ? LOOK_SEQUENCE_FRAMES : SEQUENCE_FRAMES
     // a sheet made before the expression came from its words keeps the one it was drawn with - else it would count as stale
     const expression = expressionOf(recordedPrompt(join(projectDir, picture.file)))
-    const kept = readSidecar(anchorTarget)?.sheet as {prompt?: unknown; beatTimes?: unknown} | undefined
+    const anchorInfo = readSidecar(anchorTarget)
+    const kept = anchorInfo?.sheet as {prompt?: unknown; beatTimes?: unknown} | undefined
     const savedRecipe =
         typeof kept?.prompt === 'string' && Array.isArray(kept.beatTimes) && kept.beatTimes.length > 0 && kept.beatTimes.every(Number.isFinite)
             ? {prompt: kept.prompt, beatTimes: kept.beatTimes as number[]}
             : undefined
-    const {prompt: sequencePrompt, beatTimes} = look
+    const {prompt, beatTimes} = look
         ? characterLookSequencePrompt(look.change, LOOK_SEQUENCE_FRAMES, expression)
         : (savedRecipe ??
           (picture.kind === 'character'
               ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression, picture.hands)
               : locationSequencePrompt(picture.description, SEQUENCE_FRAMES, picture.views)))
+    const sheetStyle = anchorInfo?.sheetStyle ?? (typeof anchorInfo?.restyledIn === 'string' ? anchorInfo.restyledIn.split(/(?<=[.!?])\s/, 1)[0] : undefined)
+    const sequencePrompt =
+        typeof sheetStyle === 'string' && sheetStyle.trim()
+            ? `Visual style throughout: ${sheetStyle.trim()} Keep the start frame's rendering medium, outlines, colours and shading in every view. Use the description for the subject's visible features. ${prompt}`
+            : prompt
     const anchor = look
         ? lookAnchorSpec(picture.id, baseAnchorTarget!, look.change)
         : anchorSpec(picture, config, anchorIsUsers || savedRecipe ? anchorTarget : undefined)

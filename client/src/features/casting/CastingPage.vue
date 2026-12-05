@@ -42,7 +42,9 @@ async function choose(role: CastingRole, value: string, select: HTMLSelectElemen
   const yes = await ask({
     title: `${role.name}: ${value}?`,
     lines: [
-      'This changes one entry in casting.json. The next plan run copies the asset, pins it and takes its description.',
+      value.startsWith('library:')
+        ? 'The next plan run takes an editable project copy of this asset and its description.'
+        : 'The next plan run archives the imported references and prepares a new project reference.',
       asked?.estimate && `Rendering the clips again: ${asked.estimate}`,
     ],
     warnings: role.clips.length

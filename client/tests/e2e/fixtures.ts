@@ -107,10 +107,10 @@ const status: ProjectStatus = {
 const book: BookView = {text: 'Once upon a time', editable: true, builtOn: ['summary'], keptByCast: [], stage: 'plan', storyBrief: 'A night train'}
 const look: LookView = {
   lookBrief: 'Neon night',
-  characters: [{kind: 'character', id: 'ann', name: 'Ann', look: 'red coat', description: 'a woman'}],
+  characters: [{kind: 'character', id: 'ann', name: 'Ann', look: 'red coat', description: 'a woman', library: 'ann-library'}],
   locations: [],
   briefBuiltOn: [],
-  builtOn: ['beats'],
+  builtOn: ['shotMoments'],
 }
 const cast: CastView = {characters: [{id: 'ann', name: 'Ann', role: 'singer'}], locations: [{id: 'bar', name: 'Bar'}], canAdd: true, builtOn: [], remakes: []}
 const casting: CastingView = {

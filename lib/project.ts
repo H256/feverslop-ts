@@ -6,6 +6,7 @@ import {withStep} from './timings.ts'
 import {dropPartials, keepEach, keepFound, type Partials} from './partials.ts'
 import {runEvent, stepTitle} from './run-events.ts'
 import type {Prop} from './props.ts'
+import type {CastingCopies} from './casting.ts'
 
 // prop: a distinctive physical object the character carries/uses throughout the story (weapon, tool, instrument, ...)
 // propStem: only set when the prop is a musical instrument audible in the song - which stem its sound belongs to,
@@ -201,7 +202,7 @@ export type Project = {
     inputs?: Record<string, string> // fingerprints of the input files and settings - not a step
     partials?: Partials // answers of a running step, one per element (lib/partials.ts) - not a step
     // which library asset each role or place of casting.json was copied from, in which version (lib/casting.ts) - not a step
-    castingCopies?: Record<string, {library: string; fingerprint: string}>
+    castingCopies?: CastingCopies
     castLayersAsked?: string[] // who carries something and was asked for the layer of the song (lib/cast-stems.ts): the answer "none" is kept by this
     // The YuE2 style/tags prompt written for lyrics.txt (music-style.txt is the optional direction hint for it) -
     // lyrics.txt itself isn't cached here, it's a plain input file like story-idea.txt, generated once into

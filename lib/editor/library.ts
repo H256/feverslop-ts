@@ -2,7 +2,7 @@ import {existsSync, readdirSync, readFileSync, statSync, writeFileSync} from 'no
 import {join} from 'node:path'
 import type {AssetKind} from '../asset-import.ts'
 import {assetPaths} from '../asset-import.ts'
-import {CASTING_FILE, type CastingFile, readCastingFile, resolveCasting} from '../casting.ts'
+import {CASTING_FILE, type CastingFile, hasCastingCopy, readCastingFile, resolveCasting} from '../casting.ts'
 import {libraryDir, libraryFolder, libraryIds, readLibraryAsset} from '../library.ts'
 import {withProjectLock} from '../lock.ts'
 import {listProjects, projectDir} from '../project-setup.ts'
@@ -122,8 +122,8 @@ export async function readCasting(target: EditorTarget, clips: {id: string; pict
     } catch (e) {
         broken = (e as Error).message
     }
-    const resolved = resolveCasting(file, cast, (kind, id) => options[kind].includes(id))
-    const copies = (data as {castingCopies?: Record<string, {library: string}>}).castingCopies ?? {}
+    const copies = data.castingCopies
+    const resolved = resolveCasting(file, cast, (kind, libraryId, id) => hasCastingCopy(copies, kind, id, libraryId) || options[kind].includes(libraryId))
     const about = (lines: string[], id: string) => lines.filter(line => line.includes(`"${id}"`))
     const role = (kind: AssetKind, member: {id: string; name: string; role?: string}): CastingRole => {
         const entry = (kind === 'character' ? file.characters : file.locations)?.[member.id]
@@ -136,7 +136,7 @@ export async function readCasting(target: EditorTarget, clips: {id: string; pict
             role: member.role,
             entry,
             libraryId,
-            copied: !!libraryId && copies[`${kind}:${member.id}`]?.library === libraryId,
+            copied: !!libraryId && hasCastingCopy(copies, kind, member.id, libraryId),
             picture: versioned(target.dir, picture),
             clips: clips.filter(c => c.pictures.some(p => p.file === picture || p.file.startsWith(`${assetPaths(kind, member.id).sheet}/`))).map(c => c.id),
             errors: about(resolved.errors, member.id),

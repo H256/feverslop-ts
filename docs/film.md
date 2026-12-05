@@ -253,11 +253,10 @@ and every place `"project:<id>"`; from then on it is yours:
   ```
 
   `from` is the number of the scene (1 = the first) in which the look first shows.
-- A `"library:<id>"` role gets the library's picture and sheet copied in (never rendered, its old pictures go to `old/attempts`),
-  and the library's description stands in for its look and its description - the clip prompts describe it as the library does.
-- If the library entry or `casting.json` changes that text after planning, the film saves the new text and names the cached steps to redo;
+- A `"library:<id>"` role gets its own editable copy of the library picture, sheet and description. Its previous pictures go to `old/attempts`.
+- Selecting a different library asset in `casting.json` copies the new description and names the cached steps to redo.
   character state looks and descriptions are included because they were derived from the base character look.
-- An entry the library does not have stops the run before anything is made. A narrator's voice has no picture and no entry.
+- A new selection requires the source asset in the library. An existing project copy works independently. A narrator's voice has no picture and no entry.
 - Back to `"project:"`: the library pictures are put away, `bun film.ts <id> --redo=characterLooks` (or `locationLooks`)
   writes its own look again, `--render=images` draws it.
 - The other looks of a library character (wounded, disguised) start on the library's anchor (see the states of a character above).

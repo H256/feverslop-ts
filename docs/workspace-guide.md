@@ -283,9 +283,9 @@ In the music-video and film setup, combine style tags with your own words. The l
 - **Take the plan's prompt** brings the plan's prompt back. Rendered with it, the picture is no longer pinned and follows the plan again; the anchor of the changed prompt goes with it.
 - **Use my own anchor** puts a picture of your own in as the anchor, whether it was made by hand in ComfyUI or anywhere else. You upload it (PNG, JPEG or WebP, at most 50 MB), with a prompt as a note if you like. The description the clips and the sheet give of the person or place you keep, write yourself, or have the vision model read from the picture - the last only when a model is set up that reads pictures. ComfyUI then renders the sheet from your picture; what was there before is among the older versions. The uploaded picture is kept in a temporary folder of its own for the run only. In the terminal: `--render=images --only=<id> --again --picture-anchor=<picture> [--picture-description=<file> | --describe-picture]`.
 - **Make current** brings an older version back.
-- **New sheets, same anchors** above the cards, shown when pictures are stale: every stale picture gets a new sheet from the anchor it has - the same people and places, their views drawn again from the plan's prompt - in one run. A change of the prompt that changes the look itself (clothes, hair, the room) does not come in that way: that takes **New anchor** on the picture. Pictures played by the library are left out. In the terminal: `--render=images --only=<ids> --again`.
+- **New sheets, same anchors** draws fresh views from the existing anchors of stale pictures. **New anchor** redraws the subject from its prompt. **Redraw in the look** applies the project style to both the anchor and the sheet views. In the terminal, use `--render=images --only=<ids> --again` and add `--restyle` to apply the project style.
 
-A pinned picture can be rendered again too, your own as well; what is there goes to the older versions. The render buttons are only locked when a library asset plays the role. Clips that use the picture are stale afterwards but are not rendered again by themselves: that is decided on the timeline.
+A pinned picture can be rendered again, including a project copy from the library. The current picture goes to the older versions. Clips that use the picture are stale afterwards and can be rendered again from the timeline.
 
 While a run goes on, these buttons too put what they ask for in the queue (see *Following or stopping a run*). An edited prompt or an uploaded anchor waits with it in the project's `logs/queued/<id>/` and goes when the run has ended or is taken out.
 
@@ -293,7 +293,7 @@ While a run goes on, these buttons too put what they ask for in the queue (see *
 
 ![The Casting page with a choice for every role](images/workspace/casting.jpg)
 
-**Casting** shows every role and place with a choice: **Rendered in this project**, or an asset of the library. A change writes one entry of `casting.json`; it takes effect with the next plan run (**Plan now**). The question before it names the steps planned from the role's old texts, which are planned again. The clips concerned turn stale; nothing is rendered by itself.
+**Casting** shows every role and place with a choice between **Rendered in this project** and an asset from the library. The next plan run (**Plan now**) applies the choice and copies the selected asset's picture, sheet and description into the project. Edit the copy under **Look** and **References**. Changes in the library and changes to the project copy are independent.
 
 Every role also has:
 

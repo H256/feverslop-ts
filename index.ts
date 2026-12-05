@@ -47,7 +47,7 @@ import {pictureProp, propMissing} from './lib/prop-check.ts'
 import {continuityImpact, lostStems, prepareContinuityReplan, projectInputs, songFileOf, readInputFile} from './lib/inputs.ts'
 import {reviewed} from './lib/review.ts'
 import {stopAfter} from './lib/stages.ts'
-import {castFromLibrary, copyKey} from './lib/casting.ts'
+import {castFromLibrary, copyKey, finishCastingTexts} from './lib/casting.ts'
 import {describeInitCast, initCastNote, missingError, missingFromCast, readInitCast, takeInitPictures} from './lib/init-cast.ts'
 import {libraryDir} from './lib/library.ts'
 import {type AssetKind} from './lib/asset-import.ts'
@@ -479,7 +479,8 @@ const casted = (kind: AssetKind, id: string) => castLibrary.get(copyKey(kind, id
     for (const entry of casting.entries.filter(e => e.kind === 'character')) {
         const role = cast.characters.find(c => c.id === entry.id)!
         const shown = config.propPictures ? undefined : pictureProp(role)
-        if (shown && propMissing(casted('character', entry.id)!.description, shown))
+        const asset = casted('character', entry.id)
+        if (shown && asset && propMissing(asset.description, shown))
             log.warn(`${entry.id}: library:${entry.libraryId} does not name the role's prop "${shown}" - the clips may show the picture's prop, or none`)
     }
 }
@@ -608,6 +609,7 @@ const {lookBrief, characterLooks, characterDescriptions, locationLooks, location
     singers: singing?.singers ?? [],
     shown,
 })
+if (finishCastingTexts(casting.copies)) await project.save()
 
 // the user's own pictures set at init become their anchors (#1252)
 await takeInitPictures(project.dir, config.sequenceSheets, pictureAsset)

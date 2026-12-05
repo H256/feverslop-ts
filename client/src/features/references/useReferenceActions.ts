@@ -14,13 +14,11 @@ export const versionAbout = (version: EditorReference['versions'][number]) =>
 
 /**
  * What can be done with one reference picture, each asked first: render it again, take an older version back, put it into the library.
- * Only a picture played by the library is not rendered here: a pinned one - the user's own, or from an edited prompt - can be rendered
- * again, what is there is put away as an older version.
+ * A pinned reference can be rendered again, with the current picture kept as an older version.
  */
 export function useReferenceActions(reference: Ref<EditorReference>, done: () => Promise<unknown>) {
   const ask = useAsk()
   const {api, start, startVia, queueLines, running, takeServers} = useProject()
-  const blocked = () => !!reference.value.library
   const sideEffects = () => [
     reference.value.clips.length > 0 &&
       `${plural(reference.value.clips.length, 'clip')} made from this picture will go stale. They are not rendered on their own.`,
@@ -142,12 +140,12 @@ export function useReferenceActions(reference: Ref<EditorReference>, done: () =>
       submit: () => start({type: 'export-asset', asset: r.id, as: as.value.trim()}),
     })
   }
-  return {blocked, rerender, putOwnAnchor, pick, putIntoLibrary}
+  return {rerender, putOwnAnchor, pick, putIntoLibrary}
 }
 
 /**
  * All stale pictures at once, each a new sheet from the anchor it has: the same person or place, its views drawn again from the plan's
- * prompt - bun index.ts <id> --render=images --only=<ids> --again. Not one played by the library: it is not rendered here.
+ * prompt - bun index.ts <id> --render=images --only=<ids> --again.
  */
 export function useRenderStale() {
   const ask = useAsk()
@@ -180,14 +178,12 @@ export function useRenderStale() {
 
 /**
  * Pictures drawn again for the project's look (#1228), asked first: `restyle` draws each anchor again in the look with the image
- * edit model - the same person or place, the only way for your own and the library's pictures - `prompt` makes a new anchor from
- * the plan's prompt (not for one played by the library). bun index.ts <id> --render=images --only=<ids> --again --restyle | --new-anchor
+ * edit model to preserve the subject. `prompt` makes a new anchor from the plan's prompt.
  */
 export function useRedrawPictures() {
   const ask = useAsk()
   const {api, start} = useProject()
-  return async function redraw(references: EditorReference[], mode: 'restyle' | 'prompt') {
-    const chosen = mode === 'prompt' ? references.filter(r => !r.library) : references
+  return async function redraw(chosen: EditorReference[], mode: 'restyle' | 'prompt') {
     if (!chosen.length) return
     const asked = await api.estimatePictures(chosen.length).catch(() => undefined)
     const clips = new Set(chosen.flatMap(r => r.clips))
@@ -202,7 +198,6 @@ export function useRedrawPictures() {
       ],
       warnings: [
         'What is there now is put away as an older version, never deleted.',
-        mode === 'prompt' && references.length > chosen.length && 'The ones played by the library are left out: they have no prompt here.',
         clips.size > 0 && `${plural(clips.size, 'clip')} made from these pictures will go stale. They are not rendered on their own.`,
       ],
       confirm: mode === 'restyle' ? 'Draw them again' : 'Render them',

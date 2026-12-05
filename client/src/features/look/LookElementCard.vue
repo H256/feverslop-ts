@@ -8,8 +8,7 @@ import {useProject} from '../project/session'
 import {LOOK_FIELDS, type LookEdits} from './lookEdits'
 
 /**
- * How one character or place looks: its picture next to its texts, to change, or to have written anew. A library asset's texts are
- * the library's. Class names of their own (lk-): .member, .head and .field are styled for other pages in workspace.css.
+ * The editable project texts and picture of one character or place.
  */
 const props = defineProps<{element: LookElement; edits: LookEdits}>()
 const {project, roots, root} = useProject()
@@ -34,15 +33,10 @@ const changed = computed(() => props.edits.isChanged(props.element))
         :aria-label="`Character card of ${element.name}`"
         >Card</RouterLink
       >
-      <span
-        v-if="element.library"
-        class="lk-lib"
-        title='Its texts are the library&apos;s: changed in the library, or by choosing "Rendered in this project" on Casting'
-        >library: {{ element.library }}</span
-      >
+      <span v-if="element.library" class="lk-lib" title="The source of this project copy">From library: {{ element.library }}</span>
       <div class="spacer" />
       <label
-        v-if="!element.library && element.look !== undefined"
+        v-if="element.look !== undefined"
         class="lk-again"
         title="The language model writes its look again, and what is written from it - for this one only"
       >
@@ -68,19 +62,13 @@ const changed = computed(() => props.edits.isChanged(props.element))
                 :aria-label="label"
                 :rows="rows"
                 :value="edits.valueOf(element, field)"
-                :readonly="!!element.library"
                 @input="edits.set(element, field, ($event.target as HTMLTextAreaElement).value)"
               />
             </label>
           </DisclosureBox>
           <label v-else-if="element[field] !== undefined" class="lk-field">
             <span>{{ label }}</span>
-            <textarea
-              :rows="rows"
-              :value="edits.valueOf(element, field)"
-              :readonly="!!element.library"
-              @input="edits.set(element, field, ($event.target as HTMLTextAreaElement).value)"
-            />
+            <textarea :rows="rows" :value="edits.valueOf(element, field)" @input="edits.set(element, field, ($event.target as HTMLTextAreaElement).value)" />
           </label>
         </template>
       </div>
