@@ -1,6 +1,7 @@
 import {usageArgs} from './command-schema.ts'
 import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand, publicationCommand} from './postwork/commands.ts'
 import {refinishCommand} from './refinish-command.ts'
+import {timingCommand} from './timing-command.ts'
 import {lipsyncCommand} from './lipsync-command.ts'
 import {filmCommand, planCommand} from './pipeline-commands.ts'
 import {helpDetails} from './cli-help.ts'
@@ -87,7 +88,7 @@ const commands: Record<string, CommandSpec> = {
         json: true,
     },
     timing: {
-        args: '<project-id> [--json | --set=timing.json | --refine=de|en|fr [--refine-line=N --confirm-sung [--within-block]] | --apply-refinement=<proposal-id>]',
+        args: usageArgs(timingCommand),
         description: 'Print or edit sung words, or prepare and explicitly apply a local phoneme refinement. Changed clip beats need planning again.',
         json: true,
     },

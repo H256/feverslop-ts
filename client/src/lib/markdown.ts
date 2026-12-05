@@ -7,7 +7,7 @@ const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/
 const HEADING = /^(#{1,3})\s+(.*?)\s*#*\s*$/
 
 /** `**bold**` and `*italic*` (or `_italic_`) in a line; the marks go, anything else stays as the text it is. */
-export function runsOf(line: string): Run[] {
+function runsOf(line: string): Run[] {
   const runs: Run[] = []
   for (const part of line.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|(?<![\w])_[^_\n]+_(?![\w]))/)) {
     if (!part) continue

@@ -9,7 +9,7 @@ const LOG_MOST = 400_000
 const LOG_KEPT = 200_000
 
 /** Whose runs are followed: a project's, or the library's - where its events come from and how it is stopped. */
-export type RunScope = {
+type RunScope = {
   events: string
   stop?: () => Promise<unknown>
   said?: {done: string; failed: string}
@@ -19,13 +19,13 @@ export type RunScope = {
   // the stages of the project's route (#1271), shown in the run bar while the whole video is made
   route?: () => Route | undefined
 }
-export type RunEnd = (current: RunInfo | null, action: RunRequest | undefined) => void
+type RunEnd = (current: RunInfo | null, action: RunRequest | undefined) => void
 
 /**
  * What the events of a run say (#829): the step it is at - the last one begun or taken from the project -, its warnings, why it
  * failed and what to do, and whether it ended well. Events from before `since` (the start of the run followed) belong to another.
  */
-export type RunSaid = {step: string; warnings: string[]; failure?: {message: string; advice?: string}; done?: {output?: string; next?: string}}
+type RunSaid = {step: string; warnings: string[]; failure?: {message: string; advice?: string}; done?: {output?: string; next?: string}}
 export function runSaid(events: RunEvent[], since = 0): RunSaid {
   const said: RunSaid = {step: '', warnings: []}
   for (const event of events) {

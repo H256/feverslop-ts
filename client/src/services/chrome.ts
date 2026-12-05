@@ -12,7 +12,7 @@ export function createChrome() {
   system.addEventListener('change', themeChanged)
   return {title: ref('Workspace'), theme, themeChanged, dispose: () => system.removeEventListener('change', themeChanged)}
 }
-export type Chrome = ReturnType<typeof createChrome>
+type Chrome = ReturnType<typeof createChrome>
 export const ChromeService = defineService<Chrome>('chrome')
 
 /** The title of the page, in the top bar and the browser tab - put back when the page goes. */
