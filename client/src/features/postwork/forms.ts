@@ -5,7 +5,7 @@ import type {EditorFinal, PostworkView, RunRequest} from '../../../../shared/wor
 type Choice = readonly (readonly [string, string])[]
 type ValueOf<C extends Choice> = C[number][0]
 
-type FinalChoice = {file: string; label: string; preview: boolean}
+type FinalChoice = {file: string; label: string; preview: boolean; v?: number; postwork?: boolean}
 // the ending each video step adds to the name of the one it starts from (lib/postwork/video.ts POSTWORK_ENDINGS)
 const ENDINGS = {label: 'labeled', credits: 'credits', intro: 'intro'} as const
 
@@ -20,13 +20,21 @@ export function defaultSource(id: string, finals: FinalChoice[]): string | undef
   const own = [`${id}-finished.mp4`, `${id}.mp4`].find(name => names.includes(name))
   if (own) return own
   const stepEnding = new RegExp(`(-(${Object.values(ENDINGS).join('|')}))+\\.mp4$`)
-  const sources = names.filter(name => !stepEnding.test(name))
+  const sources = names.filter(name => !stepEnding.test(name) && !name.endsWith('-published.mp4'))
   // made from it: its name, then nothing but the endings of the steps ("…-48fps-finished" is another video, not a step of "…")
   const madeFrom = (source: string) => {
     const stem = source.replace(/\.mp4$/, '')
     return names.filter(name => name.startsWith(`${stem}-`) && stepEnding.test(name) && name.replace(stepEnding, '') === stem).length
   }
   return sources.reduce<string | undefined>((best, source) => (best === undefined || madeFrom(source) >= madeFrom(best) ? source : best), undefined) ?? names[0]
+}
+
+export function publicationMasters(finals: FinalChoice[]): FinalChoice[] {
+  const finished = /-(?:(\d+)fps-)?finished\.mp4$/
+  const fps = (file: string) => Number(finished.exec(file)?.[1] ?? 0)
+  return finals
+    .filter(final => !final.preview && !final.postwork && finished.test(final.file))
+    .sort((a, b) => fps(b.file) - fps(a.file) || Number(a.file.includes('--')) - Number(b.file.includes('--')) || a.file.localeCompare(b.file))
 }
 
 export const LABEL_MODES = [
@@ -67,9 +75,7 @@ export const newLabel = (settings: PostworkView['label'], from: string): LabelDr
   saveDefault: false,
 })
 /** The run for it: every value said, so the video is what the form shows whatever the settings say. */
-export const labelRequest = (draft: LabelDraft): RunRequest => ({
-  type: 'label',
-  from: draft.from,
+const labelOptions = (draft: LabelDraft) => ({
   marker: draft.marker.trim(),
   mode: draft.mode,
   seconds: Number(draft.seconds),
@@ -77,8 +83,8 @@ export const labelRequest = (draft: LabelDraft): RunRequest => ({
   corner: draft.corner,
   size: Number(draft.size),
   margin: Number(draft.margin),
-  ...kept(draft),
 })
+export const labelRequest = (draft: LabelDraft): RunRequest => ({type: 'label', from: draft.from, ...labelOptions(draft), ...kept(draft)})
 /** Whether the options are kept for every project as well: the project's config.json keeps them always. */
 const kept = (draft: {saveDefault: boolean}) => (draft.saveDefault ? {saveDefault: true} : {})
 
@@ -123,9 +129,7 @@ export const newCredits = (settings: PostworkView['credits'], kind: 'music' | 'f
   sound: settings.sound,
   saveDefault: false,
 })
-export const creditsRequest = (draft: CreditsDraft, kind: 'music' | 'film'): RunRequest => ({
-  type: 'credits',
-  from: draft.from,
+const creditsOptions = (draft: CreditsDraft, kind: 'music' | 'film') => ({
   opening: draft.opening,
   end: draft.end,
   openingSeconds: Number(draft.openingSeconds),
@@ -141,15 +145,26 @@ export const creditsRequest = (draft: CreditsDraft, kind: 'music' | 'film'): Run
   hardware: draft.hardware.trim(),
   facts: draft.facts,
   sound: draft.sound.trim(),
+})
+export const creditsRequest = (draft: CreditsDraft, kind: 'music' | 'film'): RunRequest => ({
+  type: 'credits',
+  from: draft.from,
+  ...creditsOptions(draft, kind),
   ...kept(draft),
 })
-export const introRequest = (draft: IntroDraft): RunRequest => ({
-  type: 'intro',
-  from: draft.from,
+const introOptions = (draft: IntroDraft) => ({
   file: draft.file.trim(),
   fade: Number(draft.fade),
-  ...kept(draft),
 })
+export const introRequest = (draft: IntroDraft): RunRequest => ({type: 'intro', from: draft.from, ...introOptions(draft), ...kept(draft)})
+
+export function publicationRequest(from: string, drafts: {label: LabelDraft; credits: CreditsDraft; intro: IntroDraft}, kind: 'music' | 'film'): RunRequest {
+  return {
+    type: 'publish-video',
+    from,
+    settings: {label: labelOptions(drafts.label), credits: creditsOptions(drafts.credits, kind), intro: introOptions(drafts.intro)},
+  }
+}
 
 /** The YouTube text of a finished video (bun run description): the video is chosen by the user, nothing is picked for them. */
 export type DescriptionDraft = {
@@ -210,6 +225,8 @@ export function chainSources(id: string, finals: FinalChoice[]): Record<Step, st
     sources[step] = step === 'description' ? (from === first ? '' : from) : from
     if (step !== 'description' && from && names.has(outputOf(from, step))) from = outputOf(from, step)
   }
+  const published = finals.filter(final => !final.preview && final.file.endsWith('-published.mp4')).sort((a, b) => (b.v ?? 0) - (a.v ?? 0))[0]
+  if (published) sources.description = published.file
   return sources
 }
 

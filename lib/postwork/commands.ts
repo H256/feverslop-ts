@@ -85,6 +85,18 @@ export const introCommand: CommandSchema = {
     },
 }
 
+export const publicationCommand: CommandSchema = {
+    command: 'publish-video',
+    script: 'tools/publish-video.ts',
+    positionals: '<id>',
+    options: {
+        film: {kind: 'flag', help: 'the id is a film'},
+        from: {kind: 'text', shown: '<video>', pattern: VIDEO, help: 'the finished master, default: highest frame rate'},
+        settings: {kind: 'text', shown: '<json>', help: 'overrides for the project label, credits and intro settings'},
+        'dry-run': kept['dry-run'],
+    },
+}
+
 export const creditsCommand: CommandSchema = {
     command: 'credits',
     script: 'tools/credits.ts',

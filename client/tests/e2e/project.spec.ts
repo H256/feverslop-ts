@@ -865,6 +865,28 @@ test('post-work: the steps chain - each starts from what the step before wrote -
     .toEqual({action: {type: 'intro', from: 'demo-labeled-credits.mp4', file: 'D:/videos/channel.mp4', fade: 0.5, saveDefault: true}})
 })
 
+test('post-work: export for publication uses the 48 fps master and the current intro in a single run', async ({page}) => {
+  await page.unrouteAll()
+  posted = await stubProject(page, 'music', {
+    finals: [
+      {file: 'demo-finished.mp4', v: 1, label: 'Final finished', state: 'current', preview: false},
+      {file: 'demo-48fps-finished.mp4', v: 1, label: 'Final 48 fps finished', state: 'current', preview: false},
+      {file: 'demo-48fps-finished-labeled.mp4', v: 1, label: 'With label', state: 'current', preview: false, postwork: true},
+    ],
+  })
+  await page.goto(`${base}/p/music/demo/postwork`)
+  await expect(page.getByLabel('Finished master')).toHaveValue('demo-48fps-finished.mp4')
+  await page.getByRole('button', {name: /^3 Intro/}).click()
+  await step(page)
+    .getByLabel(/Intro \(path/)
+    .fill('D:/videos/channel.mp4')
+  await step(page).getByLabel(/Fade/).fill('0')
+  await page.getByRole('button', {name: 'Export for publication'}).click()
+  await expect
+    .poll(() => posted.filter(p => p.path === 'run'))
+    .toMatchObject([{body: {action: {type: 'publish-video', from: 'demo-48fps-finished.mp4', settings: {intro: {file: 'D:/videos/channel.mp4', fade: 0}}}}}])
+})
+
 test('post-work: a title card and credits are added to a finished video, with the lines of the project and its artist', async ({page}) => {
   await page.unrouteAll()
   posted = await stubProject(page, 'music', {

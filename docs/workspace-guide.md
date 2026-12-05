@@ -456,7 +456,9 @@ At the top, **Colour** and **Sound** finish the video that is there (`bun run fi
 
 Everything done to a finished video before it is published is on the **Post-work** tab, in the order recommended: **AI marker**, **Title card and credits**, **Intro** and **YouTube text**. Every step is a card with its form. The first one not made yet is open; a step is *made* once any video of the project went through it, and its head names the newest such file.
 
-Every step starts from what the step before wrote, once there is one: the credits from the labelled video, the intro from the video with credits, the YouTube text from the newest. **From** changes that.
+For the upload, **Export for publication** uses the finished master and the current AI marker, credits and intro settings in a single encode. It defaults to the highest-frame-rate finished master, such as the 48 fps version, and writes `-published.mp4`. **YouTube text** selects that export when it exists.
+
+The individual steps can also start from what the step before wrote. **From** changes the source for that step.
 
 On the right, **What the steps made** lists the videos of the steps and every video with a YouTube text. The chosen one plays only when you start it; below it is its YouTube text with **Copy**. These videos are not on the timeline: there the music video itself plays with its versions, and **Post-work** in its bar leads here.
 

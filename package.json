@@ -71,6 +71,7 @@
         "label": "bun tools/label.ts",
         "intro": "bun tools/intro.ts",
         "credits": "bun tools/credits.ts",
+        "publish-video": "bun tools/publish-video.ts",
         "description": "bun tools/description.ts",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",

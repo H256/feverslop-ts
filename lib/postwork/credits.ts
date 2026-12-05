@@ -289,13 +289,17 @@ export type CreditsPlan = {
  * title card it is input `markerInput`, a sound under the credits input `soundInput`. Out: [v] and, when the video has
  * sound, [a]. The text files it reads are in `files`, to be written into the working folder ffmpeg runs in.
  */
-export function creditsFilter(plan: CreditsPlan, inputs: {marker?: number; sound?: number} = {}): {filter: string; files: Record<string, string>} {
+export function creditsFilter(
+    plan: CreditsPlan,
+    inputs: {marker?: number; sound?: number; video?: string; audio?: string} = {},
+    output = {video: 'v', audio: 'a'},
+): {filter: string; files: Record<string, string>} {
     const {width: w, height: h, fps} = plan
     const parts: string[] = []
     const files: Record<string, string> = {}
-    const card = (seconds: number) => `color=c=black:s=${w}x${h}:r=${fps}:d=${seconds.toFixed(3)},format=yuv420p,setsar=1`
+    const card = (seconds: number) => `color=c=black:s=${w}x${h}:r=${fps},trim=end_frame=${Math.round(seconds * fps)},format=yuv420p,setsar=1`
     const fades = (seconds: number) => `fade=t=in:st=0:d=0.5,fade=t=out:st=${Math.max(0, seconds - 0.6).toFixed(3)}:d=0.6`
-    const silence = (seconds: number) => `anullsrc=r=48000:cl=stereo,atrim=duration=${seconds.toFixed(3)}`
+    const silence = (seconds: number) => `anullsrc=r=48000:cl=stereo,atrim=duration=${seconds.toFixed(6)}`
     const segments: string[] = []
     let n = 0
     if (plan.opening) {
@@ -317,8 +321,8 @@ export function creditsFilter(plan: CreditsPlan, inputs: {marker?: number; sound
         segments.push('[ov]' + (plan.videoAudio ? '[oa]' : ''))
         if (plan.videoAudio) parts.push(`${silence(seconds)}[oa]`)
     }
-    parts.push(`[0:v]setsar=1,format=yuv420p[mv]`)
-    if (plan.videoAudio) parts.push(`[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[ma]`)
+    parts.push(`[${inputs.video ?? '0:v'}]setsar=1,format=yuv420p[mv]`)
+    if (plan.videoAudio) parts.push(`[${inputs.audio ?? '0:a'}]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[ma]`)
     segments.push('[mv]' + (plan.videoAudio ? '[ma]' : ''))
     if (plan.end) {
         const {lines, seconds} = plan.end
@@ -331,14 +335,44 @@ export function creditsFilter(plan: CreditsPlan, inputs: {marker?: number; sound
         if (plan.videoAudio) {
             parts.push(
                 plan.sound && inputs.sound !== undefined
-                    ? `[${inputs.sound}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration=${seconds.toFixed(3)},afade=t=in:st=0:d=0.5,afade=t=out:st=${Math.max(0, seconds - 3).toFixed(3)}:d=3[ea]`
+                    ? `[${inputs.sound}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration=${seconds.toFixed(6)},afade=t=in:st=0:d=0.5,afade=t=out:st=${Math.max(0, seconds - 3).toFixed(3)}:d=3[ea]`
                     : `${silence(seconds)}[ea]`,
             )
         }
         segments.push('[ev]' + (plan.videoAudio ? '[ea]' : ''))
     }
-    parts.push(`${segments.join('')}concat=n=${segments.length}:v=1:a=${plan.videoAudio ? 1 : 0}[v]${plan.videoAudio ? '[a]' : ''}`)
+    parts.push(`${segments.join('')}concat=n=${segments.length}:v=1:a=${plan.videoAudio ? 1 : 0}[${output.video}]${plan.videoAudio ? `[${output.audio}]` : ''}`)
     return {filter: parts.join(';'), files}
+}
+
+export type CreditFiles = {regular: string; bold: string; marker?: string; sound?: string}
+export type CreditCards = {opening?: CreditLine[]; end?: CreditLine[]}
+
+export function creditsPlan(info: Awaited<ReturnType<typeof probeVideo>>, lines: CreditCards, c: CreditsSettings, files: CreditFiles): CreditsPlan {
+    const opening = lines.opening && wrapLines(lines.opening, info.width, info.height)
+    const end = lines.end && wrapLines(lines.end, info.width, info.height)
+    const secondsOnGrid = (seconds: number) => Math.round(info.fps * seconds) / info.fps
+    return {
+        width: info.width,
+        height: info.height,
+        fps: info.fps,
+        ...(opening ? {opening: {lines: opening, seconds: secondsOnGrid(c.openingSeconds), marker: !!files.marker}} : {}),
+        ...(end ? {end: {lines: end, seconds: secondsOnGrid(endSeconds(c, end.length))}} : {}),
+        videoAudio: info.hasAudio,
+        sound: !!files.sound,
+    }
+}
+
+export async function withCreditTexts(files: CreditFiles, texts: Record<string, string>, run: (cwd: string) => Promise<void>): Promise<void> {
+    const work = mkdtempSync(join(tmpdir(), 'credits-'))
+    try {
+        writeFileSync(join(work, 'regular.ttf'), readFileSync(files.regular))
+        writeFileSync(join(work, 'bold.ttf'), readFileSync(files.bold))
+        for (const [name, text] of Object.entries(texts)) writeFileSync(join(work, name), text)
+        await run(work)
+    } finally {
+        rmSync(work, {recursive: true, force: true})
+    }
 }
 
 /**
@@ -348,30 +382,16 @@ export function creditsFilter(plan: CreditsPlan, inputs: {marker?: number; sound
  */
 export async function creditsVideo(
     video: string,
-    lines: {opening?: CreditLine[]; end?: CreditLine[]},
+    lines: CreditCards,
     c: CreditsSettings,
-    given: {regular: string; bold: string; marker?: string; sound?: string},
+    given: CreditFiles,
 ): Promise<{file: string; seconds: {opening: number; end: number}}> {
     // ffmpeg runs in a folder of its own: every path it is given is a whole one
     video = resolve(video)
     const files = {...given, ...(given.marker ? {marker: resolve(given.marker)} : {}), ...(given.sound ? {sound: resolve(given.sound)} : {})}
     const info = await probeVideo(video)
-    const fps = Math.round(info.fps * 1000) / 1000
-    // drawtext does not wrap: a line too long for this picture becomes several
-    lines = {
-        ...(lines.opening ? {opening: wrapLines(lines.opening, info.width, info.height)} : {}),
-        ...(lines.end ? {end: wrapLines(lines.end, info.width, info.height)} : {}),
-    }
-    const end = lines.end ? endSeconds(c, lines.end.length) : 0
-    const plan: CreditsPlan = {
-        width: info.width,
-        height: info.height,
-        fps,
-        ...(lines.opening ? {opening: {lines: lines.opening, seconds: c.openingSeconds, marker: !!files.marker}} : {}),
-        ...(lines.end ? {end: {lines: lines.end, seconds: end}} : {}),
-        videoAudio: info.hasAudio,
-        sound: !!files.sound,
-    }
+    const plan = creditsPlan(info, lines, c, files)
+    const end = plan.end?.seconds ?? 0
     const inputs: string[] = ['-i', video]
     const at: {marker?: number; sound?: number} = {}
     let next = 1
@@ -383,18 +403,14 @@ export async function creditsVideo(
         inputs.push('-i', files.sound)
         at.sound = next++
     }
-    const opening = plan.opening ? c.openingSeconds : 0
+    const opening = plan.opening?.seconds ?? 0
     inputs.push('-itsoffset', opening.toFixed(3), '-i', video)
     const subtitles = next
     const {filter, files: texts} = creditsFilter(plan, at)
-    const work = mkdtempSync(join(tmpdir(), 'credits-'))
-    try {
-        writeFileSync(join(work, 'regular.ttf'), readFileSync(files.regular))
-        writeFileSync(join(work, 'bold.ttf'), readFileSync(files.bold))
-        for (const [name, text] of Object.entries(texts)) writeFileSync(join(work, name), text)
-        const target = postworkName(video, 'credits')
-        const frames = Math.round((opening + end) * fps) + info.frames
-        await encode(
+    const target = postworkName(video, 'credits')
+    const frames = Math.round((opening + end) * plan.fps) + info.frames
+    await withCreditTexts(files, texts, work =>
+        encode(
             [
                 ...inputs,
                 '-filter_complex',
@@ -412,11 +428,9 @@ export async function creditsVideo(
             frames,
             'adding the credits',
             work,
-        )
-        return {file: target, seconds: {opening, end}}
-    } finally {
-        rmSync(work, {recursive: true, force: true})
-    }
+        ),
+    )
+    return {file: target, seconds: {opening, end}}
 }
 
 /** The title of a project as the credits say it: the one set, else a film's own, else its id. */

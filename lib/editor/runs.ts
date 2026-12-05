@@ -12,7 +12,7 @@ import {lastRun, runState} from '../run-record.ts'
 import type {EditorKind, EditorTarget} from './project.ts'
 import {UNTIL_STAGES} from '../stages.ts'
 import {requestArgs} from '../command-schema.ts'
-import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand} from '../postwork/commands.ts'
+import {creditsCommand, descriptionCommand, finishCommand, introCommand, labelCommand, publicationCommand} from '../postwork/commands.ts'
 import {refinishCommand} from '../refinish-command.ts'
 import {lipsyncCommand} from '../lipsync-command.ts'
 import {EXPORT_FORMATS} from '../timeline-export.ts'
@@ -237,6 +237,11 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
             return {script: 'tools/export-resolve.ts', args: [id, ...KINDS[kind].flag]}
         case 'intro':
             return {script: introCommand.script, args: [id, ...requestArgs(introCommand, {...action, film: KINDS[kind].film})]}
+        case 'publish-video':
+            return {
+                script: publicationCommand.script,
+                args: [id, ...requestArgs(publicationCommand, {film: KINDS[kind].film, from: action.from, settings: JSON.stringify(action.settings)})],
+            }
         case 'credits': {
             // a music video names its artist, a film its director: the other field is not this kind's
             const {artist, director, ...rest} = action

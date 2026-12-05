@@ -12,6 +12,7 @@ export type IntroJoin = {
     height: number
     fps: number // of the video: the intro is made like it
     introSeconds: number
+    introFrames?: number // when the intro's timeline is measured on the output frame grid
     introAudio: boolean
     videoAudio: boolean // a video without sound gets none; the intro's is left out then
 }
@@ -32,22 +33,24 @@ export function introProblem(join: IntroJoin, intro: IntroSettings): string | un
  * The filter graph of the join: input 0 is the intro, input 1 the video. Out: [v], and [a] when the video has sound.
  * The intro's sound is cut or filled with silence to the length of its picture, so the two stay in sync after it.
  */
-export function introFilter(join: IntroJoin, intro: IntroSettings): string {
+export function introFilter(join: IntroJoin, intro: IntroSettings, main = {video: '1:v', audio: '1:a'}): string {
     const {width: w, height: h, fps} = join
-    const d = join.introSeconds.toFixed(3)
+    const d = join.introSeconds.toFixed(join.introFrames === undefined ? 3 : 6)
+    const start = join.introFrames === undefined ? '' : 'setpts=PTS-STARTPTS,'
+    const duration = join.introFrames === undefined ? '' : `,tpad=stop_mode=clone:stop=${join.introFrames},trim=end_frame=${join.introFrames}`
     const parts = [
-        `[0:v]fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p,settb=AVTB[iv]`,
-        `[1:v]setsar=1,format=yuv420p,settb=AVTB[mv]`,
+        `[0:v]${start}fps=${fps}${duration},scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p,settb=AVTB[iv]`,
+        `[${main.video}]${intro.fade > 0 ? `fps=${fps},` : ''}setsar=1,format=yuv420p,settb=AVTB[introMainV]`,
     ]
     if (join.videoAudio) {
         parts.push(join.introAudio ? `[0:a]${SOUND},apad,atrim=duration=${d}[ia]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${d},${SOUND}[ia]`)
-        parts.push(`[1:a]${SOUND}[ma]`)
+        parts.push(`[${main.audio}]${SOUND}[introMainA]`)
     }
     if (intro.fade > 0) {
-        parts.push(`[iv][mv]xfade=transition=fade:duration=${intro.fade}:offset=${videoStart(join, intro.fade).toFixed(3)}[v]`)
-        if (join.videoAudio) parts.push(`[ia][ma]acrossfade=d=${intro.fade}:c1=tri:c2=tri[a]`)
+        parts.push(`[iv][introMainV]xfade=transition=fade:duration=${intro.fade}:offset=${videoStart(join, intro.fade).toFixed(3)}[v]`)
+        if (join.videoAudio) parts.push(`[ia][introMainA]acrossfade=d=${intro.fade}:c1=tri:c2=tri[a]`)
     } else {
-        parts.push(join.videoAudio ? '[iv][ia][mv][ma]concat=n=2:v=1:a=1[v][a]' : '[iv][mv]concat=n=2:v=1:a=0[v]')
+        parts.push(join.videoAudio ? '[iv][ia][introMainV][introMainA]concat=n=2:v=1:a=1[v][a]' : '[iv][introMainV]concat=n=2:v=1:a=0[v]')
     }
     return parts.join(';')
 }

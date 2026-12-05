@@ -79,11 +79,17 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.ro
 
 /** What the chosen video went through, by its name - in words. */
 export function variantSteps(parts: FinalParts): string[] {
+    const endings = {
+        labeled: 'with the EU AI marker',
+        credits: 'with title card and credits',
+        intro: 'with an intro',
+        published: 'exported for publication with an AI marker and an intro',
+    }
     return [
         ...(parts.variant ? [parts.variant === 'original' ? 'refinished' : `refinished (${parts.variant})`] : []),
         ...(parts.fps ? [`frame-interpolated to ${parts.fps} fps`] : []),
         ...(parts.finished ? ['graded and sharpened'] : []),
-        ...parts.endings.map(e => ({labeled: 'with the EU AI marker', credits: 'with title card and credits', intro: 'with an intro'})[e]),
+        ...parts.endings.map(e => endings[e]),
     ]
 }
 

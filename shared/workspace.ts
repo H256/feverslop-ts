@@ -724,6 +724,7 @@ export type RunRequest =
           saveDefault?: boolean
       }
     | {type: 'intro'; from?: string; file?: string; fade?: number; save?: boolean; saveDefault?: boolean}
+    | {type: 'publish-video'; from: string; settings?: {[S in 'label' | 'credits' | 'intro']?: Partial<PostworkView[S]>}}
     // the text fields as the command takes them; extra = the lines of your own, [] = none
     | {
           type: 'credits'

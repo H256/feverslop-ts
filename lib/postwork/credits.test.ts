@@ -148,7 +148,7 @@ describe('credits - a title card and the credits of a finished video (#609)', ()
             sound: true,
         }
         const {filter} = creditsFilter(plan, {marker: 1, sound: 2})
-        expect(filter).toContain('color=c=black:s=1280x720:r=24:d=4.000')
+        expect(filter).toContain('color=c=black:s=1280x720:r=24,trim=end_frame=96')
         expect(filter).toContain('[1:v]scale=-2:44:flags=lanczos,format=rgba[ocm]')
         expect(filter).toContain('[2:a]aresample=48000')
         expect(filter).toEndWith('[ov][oa][mv][ma][ev][ea]concat=n=3:v=1:a=1[v][a]')
