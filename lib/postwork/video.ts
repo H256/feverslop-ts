@@ -1,3 +1,5 @@
+import {POSTWORK_ENDING_NAMES, type PostworkEnding} from '../../shared/postwork.ts'
+import {runFfmpegProgress} from '../process.ts'
 import {existsSync, renameSync, rmSync} from 'node:fs'
 import {basename, join} from 'node:path'
 import {startSpinner, styles} from '../log.ts'
@@ -7,9 +9,10 @@ import {startSpinner, styles} from '../log.ts'
 // ending - so the steps chain in any order (<id>-labeled.mp4, then <id>-labeled-credits.mp4) and nothing is overwritten.
 
 /** The ending of each step's video, and what the workspace calls it (lib/editor/project.ts finalLabel). */
-export const POSTWORK_ENDINGS = {labeled: 'AI label', credits: 'credits', intro: 'intro', published: 'publication export'} as const
-export type PostworkEnding = keyof typeof POSTWORK_ENDINGS
-export const POSTWORK_ENDING_NAMES = Object.keys(POSTWORK_ENDINGS) as PostworkEnding[]
+export const POSTWORK_ENDINGS = {labeled: 'AI label', credits: 'credits', intro: 'intro', published: 'publication export'} as const satisfies Record<
+    PostworkEnding,
+    string
+>
 
 /** `<name>.mp4` -> `<name>-<ending>.mp4` */
 export const postworkName = (video: string, ending: PostworkEnding) => video.replace(/\.mp4$/, `-${ending}.mp4`)
@@ -63,17 +66,14 @@ export async function encode(args: string[], target: string, frames: number, wha
     let frame = 0
     const stopSpinner = startSpinner(() => `${styles.name('ffmpeg')} ${styles.muted(`${what}${frame ? ` - frame ${frame} / ${frames}` : ''}`)}`)
     try {
-        const proc = Bun.spawn(['ffmpeg', '-y', '-v', 'error', '-progress', 'pipe:1', '-nostats', ...args, partial], {
-            stdout: 'pipe',
-            stderr: 'pipe',
-            ...(cwd ? {cwd} : {}),
-        })
-        const stderr = new Response(proc.stderr).text()
-        for await (const chunk of proc.stdout) {
-            const found = new TextDecoder().decode(chunk).match(/frame=(\d+)/g)
-            if (found) frame = Number(found.at(-1)!.slice(6))
-        }
-        if ((await proc.exited) !== 0) throw new Error(`ffmpeg could not write ${basename(target)}:\n${await stderr}`)
+        const {code, stderr} = await runFfmpegProgress(
+            [...args, partial],
+            value => {
+                frame = value
+            },
+            cwd,
+        )
+        if (code !== 0) throw new Error(`ffmpeg could not write ${basename(target)}:\n${stderr}`)
     } catch (e) {
         rmSync(partial, {force: true})
         throw e

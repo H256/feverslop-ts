@@ -9,7 +9,7 @@ import {FPS} from '../frames.ts'
 // place and its time. Paths are absolute: after the project folder moves, relink in Resolve or export again.
 
 export type ResolveClip = {id: string; frameStart: number; frames: number; file?: string; hasAudio?: boolean}
-export type ResolveTimeline = {
+type ResolveTimeline = {
     name: string
     width: number
     height: number

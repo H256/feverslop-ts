@@ -13,7 +13,7 @@ export type Corner = (typeof CORNERS)[number]
 // credits: only at the start (the light regime of an artistic or fictional work), interval: at the start and again every
 // `interval` seconds, always: the whole video
 export const LABEL_MODES = ['credits', 'interval', 'always'] as const
-export type LabelMode = (typeof LABEL_MODES)[number]
+type LabelMode = (typeof LABEL_MODES)[number]
 
 /** The marker over the video (bun run label, #607). */
 export type LabelSettings = {

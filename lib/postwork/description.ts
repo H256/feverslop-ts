@@ -11,7 +11,7 @@ import {finalParts, type FinalParts} from './video.ts'
 // language model, and it is left out when that fails. A fact that is not known is left out, nothing is guessed.
 
 /** YouTube's limits: the title, the description, all tags together. */
-export const YOUTUBE_LIMITS = {title: 100, description: 5000, tags: 500}
+const YOUTUBE_LIMITS = {title: 100, description: 5000, tags: 500}
 
 /** The paragraph on the program and that the video is AI-generated, when the settings have none of their own. */
 // one line per paragraph: YouTube wraps the text itself, a break inside a sentence would show as one
@@ -39,7 +39,7 @@ export function publishableVideos(dir: string, id: string): {name: string; parts
 }
 
 /** One phase of the work and the time measured for it. */
-export type PhaseTime = {what: string; seconds: number; jobs: number; failedSeconds: number; failed: number}
+type PhaseTime = {what: string; seconds: number; jobs: number; failedSeconds: number; failed: number}
 
 const PHASES: {what: string; kind: Timing['kind']}[] = [
     {what: 'Planning (language model)', kind: 'llm'},
@@ -101,7 +101,7 @@ export function factsFor(facts: CreditFacts, parts: FinalParts): CreditFacts {
     }
 }
 
-export type DescriptionInput = {
+type DescriptionInput = {
     title: string
     kind: 'music' | 'film'
     story?: string // the teaser of the language model

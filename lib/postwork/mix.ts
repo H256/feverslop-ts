@@ -11,7 +11,7 @@ import {putInPlace} from './video.ts'
 export const changesSound = (m: MixSettings) =>
     m.musicVolume !== 1 || m.clipVolume >= 0 || !!m.music || m.fadeIn > 0 || m.fadeOut > 0 || m.sounds.length > 0 || m.duck
 
-export type MixInputs = {
+type MixInputs = {
     /** the video's own track is the song (a music video with songAudio) - else it is the clips' own sound (a film) */
     song: boolean
     seconds: number

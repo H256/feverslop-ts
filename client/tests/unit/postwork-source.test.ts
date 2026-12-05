@@ -54,3 +54,11 @@ test('what a post-work step has made, from whichever video it started', async ()
   expect(madeByAny('intro', finals)).toBeUndefined()
   expect(madeByAny('description', [...finals, final('demo-x-intro.mp4', 5, {youtube: 'text'})])?.file).toBe('demo-x-intro.mp4')
 })
+
+test('the publication export is the description source and leaves the master available for video steps', () => {
+  const all = finals('--original-finished.mp4', '--original-finished-published.mp4')
+  expect(short(defaultSource(id, all))).toBe('--original-finished.mp4')
+  const sources = chainSources(id, all)
+  expect(short(sources.label)).toBe('--original-finished.mp4')
+  expect(short(sources.description)).toBe('--original-finished-published.mp4')
+})

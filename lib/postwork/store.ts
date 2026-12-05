@@ -18,7 +18,7 @@ function readProjectConfig(dir: string): Record<string, unknown> {
 }
 
 /** The layers of a step's settings, in the order they win: the defaults, the settings file, the project's config.json. */
-export async function postworkLayers(dir: string): Promise<{settings: PostworkLayer; project: PostworkLayer}> {
+async function postworkLayers(dir: string): Promise<{settings: PostworkLayer; project: PostworkLayer}> {
     const settings = ((await readSettingsFile()) as {postwork?: PostworkLayer}).postwork ?? {}
     const project = (readProjectConfig(dir).postwork ?? {}) as PostworkLayer
     for (const [where, layer] of [

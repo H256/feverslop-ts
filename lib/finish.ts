@@ -1,3 +1,5 @@
+import {VIDEO_ENCODE} from './postwork/video.ts'
+import {runFfmpegProgress} from './process.ts'
 import {existsSync, renameSync, rmSync} from 'node:fs'
 import {dirname, resolve} from 'node:path'
 import {colorMatchFilter, type Span} from './colormatch.ts'
@@ -179,32 +181,13 @@ export async function finishVideo(video: string, f: Finish, spans: Span[] = []):
         const match = f.colorMatch > 0 && spans.length ? await colorMatchFilter(video, spans, f.colorMatch, f.colorReference || undefined) : undefined
         filter = picture ? finishFilter(f, match, lut) : ''
         stage = 'grading and sharpening'
-        const proc = Bun.spawn(
-            [
-                'ffmpeg',
-                '-y',
-                '-v',
-                'error',
-                '-progress',
-                'pipe:1',
-                '-nostats',
-                '-i',
-                video,
-                ...(picture ? ['-vf', filter, '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p'] : ['-c:v', 'copy']),
-                '-c:a',
-                'copy',
-                '-movflags',
-                '+faststart',
-                partial,
-            ],
-            {stdout: 'pipe', stderr: 'pipe'},
+        const {code, stderr} = await runFfmpegProgress(
+            ['-i', video, ...(picture ? ['-vf', filter, ...VIDEO_ENCODE] : ['-c:v', 'copy', '-movflags', '+faststart']), '-c:a', 'copy', partial],
+            value => {
+                frame = value
+            },
         )
-        const stderr = new Response(proc.stderr).text()
-        for await (const chunk of proc.stdout) {
-            const found = new TextDecoder().decode(chunk).match(/frame=(\d+)/g)
-            if (found) frame = Number(found.at(-1)!.slice(6))
-        }
-        if ((await proc.exited) !== 0) throw new Error(`ffmpeg could not finish ${video}:\n${await stderr}`)
+        if (code !== 0) throw new Error(`ffmpeg could not finish ${video}:\n${stderr}`)
     } catch (error) {
         // a failed or stopped run leaves no half-written file next to the video
         rmSync(partial, {force: true})

@@ -1,3 +1,4 @@
+import {PUBLISHED_ENDING} from '../../shared/postwork.ts'
 import {readdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {probeVideo} from '../assemble.ts'
@@ -114,7 +115,7 @@ export async function publicationVideo(master: string, intro: string, edit: Publ
     const lead = (introFrames - fadeFrames) / main.fps + (plan.opening?.seconds ?? 0)
     const frames = main.frames + Math.round((lead + (plan.end?.seconds ?? 0)) * join.fps)
     const subtitles = paths.length
-    const target = postworkName(master, 'published')
+    const target = postworkName(master, PUBLISHED_ENDING)
     await withCreditTexts(edit.creditFiles, credits.files, work =>
         encode(
             [

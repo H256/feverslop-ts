@@ -303,7 +303,7 @@ export type EditorFinal = {
     width?: number
     height?: number
     fps?: number
-    /** made by a post-work step (-labeled, -credits, -intro): on the Post-work page, not on the timeline */
+    /** made by a post-work step: on the Post-work page, not on the timeline */
     postwork?: boolean
     /** its YouTube text (<name>.youtube.txt of bun run description), when there is one */
     youtube?: string

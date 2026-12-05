@@ -78,6 +78,28 @@ async function teeToTerminal(stream: ReadableStream<Uint8Array>) {
     return text
 }
 
+/** Runs a final encode and reports complete frame updates from FFmpeg's progress stream. */
+export async function runFfmpegProgress(args: string[], onFrame: (frame: number) => void, cwd?: string) {
+    const proc = Bun.spawn(['ffmpeg', '-y', '-v', 'error', '-progress', 'pipe:1', '-nostats', ...args], {
+        stdout: 'pipe',
+        stderr: 'pipe',
+        ...(cwd ? {cwd} : {}),
+    })
+    const stderr = new Response(proc.stderr).text()
+    const decoder = new TextDecoder()
+    let pending = ''
+    for await (const chunk of proc.stdout) {
+        const lines = (pending + decoder.decode(chunk, {stream: true})).split('\n')
+        pending = lines.pop()!
+        for (const line of lines) {
+            const match = /^frame=(\d+)\r?$/.exec(line)
+            if (match) onFrame(Number(match[1]))
+        }
+    }
+    const [code, diagnostics] = await Promise.all([proc.exited, stderr])
+    return {code, stderr: diagnostics}
+}
+
 /** The last lines of a tool's output, without the empty ones - each update of a progress bar counts as a line. */
 export function lastLines(text: string, count = 8) {
     return text
