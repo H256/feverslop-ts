@@ -1383,7 +1383,8 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                         .join('')
                     return `${opening}${fromFrame}${inFrame}${keepsSinging}${notYet}${lines || ` ${moment}`}${held}${silentClause}${othersClause}${propClause}`.trim()
                 }
-                const lines = cueLines(j)
+                // In performance mode the assigned vocals above are the only source of lyrics.
+                const lines = singing ? [] : cueLines(j)
                 const lyrics = lines.length
                     ? ` When <Audio 1> reaches the phrase <d>[${language}] ${lines.map(normalizeLyric).join(' ')}</d>, the movement lands on the beat of the music.`
                     : ''

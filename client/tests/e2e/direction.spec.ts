@@ -51,6 +51,37 @@ test('direction: save a scoped instruction, edit it, and run the CLI preview', a
   await expect.poll(() => posted.find(p => p.path === 'run')?.body).toMatchObject({action: {type: 'direction'}})
 })
 
+test('direction: clearing old rules also clears the project review step', async ({page}) => {
+  await stubProject(page)
+  let state: DirectionView = {
+    ...view(),
+    rules: [{id: 'old', text: 'Ann turns left', scope: {kind: 'shot', id: 'b1:shot1'}, binding: 'old-plan'}],
+    unresolved: [{ruleId: 'old', message: 'Made for a shot in the old plan', stale: true}],
+    pending: true,
+  }
+  await page.route('**/api/direction', async route => {
+    if (route.request().method() === 'POST') state = {...state, ...route.request().postDataJSON(), unresolved: [], pending: false}
+    await route.fulfill({json: state})
+  })
+  await page.route('**/api/status', route =>
+    route.fulfill({
+      json: {
+        steps: [],
+        next: state.pending
+          ? {page: 'direction', command: 'bun run direction demo --preview', why: 'direction needs review: a rule to rebind or remove'}
+          : {command: 'bun index.ts demo --render=videos --only=clip-1', why: 'Render the first clip'},
+      },
+    }),
+  )
+  await page.goto(`${editor.base}/p/music/demo/direction`)
+  const next = page.locator('[aria-label="Next step"]')
+  await expect(next.getByRole('link', {name: 'Open direction'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Keep for the new shot'})).toBeVisible({timeout: 2000})
+  await page.getByRole('button', {name: 'Clear them out'}).click()
+  await expect(page.getByText('No instructions or edits yet.', {exact: false})).toBeVisible()
+  await expect(next).toContainText('Render the first clip', {timeout: 2000})
+})
+
 test('direction: proposal conflicts are shown, taken only as Take anyway; drop remains available', async ({page}) => {
   await stubProject(page)
   const state = view()
