@@ -3,14 +3,12 @@
 // entry "project:<id>", and never again: from then on it is the user's, and only read. Only a cast changed by hand
 // (castingAfterCastChange) takes the entries of who left out and gives who came "project:<id>".
 //   {"characters": {"kael": "library:kael-red"}, "locations": {"stage": "project:stage"}}
-// A library asset is copied once (pinned, renamed to the role's id); project.json remembers which version, so the next
-// runs do nothing while entry and files match. A "library:" entry the library does not have stops the run before
-// anything is made - a typo never generates a picture.
+// The library supplies the initial picture, sheet and texts. After copying, the role uses editable project files.
 
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {archiveFiles, versionStamp} from './archive.ts'
-import {type AssetKind, assetPaths, copyAsset, copyPlan} from './asset-import.ts'
+import {type AssetKind, assetPaths, copyAsset} from './asset-import.ts'
 import {type LibraryAsset, libraryFolder, libraryIds, libraryLayout, libraryRef, readLibraryAsset} from './library.ts'
 import {log, styles} from './log.ts'
 import {initCastAssets, initCasting, readInitCast} from './init-cast.ts'
@@ -22,9 +20,21 @@ type Cast = {characters: {id: string; name: string; isGroup?: boolean}[]; locati
 
 /** A role or place played by a library asset. */
 export type CastEntry = {kind: AssetKind; id: string; libraryId: string}
-/** What a copy was made from - kept in project.json, so the same copy is not made again. */
-export type CastingCopies = Record<string, {library: string; fingerprint: string}>
+/** The source of a local copy. Keep its initial texts until the look steps have saved them. */
+export type CastingCopies = Record<string, {library: string; fingerprint: string; pending?: LibraryAsset}>
 export const copyKey = (kind: AssetKind, id: string) => `${kind}:${id}`
+export const hasCastingCopy = (copies: CastingCopies | undefined, kind: AssetKind, id: string, libraryId: string) =>
+    copies?.[copyKey(kind, id)]?.library === libraryId
+
+export function finishCastingTexts(copies: CastingCopies): boolean {
+    let changed = false
+    for (const copy of Object.values(copies)) {
+        if (!copy.pending) continue
+        delete copy.pending
+        changed = true
+    }
+    return changed
+}
 
 /** Applies one library-authored text only when it differs, and reports whether a cached value changed. */
 export function applyLibraryText<T>(values: Record<string, T>, id: string, value: T | undefined): boolean {
@@ -98,7 +108,7 @@ export function readCastingFile(projectDir: string): CastingFile {
 export function resolveCasting(
     file: CastingFile,
     cast: Cast,
-    libraryHas: (kind: AssetKind, id: string) => boolean,
+    libraryHas: (kind: AssetKind, libraryId: string, roleId: string) => boolean,
 ): {entries: CastEntry[]; errors: string[]; warnings: string[]} {
     const entries: CastEntry[] = []
     const errors: string[] = []
@@ -128,7 +138,7 @@ export function resolveCasting(
                 errors.push(`${CASTING_FILE}: ${kind} "${id}" is ${JSON.stringify(value)} - write "project:${id}" or "library:<id>"`)
                 continue
             }
-            if (!libraryHas(kind, libraryId)) {
+            if (!libraryHas(kind, libraryId, id)) {
                 errors.push(
                     `${CASTING_FILE}: ${kind} "${id}" is "library:${libraryId}", but the library has no ${kind} "${libraryId}" (${libraryFolder(kind, libraryId)})`,
                 )
@@ -144,7 +154,7 @@ export function resolveCasting(
     return {entries, errors, warnings}
 }
 
-/** What a library asset is now: its record and its picture - another fingerprint means another version to copy. */
+/** The record and images of the library asset at the time it is copied. */
 export function libraryFingerprint(library: string, kind: AssetKind, libraryId: string): string {
     const folder = join(library, libraryFolder(kind, libraryId))
     const parts = ['asset.json', 'picture.png', 'sheet/anchor.png'].map(f =>
@@ -154,7 +164,7 @@ export function libraryFingerprint(library: string, kind: AssetKind, libraryId: 
 }
 
 /**
- * Copies every library entry that is not in the project yet, or in another version - the project's own pictures of it
+ * Copies every newly selected library entry - the project's own pictures of it
  * go to old/attempts first. Returns the entries copied now and the new record of all copies.
  */
 export function copyCasting(
@@ -167,19 +177,17 @@ export function copyCasting(
     const copied: CastEntry[] = []
     for (const entry of entries) {
         const key = copyKey(entry.kind, entry.id)
-        const fingerprint = libraryFingerprint(library, entry.kind, entry.libraryId)
         const was = copies[key]
-        const target = assetPaths(entry.kind, entry.id)
-        const plan = copyPlan(library, libraryLayout(entry.kind, entry.libraryId), target)
-        const there = plan.length > 0 && plan.every(file => existsSync(join(projectDir, file.to)))
-        if (!(was && was.library === entry.libraryId && was.fingerprint === fingerprint && there)) {
+        if (was?.library === entry.libraryId) {
+            next[key] = {...was}
+        } else {
             copyAsset(
                 {dir: library, layout: libraryLayout(entry.kind, entry.libraryId), label: `library:${entry.libraryId}`},
                 {dir: projectDir, layout: assetPaths(entry.kind, entry.id), archiveName: entry.id},
             )
             copied.push(entry)
+            next[key] = {library: entry.libraryId, fingerprint: libraryFingerprint(library, entry.kind, entry.libraryId)}
         }
-        next[key] = {library: entry.libraryId, fingerprint}
     }
     return {copied, copies: next}
 }
@@ -191,9 +199,8 @@ export const droppedCopies = (copies: CastingCopies, entries: CastEntry[]) =>
 /**
  * The casting of a project - the music video's (index.ts) and a film's (film.ts): casting.json written once and read
  * against the cast and the library, a role that went back to "project:" has its library pictures put away, the library
- * assets are copied in. Throws before anything is made on an entry the library does not have. `copies`: the record of the
- * copies so far; `again`: what the warning of a role that went back to "project:" says makes its texts anew. Returns the
- * library asset of every entry by copyKey, the new record of the copies, and whether anything was copied or put away.
+ * assets are copied in. Throws before anything is made on a newly selected entry the library does not have.
+ * Returns the assets with texts still to apply, the record of the copies and whether anything was copied or put away.
  */
 export async function castFromLibrary({
     dir,
@@ -210,21 +217,23 @@ export async function castFromLibrary({
 }): Promise<{entries: CastEntry[]; assets: Map<string, LibraryAsset>; copies: CastingCopies; changed: boolean}> {
     if (writeCastingOnce(dir, cast))
         log.step('Casting', styles.muted(`${CASTING_FILE} written - every character and place "project:"; "library:<id>" in it takes a library asset instead`))
-    const casting = resolveCasting(readCastingFile(dir), cast, (kind, id) => libraryIds(library, kind).includes(id))
+    const casting = resolveCasting(
+        readCastingFile(dir),
+        cast,
+        (kind, libraryId, id) => hasCastingCopy(copies, kind, id, libraryId) || libraryIds(library, kind).includes(libraryId),
+    )
     for (const warning of casting.warnings) log.warn(warning)
     if (casting.errors.length)
         throw new Error(
             `${casting.errors.join('\n')}\nNothing was made - fix ${join(dir, CASTING_FILE)} (or put the asset into the library: bun run export-asset / create-asset)`,
         )
-    // copyKey -> the library asset that plays it
-    const assets = new Map<string, LibraryAsset>()
-    for (const entry of casting.entries) assets.set(copyKey(entry.kind, entry.id), (await readLibraryAsset(library, entry.kind, entry.libraryId))!)
-    // a picture of the user's set at init (#1252): its description stands in for the look's as a library asset's does, the
-    // picture itself becomes the anchor (takeInitPictures)
-    const members = {character: cast.characters, location: cast.locations}
-    for (const own of initCastAssets(readInitCast(dir)))
-        if (members[own.kind].some(m => m.id === own.id) && !assets.has(copyKey(own.kind, own.id)))
-            assets.set(copyKey(own.kind, own.id), {kind: own.kind, id: own.id, name: own.name, description: own.description, source: own.source})
+    const imports = new Map<string, LibraryAsset>()
+    for (const entry of casting.entries) {
+        if (hasCastingCopy(copies, entry.kind, entry.id, entry.libraryId)) continue
+        const asset = await readLibraryAsset(library, entry.kind, entry.libraryId)
+        if (!asset) throw new Error(`library:${entry.libraryId} is no longer available`)
+        imports.set(copyKey(entry.kind, entry.id), asset)
+    }
     // a role that went back to "project:": the library pictures are put away, the project makes its own again
     const dropped = droppedCopies(copies ?? {}, casting.entries)
     for (const key of dropped) {
@@ -234,7 +243,19 @@ export async function castFromLibrary({
         log.warn(`${id} is "project:" again - the library pictures are put away in old/attempts; ${again(kind)}`)
     }
     const {copied, copies: next} = copyCasting(dir, library, casting.entries, copies)
-    for (const entry of copied)
-        log.step('Casting', `${styles.name(entry.id)} ${styles.muted(`← library:${entry.libraryId} - pictures copied, never rendered again`)}`)
+    for (const entry of copied) {
+        const key = copyKey(entry.kind, entry.id)
+        next[key]!.pending = imports.get(key)!
+        log.step('Casting', `${styles.name(entry.id)} ${styles.muted(`← library:${entry.libraryId} - copied into the project`)}`)
+    }
+    const assets = new Map<string, LibraryAsset>()
+    for (const [key, copy] of Object.entries(next)) if (copy.pending) assets.set(key, copy.pending)
+    // At init, a picture supplied directly by the user supplies its own description.
+    const members = {character: cast.characters, location: cast.locations}
+    for (const own of initCastAssets(readInitCast(dir))) {
+        const key = copyKey(own.kind, own.id)
+        if (members[own.kind].some(m => m.id === own.id) && !next[key])
+            assets.set(key, {kind: own.kind, id: own.id, name: own.name, description: own.description, source: own.source})
+    }
     return {entries: casting.entries, assets, copies: next, changed: copied.length > 0 || dropped.length > 0}
 }

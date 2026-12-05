@@ -4,16 +4,7 @@ import {giveStanding, type Holder, holdersOf, type Standing} from '../../cast-st
 import {writeJsonFile} from '../../json-file.ts'
 import {join} from 'node:path'
 import {toSlug} from '../../slug.ts'
-import {
-    CASTING_FILE,
-    castingAfterCastChange,
-    type CastEntry,
-    copyKey,
-    droppedCopies,
-    libraryFingerprint,
-    readCastingFile,
-    resolveCasting,
-} from '../../casting.ts'
+import {CASTING_FILE, castingAfterCastChange, type CastEntry, droppedCopies, hasCastingCopy, readCastingFile, resolveCasting} from '../../casting.ts'
 import {libraryDir, libraryIds} from '../../library.ts'
 import {withProjectLock} from '../../lock.ts'
 import {builtOn, type Character, type Location, type Project, redoAfter, type StepName} from '../../project.ts'
@@ -65,24 +56,25 @@ export async function castingRedo(target: EditorTarget): Promise<CastingRedo> {
     const library = await libraryDir()
     let resolved: ReturnType<typeof resolveCasting>
     try {
-        resolved = resolveCasting(readCastingFile(target.dir), cast, (kind, id) => libraryIds(library, kind).includes(id))
+        resolved = resolveCasting(
+            readCastingFile(target.dir),
+            cast,
+            (kind, libraryId, id) => hasCastingCopy(data.castingCopies, kind, id, libraryId) || libraryIds(library, kind).includes(libraryId),
+        )
     } catch {
         return {changes: [], redo: []} // a broken casting.json: the casting page says so, and the run stops on it
     }
     if (resolved.errors.length) return {changes: [], redo: []}
-    return castingRedoOf(target.kind, data, resolved.entries, entry => libraryFingerprint(library, entry.kind, entry.libraryId))
+    return castingRedoOf(target.kind, data, resolved.entries)
 }
 
-/** castingRedo from what casting.json resolves to: `fingerprint` is the version of the library asset an entry names. */
-export function castingRedoOf(kind: EditorKind, data: Data, entries: CastEntry[], fingerprint: (entry: CastEntry) => string): CastingRedo {
+/** Changes to casting choices that still need to be applied. */
+export function castingRedoOf(kind: EditorKind, data: Data, entries: CastEntry[]): CastingRedo {
     const copies = data.castingCopies ?? {}
-    const taken = entries.filter(entry => {
-        const was = copies[copyKey(entry.kind, entry.id)]
-        return !was || was.library !== entry.libraryId || was.fingerprint !== fingerprint(entry)
-    })
+    const taken = entries.filter(entry => !hasCastingCopy(copies, entry.kind, entry.id, entry.libraryId))
     const dropped = droppedCopies(copies, entries).map(key => key.split(':') as ['character' | 'location', string])
     const changes = [
-        ...taken.map(entry => `${entry.id} is played by library:${entry.libraryId}`),
+        ...taken.map(entry => `${entry.id} takes a project copy from library:${entry.libraryId}`),
         ...dropped.map(([, id]) => `${id} is made by the project again`),
     ]
     if (!changes.length) return {changes, redo: []}

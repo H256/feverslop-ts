@@ -39,8 +39,7 @@ const selected = computed(() => references.value.find(r => r.id === route.hash.s
 const select = (reference: EditorReference) => {
   void router.replace({hash: `#${reference.id}`})
 }
-// the stale ones that can be rendered here: not one played by the library
-const stale = computed(() => references.value.filter(r => data.value?.fresh.pictures[r.id] === 'stale' && !r.library))
+const stale = computed(() => references.value.filter(r => data.value?.fresh.pictures[r.id] === 'stale'))
 const toasts = useToasts()
 const renderStale = toasts.guard(useRenderStale())
 // the pictures not in the project's look, as the style check found them (bun run check-style, #1228)

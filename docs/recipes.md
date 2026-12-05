@@ -104,7 +104,7 @@ bun run intro <id> --from=<id>-finished-labeled-credits.mp4 --file=D:/videos/cha
    `bun run export-asset <id> kael` (and so on).
 2. In the next project, after the first run, map the roles to the library in `casting.json`:
    `{"characters": {"guitarist": "library:kael"}}`.
-3. Run again - the library pictures and descriptions are copied in and never rendered again.
+3. Run again to copy the library pictures and descriptions into the project. The copy can be edited and rendered again from the project.
 
 Best done right after a `--review` run, before the shots are planned. See [casting.json](../README.md#castingjson---who-plays-each-role)
 and [The asset library](../README.md#the-asset-library). From a picture you already have: `bun run create-asset`.

@@ -60,7 +60,7 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
     if (edited !== undefined && named.length !== 1) throw new Error('--picture-prompt goes with one picture in --only')
     const chosen = edited === undefined ? named : named.map(p => ({...p, prompt: edited}))
     // --restyle (#1228): each anchor drawn again in the look first, while it is still in place - it goes in as the anchor below
-    const restyled = new Map<string, string>()
+    const restyled = new Map<string, {file: string; style: string}>()
     if (args.restyle && !look) throw new Error('--restyle needs the look of the project - plan up to the look first')
     // the people and places set at init (#1252): judged by the style check by themselves, drawn again in the look when off - once,
     // an anchor drawn again in this look is not judged again
@@ -86,7 +86,7 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
             }
             const target = `${anchor}.restyled.png`
             await renderer.restylePicture(picture, anchor, restylePrompt(picture.kind, style), target)
-            restyled.set(picture.id, target)
+            restyled.set(picture.id, {file: target, style})
             // without --again nothing else puts the old picture and sheet away: the sheet is drawn anew from the restyled anchor
             if (!args.again) log.step('Again', `${picture.id} ${styles.muted(`- the old one is in ${putAwayPicture(picture, dir, config, true)}`)}`)
         }
@@ -112,11 +112,11 @@ export async function renderPictures(renderer: Renderer, pictures: (PictureJob &
         const drawn = restyled.get(picture.id)
         if (!drawn) continue
         const anchor = join(dir, ownPictureTarget(picture, config.sequenceSheets))
-        renameHeld(drawn, anchor)
+        renameHeld(drawn.file, anchor)
         // kept as it is from then on, like the user's own: its prompt is a note, the look is what it was drawn in
         await Bun.write(
             `${anchor}.json`,
-            JSON.stringify({...pinnedSidecar(`drawn again in the project's look from the picture before`), restyledIn: look}, null, 2),
+            JSON.stringify({...pinnedSidecar(`drawn again in the project's look from the picture before`), restyledIn: look, sheetStyle: drawn.style}, null, 2),
         )
         log.step('Restyled', `${picture.id} ${styles.muted(`- ${basename(anchor)} drawn again in the look, its sheet next`)}`)
     }

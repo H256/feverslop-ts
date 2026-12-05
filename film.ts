@@ -33,7 +33,7 @@ import {stopAfter} from './lib/stages.ts'
 import {versionStamp} from './lib/archive.ts'
 import {unknownIds} from './lib/batch.ts'
 import type {AssetKind} from './lib/asset-import.ts'
-import {applyLibraryText, castFromLibrary, copyKey} from './lib/casting.ts'
+import {applyLibraryText, castFromLibrary, copyKey, finishCastingTexts} from './lib/casting.ts'
 import {libraryDir} from './lib/library.ts'
 import {pictureAsset} from './lib/compose.ts'
 import {describeInitCast, initCastNote, missingError, missingFromCast, readInitCast, takeInitPictures} from './lib/init-cast.ts'
@@ -413,8 +413,8 @@ const cast = await reviewed(
 }
 
 /////////// 4b · CASTING - who plays each role and which picture each place has: the film's own or a library asset (casting.json,
-// as in the music video - lib/casting.ts). A library asset is copied into the film and never rendered; its description
-// stands in for the look and the description of the steps below. A narrator's voice has no picture and no entry.
+// as in the music video - lib/casting.ts). The library supplies a local copy and its initial description.
+// A narrator's voice has no picture and no entry.
 const casting = await castFromLibrary({
     dir: film.dir,
     cast: {characters: cast.characters.filter(c => !c.voiceOnly), locations: cast.locations},
@@ -556,8 +556,9 @@ const locationDescriptions = await film.step('locationDescriptions', '8b · DESC
     return descriptions
 })
 fromLibrary('location', 'locationDescriptions', locationDescriptions)
+const importedCastingTexts = finishCastingTexts(casting.copies)
+if (importedCastingTexts || libraryTextChanges.size) await film.save()
 if (libraryTextChanges.size) {
-    await film.save()
     // The base library text is already written into its step; include those steps so character state prompts refresh too.
     const redo = [...new Set([...libraryTextChanges, ...filmBuiltOn([...libraryTextChanges], film.data)])]
     log.warn(`library text changed - saved to ${film.file}; redo the steps built on the old text with: bun film.ts ${filmId} --redo=${redo.join(',')}`)

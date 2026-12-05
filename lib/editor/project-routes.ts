@@ -455,8 +455,6 @@ export const PROJECT_ROUTES: readonly Route[] = [
             const job = (await readPictureJobs(picturesFile(c.target))).find(p => p.id === c.id)
             if (!job) throw missing(`no picture ${c.id}`)
             if (job.kind === 'prop') throw invalid(`${job.name} is a prop: its picture is drawn from its description only`)
-            const library = (await readReferences(c.target)).find(r => r.id === c.id)?.library
-            if (library) throw invalid(`${job.name} is played by library:${library} - change it on the Casting page`)
             const prompt = textOf(form.get('prompt'))
             const description = textOf(form.get('description')).trim()
             const describe = form.get('describe') === 'true'

@@ -3,7 +3,8 @@ import {mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync} from '
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {restorePictureVersion} from '../archive.ts'
-import type {PictureJob, Renderer} from '../render.ts'
+import {sheetPlan, type PictureJob, type Renderer} from '../render.ts'
+import {sheetAnchor, sequenceSheetDir} from '../sequenceSheet.ts'
 import {renderPictures, type PictureRun} from './pictures.ts'
 
 const job = (id: string, more: Partial<PictureJob & {baseId: string}> = {}) => ({
@@ -87,6 +88,43 @@ test('--restyle draws the picture again in the look and keeps it, the old one pu
     expect(readFileSync(file, 'utf8')).toBe('the old picture')
     expect(JSON.parse(readFileSync(`${file}.json`, 'utf8'))).toEqual({source: 'user', pinned: true})
     expect(rendered).toEqual([{id: 'mira'}])
+})
+
+test('a restyled anchor carries the project style into its saved sheet recipe', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pictures-'))
+    const picture = job('mira', {description: 'An older woman in a black wool coat'})
+    const sheet = sequenceSheetDir('character', picture.id)
+    mkdirSync(join(dir, sheet), {recursive: true})
+    writeFileSync(join(dir, sheetAnchor(sheet)), 'old anchor')
+    const config = {...run(dir).config, sequenceSheets: true}
+    const style = 'flat 90s cel animation with inked outlines'
+    const {renderer} = fakeRenderer()
+    Object.assign(renderer, {restylePicture: async (_picture: PictureJob, _source: string, _prompt: string, target: string) => writeFileSync(target, 'comic')})
+    await renderPictures(
+        renderer,
+        [picture],
+        run(dir, {
+            config,
+            only: new Set([picture.id]),
+            args: {again: true, 'new-anchor': false, restyle: true},
+            look: 'project look',
+            pictureStyle: async () => style,
+        }),
+    )
+    const prompt = sheetPlan(picture, dir, config).sequencePrompt
+    expect(prompt).toStartWith(`Visual style throughout: ${style}`)
+    expect(prompt).toContain(picture.description)
+})
+
+test('a restyled anchor from an older project keeps its medium when redrawing the sheet', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pictures-'))
+    const picture = job('mira')
+    const sheet = sequenceSheetDir('character', picture.id)
+    mkdirSync(join(dir, sheet), {recursive: true})
+    writeFileSync(join(dir, `${sheetAnchor(sheet)}.json`), JSON.stringify({source: 'user', restyledIn: 'Flat 2D cel animation. Shot in a crowded city.'}))
+    const {sequencePrompt} = sheetPlan(picture, dir, run(dir).config)
+    expect(sequencePrompt).toStartWith('Visual style throughout: Flat 2D cel animation.')
+    expect(sequencePrompt).not.toContain('crowded city')
 })
 
 test('--restyle needs the look', async () => {

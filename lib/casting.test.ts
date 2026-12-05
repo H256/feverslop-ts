@@ -10,6 +10,7 @@ import {
     castingAfterCastChange,
     copyCasting,
     droppedCopies,
+    finishCastingTexts,
     readCastingFile,
     resolveCasting,
     writeCastingOnce,
@@ -113,13 +114,14 @@ describe('copyCasting', () => {
         expect(again.copies).toEqual(first.copies)
         expect(readdirSync(join(project, 'old/attempts'))).toHaveLength(1)
     })
-    test('another version in the library, or the copy gone from the project, copies again', () => {
+    test('changes to the library copy do not overwrite project edits', () => {
         const lib = library()
         const project = folder()
         const first = copyCasting(project, lib, entries)
         writeFileSync(join(lib, 'characters/kael-red/picture.png'), 'new sheet')
-        expect(copyCasting(project, lib, entries, first.copies).copied).toEqual(entries)
-        expect(readFileSync(join(project, 'assets/characters/lyra.png'), 'utf8')).toBe('new sheet')
+        writeFileSync(join(project, 'assets/characters/lyra.png'), 'edited project sheet')
+        expect(copyCasting(project, lib, entries, first.copies).copied).toEqual([])
+        expect(readFileSync(join(project, 'assets/characters/lyra.png'), 'utf8')).toBe('edited project sheet')
         rmSync(join(project, 'assets/characters/lyra.png'))
         const third = copyCasting(project, lib, entries, copyCasting(project, lib, [], {}).copies)
         expect(third.copied).toEqual(entries)
@@ -177,8 +179,15 @@ describe('castFromLibrary - the casting step of the music video and of a film', 
         expect(first.changed).toBe(true)
         expect(first.assets.get('character:leo')?.description).toBe('a man in red')
         expect(readFileSync(join(dir, 'assets/characters/leo.png'), 'utf8')).toBe('red')
-        const second = await castFromLibrary({dir, cast: filmCast, library: lib, copies: first.copies, again: () => ''})
+        // A run stopped after casting can finish from the copied description even if the source is gone.
+        rmSync(join(lib, 'characters/kael-red/asset.json'))
+        const second = await castFromLibrary({dir, cast: filmCast, library: lib, copies: structuredClone(first.copies), again: () => ''})
         expect(second.changed).toBe(false)
+        expect(second.assets.get('character:leo')?.description).toBe('a man in red')
+        expect(finishCastingTexts(second.copies)).toBe(true)
+        const later = await castFromLibrary({dir, cast: filmCast, library: lib, copies: second.copies, again: () => ''})
+        expect(later.changed).toBe(false)
+        expect(later.assets.has('character:leo')).toBe(false)
 
         writeFileSync(join(dir, CASTING_FILE), JSON.stringify({characters: {leo: 'project:leo'}}))
         const said: string[] = []
