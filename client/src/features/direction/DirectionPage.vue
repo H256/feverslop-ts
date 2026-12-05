@@ -22,7 +22,7 @@ import PlanVersions from './PlanVersions.vue'
 import './direction.css'
 
 /** The direction of a planned video (#839): its instructions and edits, the proposal of the language model, and the plan versions. */
-const {api, project, busy, start, changing, root} = useProject()
+const {api, project, busy, start, changing, root, loadStatus} = useProject()
 const {data: view, loading, error, reload, refresh} = usePageData(signal => api.direction(signal))
 const toasts = useToasts()
 const ask = useAsk()
@@ -45,7 +45,8 @@ const edits = () => view.value?.edits ?? []
 const changeGuarded = toasts.guard((work: () => Promise<unknown>) =>
   during(async () => {
     await work()
-    await refresh()
+    // Rules can change the next step without changing the project's snapshot.
+    await Promise.all([refresh(), loadStatus()])
   }),
 )
 const change = (work: () => Promise<unknown>) => changeGuarded(work)
