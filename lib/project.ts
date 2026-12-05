@@ -247,8 +247,8 @@ export type Project = {
     // beatId -> the floor plan of the beat and where everybody starts and ends (step 11a), each beat from the end of the one
     // before - the shots are planned from it. A beat whose blocking stayed unusable has no entry: its shots plan their own staging
     blocking?: Record<string, Blocking>
-    shotViews?: Record<string, number[]> // beatId -> per shot of the beat the view of the place's sheet (0-4, LOCATION_VIEWS) the shot is in - only with config.locationView "auto"
-    shotViewPlans?: Record<string, string> // effective direction plan used to choose each cached view
+    shotViews?: Record<string, number[]> // beatId -> per shot of the beat the view of the place's sheet (0-4, LOCATION_VIEWS), or -1 if still unchosen - only with config.locationView "auto"
+    shotViewPlans?: Record<string, string | string[]> // input hash per shot, or per beat in older projects
     shotMoments?: Record<string, BeatShots | string[]> // beatId -> the staged shots of the beat, replacing beat.moments when not --legacy-moments (string[]: a plan from before the staging)
     // clipId -> the clip's short prompt for wan2gp (#1214) - only with videoWorkflowWan2gp; asked per clip and kept in `partials` with
     // a fingerprint of the clip's prompt and pictures, so the step itself is never stored whole
