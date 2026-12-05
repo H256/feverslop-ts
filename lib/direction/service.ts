@@ -428,8 +428,7 @@ function overlay(t: DirectionTarget, d: Data, s: State, issues?: EditIssue[]) {
     for (const c of changes) {
         const before = original.get(c.shotId)
         if (!before) throw Error('invalid saved direction shot')
-        validateAfter(before.data, c.after, broughtInto(s, c.shotId))
-        put(t, copy, c.shotId, c.after)
+        put(t, copy, c.shotId, validateAfter(t.kind, before.data, c.after, broughtInto(s, c.shotId)))
     }
     return withEdits(t, d, copy, s, issues)
 }
@@ -583,7 +582,7 @@ function unwrapShot(before: Record<string, unknown>, after: unknown) {
     if (!('data' in before) && inner && typeof inner === 'object' && !Array.isArray(inner)) return inner
     return Object.fromEntries(Object.entries(a).filter(([k]) => !wrapperKeys.includes(k) || k in before))
 }
-function validateAfter(before: Record<string, unknown>, after: unknown, brought: string[] = []) {
+function validateAfter(kind: DirectionTarget['kind'], before: Record<string, unknown>, after: unknown, brought: string[] = []) {
     if (!after || typeof after !== 'object' || Array.isArray(after)) throw Error('invalid shot object')
     const a = after as Record<string, unknown>
     for (const key of new Set([...Object.keys(before), ...Object.keys(a)])) {
@@ -618,25 +617,36 @@ function validateAfter(before: Record<string, unknown>, after: unknown, brought:
         Object.entries(bp).some(([id, p]) => (p.singing === true || p.playing === true) && !ap[id])
     )
         throw Error('protected people identities')
-    for (const id of Object.keys(ap)) {
-        if (!ap[id] || typeof ap[id] !== 'object' || Array.isArray(ap[id])) throw Error('invalid person')
-        for (const key of new Set([...Object.keys(bp[id]!), ...Object.keys(ap[id]!)])) {
+    let updatedPeople: typeof ap | undefined
+    for (const [id, person] of Object.entries(ap)) {
+        if (!person || typeof person !== 'object' || Array.isArray(person)) throw Error('invalid person')
+        const previous = bp[id]!
+        for (const key of new Set([...Object.keys(previous), ...Object.keys(person)])) {
+            if (kind === 'music' && key === 'faceHidden') {
+                if (person.faceHidden === undefined && typeof previous.faceHidden === 'boolean') {
+                    updatedPeople ??= {...ap}
+                    updatedPeople[id] = {...person, faceHidden: previous.faceHidden}
+                } else if (person.faceHidden !== undefined && typeof person.faceHidden !== 'boolean') {
+                    throw Error('invalid faceHidden: expected boolean')
+                }
+                continue
+            }
             // Creative movement/pose fields may change; performance flags and all other structured facts stay.
             // a flag that is false says what a missing one says: "singing": false written for someone brought in is no change (#795)
             const fact = (value: unknown) => (value === false ? null : (value ?? null))
-            if (!['frame', 'motion', 'state', 'facing', 'plays'].includes(key) && hash(fact(bp[id]![key])) !== hash(fact(ap[id]![key])))
+            if (!['frame', 'motion', 'state', 'facing', 'plays'].includes(key) && hash(fact(previous[key])) !== hash(fact(person[key])))
                 throw Error(`protected person field ${key}`)
             if (
                 ['frame', 'motion', 'state', 'facing', 'plays'].includes(key) &&
-                ap[id]![key] !== undefined &&
-                (typeof ap[id]![key] !== 'string' || !(ap[id]![key] as string).trim())
+                person[key] !== undefined &&
+                (typeof person[key] !== 'string' || !(person[key] as string).trim())
             )
                 throw Error('invalid person motion')
-            if (key === 'facing' && ap[id]![key] !== undefined && !['left', 'right', 'camera', 'away'].includes(ap[id]![key] as string))
+            if (key === 'facing' && person[key] !== undefined && !['left', 'right', 'camera', 'away'].includes(person[key] as string))
                 throw Error('invalid facing: left, right, camera or away')
         }
     }
-    return a
+    return updatedPeople ? {...a, people: updatedPeople} : a
 }
 function localContext(t: DirectionTarget, d: Data, selected: DirectionShot[]) {
     return shapeOf(t).localContext(d, new Set(selected.map(s => s.groupId)), new Set(selected.flatMap(s => s.characters)))
@@ -667,6 +677,7 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
             try {
                 const raw = await run(
                     directionPrompt({
+                        kind: t.kind,
                         rules,
                         selected: selected.map(shot => ({...shot, ruleIds: rules.filter(rule => matches(rule, shot)).map(rule => rule.id)})),
                         context: localContext(t, d, selected),
@@ -698,7 +709,7 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                     const sh = selected.find(sh => sh.id === c?.shotId)
                     if (!sh || seen.has(c.shotId)) throw Error('unknown or duplicate shot')
                     seen.add(c.shotId)
-                    return {shotId: c.shotId, before: sh.data, after: validateAfter(sh.data, unwrapShot(sh.data, c.after))}
+                    return {shotId: c.shotId, before: sh.data, after: validateAfter(t.kind, sh.data, unwrapShot(sh.data, c.after))}
                 })
                 // whoever the director brought into a shot (#792) stays in it, with a place: the model may leave others out, not them
                 for (const sh of selected) {
@@ -751,7 +762,7 @@ export async function takeDirection(t: DirectionTarget, {despiteConflicts = fals
         for (const c of p.changes) {
             const before = all.find(sh => sh.id === c.shotId)
             if (!before) throw Error('unknown shot')
-            validateAfter(before.data, c.after, broughtInto(s, c.shotId))
+            c.after = validateAfter(t.kind, before.data, c.after, broughtInto(s, c.shotId))
         }
         // Keep a baseline and complete overlays so removing a rule never implicitly undoes prior accepted action.
         if (!s.versions.some(v => v.sourceFingerprint === p.sourceFingerprint && v.id.startsWith('baseline-')))
