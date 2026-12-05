@@ -79,6 +79,6 @@ export function timelineContext(timeline: Timeline, actions: ClipActions, review
     review,
   }
 }
-export type TimelineContext = ReturnType<typeof timelineContext>
+type TimelineContext = ReturnType<typeof timelineContext>
 export const TimelineService = defineService<TimelineContext>('timeline')
 export const useTimeline = TimelineService.use

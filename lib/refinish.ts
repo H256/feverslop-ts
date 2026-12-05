@@ -1,3 +1,4 @@
+import {REFINISH_PRESET_NAMES, REFINISH_UPSCALE_VALUES, type RefinishPreset, type RefinishUpscale} from '../shared/refinish.ts'
 import {FPS} from './frames.ts'
 import {runProcess} from './process.ts'
 import {produceMedia} from './media-file.ts'
@@ -15,8 +16,8 @@ export function completeDerivative(file: string): boolean {
 // A project made before larger clips, 48 fps and the finish gets them afterwards, from the clips it has (tools/refinish.ts). No plan run: on an old project
 // that would generate new steps and change prompts. Nothing it has is overwritten: every variant has a folder of its own, its final videos names of their own.
 
-export type Upscale = 'none' | 'refine' | 'latent' | 'model'
-export type RefinishOptions = {
+export type Upscale = RefinishUpscale
+type RefinishOptions = {
     upscale: Upscale
     size: string // fullhd, 2x or WxH
     model: string // upscale: model - a file in models/upscale_models/
@@ -27,7 +28,7 @@ export type RefinishOptions = {
 
 export const DEFAULTS: RefinishOptions = {upscale: 'none', size: 'fullhd', model: 'RealESRGAN_x2plus.pth', denoise: 0.2, fps: 24, finish: false}
 
-export const PRESETS: Record<string, Partial<RefinishOptions>> = {
+export const PRESETS: Record<RefinishPreset, Partial<RefinishOptions>> = {
     grade: {finish: true},
     smooth: {fps: 48, finish: true},
     fullhd: {upscale: 'refine', size: 'fullhd', fps: 48, finish: true},
@@ -69,12 +70,16 @@ export function readOptions(values: {
     fps?: string
     finish?: boolean
 }): RefinishOptions {
-    if (values.preset !== undefined && !(values.preset in PRESETS)) throw new Error(`--preset: "${values.preset}" - use ${Object.keys(PRESETS).join(', ')}`)
-    const o: RefinishOptions = {...DEFAULTS, ...(values.preset ? PRESETS[values.preset] : {})}
+    const preset = REFINISH_PRESET_NAMES.find(name => name === values.preset)
+    if (values.preset !== undefined && !preset) throw new Error(`--preset: "${values.preset}" - use ${REFINISH_PRESET_NAMES.join(', ')}`)
+    const o: RefinishOptions = {...DEFAULTS, ...(preset ? PRESETS[preset] : {})}
     if (values.upscale !== undefined) {
-        if (!['none', 'refine', 'latent', 'model'].includes(values.upscale))
-            throw new Error(`--upscale: "${values.upscale}" - use none, refine, latent or model`)
-        o.upscale = values.upscale as Upscale
+        const upscale = REFINISH_UPSCALE_VALUES.find(value => value === values.upscale)
+        if (!upscale) {
+            const choices = `${REFINISH_UPSCALE_VALUES.slice(0, -1).join(', ')} or ${REFINISH_UPSCALE_VALUES.at(-1)}`
+            throw new Error(`--upscale: "${values.upscale}" - use ${choices}`)
+        }
+        o.upscale = upscale
     }
     if (values.size !== undefined) o.size = values.size
     targetSize(o.size, 16, 9)

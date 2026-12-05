@@ -11,7 +11,7 @@ import type {useProject} from '../project/session'
 import {castDraft, newMember, type CastDraft} from './forms'
 
 type Project = ReturnType<typeof useProject>
-export type CastingPageData = {casting: CastingView; cast: CastView | null; pending: CastingRedo}
+type CastingPageData = {casting: CastingView; cast: CastView | null; pending: CastingRedo}
 
 /**
  * The cast by hand on the Casting page (#1007: out of the page, which held five dialog flows and their draft): the draft of names, roles

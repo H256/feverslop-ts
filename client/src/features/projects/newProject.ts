@@ -2,9 +2,9 @@ import type {MachineCheck, NewProject} from '../../../../shared/workspace'
 import {type CastRefDraft, castProblem, castRequest} from './castRefs'
 
 /** Who sings on screen (#939): picked from the song by the plan, nobody, or these people - `--singers=auto`, none, or the names. */
-export type SingersMode = 'auto' | 'nobody' | 'names'
+type SingersMode = 'auto' | 'nobody' | 'names'
 /** A song chosen in the form and sent to the server: its name as it was, its size - `song` holds where the server put it. */
-export type SentSong = {name: string; bytes: number}
+type SentSong = {name: string; bytes: number}
 
 /** The form of a new music video: a song there is, one of the library, or one still to be made from an idea. */
 export type NewProjectDraft = {

@@ -43,6 +43,7 @@ describe('what is asked for', () => {
     test('what cannot be is refused', () => {
         expect(() => readOptions({})).toThrow('nothing to do')
         expect(() => readOptions({preset: 'huge'})).toThrow('--preset')
+        expect(() => readOptions({preset: 'constructor', finish: true})).toThrow('--preset')
         expect(() => readOptions({upscale: 'magic'})).toThrow('--upscale')
         expect(() => readOptions({finish: true, size: 'big'})).toThrow('--size')
         expect(() => readOptions({upscale: 'refine', denoise: '0'})).toThrow('--denoise')

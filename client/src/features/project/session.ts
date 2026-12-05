@@ -117,7 +117,7 @@ export function createProjectSession(kind: ProjectKind, id: string, deps: {run: 
     loadStatus,
   }
 }
-export type ProjectSession = ReturnType<typeof createProjectSession>
+type ProjectSession = ReturnType<typeof createProjectSession>
 export const ProjectService = defineService<ProjectSession>('project')
 
 /** A page of a project: its session, with the snapshot that ProjectLayout has loaded before any page is shown. */

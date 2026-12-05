@@ -4,8 +4,8 @@ import {matchesText} from '../../lib/search'
 export const PAGE_SIZE = 24
 export const KINDS = [{value: 'all', label: 'All'}, {value: 'music', label: 'Music videos'}, {value: 'film', label: 'Films'}] as const
 export const STATES = [{value: 'all', label: 'Any state'}, {value: 'running', label: 'Running'}, {value: 'failed', label: 'Failed'}, {value: 'unfinished', label: 'Unfinished'}, {value: 'done', label: 'Done'}] as const
-export type KindFilter = typeof KINDS[number]['value']
-export type StateFilter = typeof STATES[number]['value']
+type KindFilter = typeof KINDS[number]['value']
+type StateFilter = typeof STATES[number]['value']
 export type ListFilter = {text: string, kind: KindFilter, state: StateFilter, page: number}
 
 /** What a project's state counts as, for the filter: from what the list says, nothing is hashed for it. */

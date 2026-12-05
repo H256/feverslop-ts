@@ -5,7 +5,7 @@ import {stateOf} from './clips'
  * The storyboard (#1194): the clips as large cards, in rows under their beat - or under their section or scene where the project has
  * no beats. A row says how many of its clips are rendered and current, and how long it is.
  */
-export type BoardRow = {id: string; label: string; title?: string; text?: string; clips: EditorClip[]; seconds: number; done: number}
+type BoardRow = {id: string; label: string; title?: string; text?: string; clips: EditorClip[]; seconds: number; done: number}
 
 /** A beat's number as the timeline's Beats lane shows it: beat-07 is 7. */
 export const beatNumber = (id: string) => id.replace(/^beat-0*/, '')

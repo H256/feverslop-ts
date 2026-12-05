@@ -9,7 +9,7 @@ import {defineService} from '../../services/service'
  */
 // board: the storyboard (#1194) in the place of the monitor - large cards of the clips under their beats
 export type LaneKey = 'player' | 'board' | 'groups' | 'beats' | 'wave' | 'lines' | 'cast'
-export type Lanes = Record<LaneKey, boolean>
+type Lanes = Record<LaneKey, boolean>
 const KEY = 'timeline.lanes'
 const read = (): Partial<Lanes> => {
   try {
