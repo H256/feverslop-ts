@@ -19,7 +19,9 @@ const c = computed(() => props.draft.changes.value)
 const characterOf = (id: string) => props.view.characters.find(ch => ch.id === id)
 const others = computed(() => props.view.characters.filter(ch => !props.draft.pool.value.includes(ch.id)))
 const clipsOf = (id: string) => plural(characterOf(id)?.clips.length ?? 0, 'clip')
-const blocked = computed(() => (c.value.empty.length ? `${plural(c.value.empty.length, 'line')} without a singer` : busy.value ? 'A run is going on' : ''))
+const blocked = computed(() =>
+  c.value.incomplete.length ? `${plural(c.value.incomplete.length, 'split line')} with an unassigned part` : busy.value ? 'A run is going on' : '',
+)
 const effects = computed(() => {
   const {replanned, newSingers, formerSingers, clips, added, unplaced} = c.value
   const nameOf = props.draft.nameOf
@@ -46,7 +48,7 @@ const add = (event: Event) => {
 <template>
   <div>
     <h2>Singers</h2>
-    <p class="muted u-mb-2">The lead first. A line can be sung by several at once (a duet, a chorus), or change its singer between two words.</p>
+    <p class="muted u-mb-2">A line can have no singer, several singers at once, or change singers between two words.</p>
     <div v-for="(id, n) in draft.pool.value" :key="id" class="singer" :style="{'--h': draft.hueOf(id)}">
       <MediaThumb
         :media="characterOf(id)?.picture"
@@ -84,14 +86,14 @@ const add = (event: Event) => {
       @plan="$emit('plan')"
     >
       <template #warning>
-        <CalloutBox v-if="c.empty.length" kind="error" as="div">
-          Every line and part needs a singer:
+        <CalloutBox v-if="c.incomplete.length" kind="error" as="div">
+          Assign every part of these split lines or clear the whole line:
           {{
-            c.empty
+            c.incomplete
               .map(l => `"${l.text}"`)
               .slice(0, 3)
               .join(', ')
-          }}{{ c.empty.length > 3 ? ' …' : '' }}
+          }}{{ c.incomplete.length > 3 ? ' …' : '' }}
         </CalloutBox>
       </template>
     </PlanChanges>

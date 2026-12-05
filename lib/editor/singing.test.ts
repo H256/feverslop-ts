@@ -95,10 +95,47 @@ describe('applySinging - who sings which line, set by hand', () => {
         expect(Object.keys(data.partials.shotMoments!)).toEqual(['b2'])
     })
 
-    test('refuses what is not there: an unknown line, a character not in the cast, a line without a singer', () => {
+    test('clearing a line preserves its timing and invalidates its beat', () => {
+        const data = project()
+        const timing = structuredClone(data.lyricsTiming)
+        const result = applySinging(data, {lines: [{line: 0, singers: []}]}, requests)
+        expect(result).toEqual({changed: [0], replanned: ['b1'], added: [], newSingers: [], formerSingers: [], staleClips: ['c-1', 'c-2']})
+        expect(data.lyricsTiming).toEqual(timing)
+        expect(singingView('/nowhere', data, requests)!.lines[0]!.singers).toEqual([])
+    })
+
+    test('an unassigned line can be reassigned after the clip request drops its vocals', () => {
+        const data = project()
+        data.singing!.lines[0]!.singers = []
+        data.timeline = {
+            maxClipSec: 8,
+            barsPerSlot: 4,
+            aligned: true,
+            sections: [],
+            slots: [
+                {
+                    id: 'c-1',
+                    index: 0,
+                    section: 'Verse',
+                    start: 0,
+                    end: 2,
+                    bars: 4,
+                    energy: 0.3,
+                    lyrics: [],
+                    vocals: [{line: 0, text: 'line 0', start: 0, end: 1.5, words: []}],
+                },
+            ],
+        }
+        data.mapping = [{slotId: 'c-1', beatId: 'b1'}]
+        const replanned = [{...requests[0]!, vocals: []}, ...requests.slice(1)]
+        expect(singingView('/nowhere', data, replanned)!.lines[0]!.beats).toEqual(['b1'])
+        expect(applySinging(data, {lines: [{line: 0, singers: ['ben']}]}, replanned).replanned).toEqual(['b1'])
+    })
+
+    test('refuses an unknown line, an unknown character or a malformed singer list', () => {
         expect(() => applySinging(project(), {lines: [{line: 9, singers: ['ann']}]}, requests)).toThrow('no sung line 9')
         expect(() => applySinging(project(), {lines: [{line: 0, singers: ['zed']}]}, requests)).toThrow('not in the cast: zed')
-        expect(() => applySinging(project(), {lines: [{line: 0, singers: []}]}, requests)).toThrow('needs a singer')
+        expect(() => applySinging(project(), {lines: [{line: 0}]} as Parameters<typeof applySinging>[1], requests)).toThrow('singers must be a list')
         expect(() => applySinging({}, {lines: []}, requests)).toThrow('nobody sings')
     })
 })

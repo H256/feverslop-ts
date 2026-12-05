@@ -9,6 +9,7 @@ export type Part = {from: number; singers: Set<string>}
 export const partsOfView = (line: SingingLine): Part[] =>
   (line.parts ?? [{from: 0, singers: line.singers}]).map(p => ({from: p.from, singers: new Set(p.singers)}))
 export const singersOf = (parts: Part[]) => new Set(parts.flatMap(p => [...p.singers]))
+export const hasUnassignedPart = (parts: Part[]) => parts.some(p => !p.singers.size) && parts.some(p => p.singers.size)
 
 /** As the server keeps them: neighbours with the same singers are one part, and the first starts at word 0. */
 export function kept(parts: Part[]): SingingPart[] {
@@ -71,7 +72,7 @@ export function changesOf(view: SingingView, partsOf: (line: SingingLine) => Par
     formerSingers,
     replanned: beats.filter(b => beatOf(b)?.planned),
     clips: [...new Set([...beats.flatMap(b => beatOf(b)?.clips ?? []), ...[...newSingers, ...formerSingers].flatMap(clipsOf)])].sort(),
-    empty: view.lines.filter(l => partsOf(l).some(p => !p.singers.size)),
+    incomplete: lines.filter(l => hasUnassignedPart(partsOf(l))),
     unplaced: lines.filter(l => !l.beats.length),
   }
 }

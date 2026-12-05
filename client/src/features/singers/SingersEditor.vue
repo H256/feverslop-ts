@@ -111,8 +111,9 @@ onMounted(() => {
     <PageBar title="Who sings which line">
       <SegmentedControl v-model="filter" :options="FILTERS" label="Lines shown" />
       <span class="muted u-small"
-        ><kbd>1</kbd>–<kbd>{{ Math.min(9, draft.pool.value.length) }}</kbd> a singer · <kbd>←</kbd><kbd>→</kbd> part · <kbd>↑</kbd><kbd>↓</kbd> line ·
-        <kbd>Space</kbd> listen · click between two words: the singer changes there</span
+        ><template v-if="draft.pool.value.length"
+          ><kbd>1</kbd>–<kbd>{{ Math.min(9, draft.pool.value.length) }}</kbd> a singer · </template
+        ><kbd>←</kbd><kbd>→</kbd> part · <kbd>↑</kbd><kbd>↓</kbd> line · <kbd>Space</kbd> listen · click between two words: the singer changes there</span
       >
     </PageBar>
     <div v-for="section in sections" :key="`${section.name}:${section.lines[0]!.line}`" class="sung-section">

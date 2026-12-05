@@ -244,6 +244,16 @@ test('singers: a singer added by key, and the change saved with what it does', a
   await expect.poll(() => posted.find(p => p.path === 'singing')?.body).toEqual({lines: [{line: 0, singers: ['ann', 'ben']}]})
 })
 
+test('singers: removing the only singer of a line can be saved', async ({page}) => {
+  await page.goto(`${base}/p/music/demo/singers#line-0`)
+  await page.locator('#line-0').getByRole('button', {name: /Ann/}).click()
+  const save = page.getByRole('button', {name: 'Save', exact: true})
+  await expect(save).toBeEnabled({timeout: 2000})
+  await expect(page.getByRole('button', {name: 'Save and plan', exact: true})).toBeEnabled()
+  await save.click()
+  await expect.poll(() => posted.find(p => p.path === 'singing')?.body).toEqual({lines: [{line: 0, singers: []}]})
+})
+
 test('timing: a line moved by key, undone, moved again and saved', async ({page}) => {
   await page.goto(`${base}/p/music/demo/timing`)
   const editorBox = page.locator('.tedit')

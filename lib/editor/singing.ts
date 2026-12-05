@@ -24,16 +24,21 @@ const clipsWith = (requests: Request[], id: string) => requests.filter(c => c.as
 
 const readJson = <T>(file: string): T | undefined => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined)
 
-/** Per sung line, the beats and clips it is sung in - from the clip requests, as the plan has them now. */
-function whereSung(requests: Request[]) {
+/** Include timeline slots so a line can be reassigned even after its vocals were left out of the clip requests. */
+function whereLinesOccur(data: Project, requests: Request[]) {
     const found = new Map<number, {beats: Set<string>; clips: Set<string>}>()
-    for (const clip of requests)
-        for (const v of clip.vocals ?? []) {
-            const at = found.get(v.line) ?? {beats: new Set(), clips: new Set()}
-            at.beats.add(clip.beatId)
-            at.clips.add(clip.id)
-            found.set(v.line, at)
-        }
+    const add = (line: number, beat: string, clip: string) => {
+        const at = found.get(line) ?? {beats: new Set(), clips: new Set()}
+        at.beats.add(beat)
+        at.clips.add(clip)
+        found.set(line, at)
+    }
+    for (const clip of requests) for (const v of clip.vocals ?? []) add(v.line, clip.beatId, clip.id)
+    const beatsBySlot = new Map(data.mapping?.map(m => [m.slotId, m.beatId]))
+    for (const slot of data.timeline?.slots ?? []) {
+        const beat = beatsBySlot.get(slot.id)
+        if (beat) for (const v of slot.vocals ?? []) add(v.line, beat, slot.id)
+    }
     return found
 }
 
@@ -42,7 +47,7 @@ export function singingView(dir: string, data: Project, requests: Request[]): Si
     if (!singing) return undefined
     const characters = data.cast?.characters ?? []
     const timing = new Map((data.lyricsTiming?.lines ?? []).map(l => [l.line, l]))
-    const sung = whereSung(requests)
+    const sung = whereLinesOccur(data, requests)
     const beats = data.beats ?? []
     const planned = (id: string) => data.shotMoments?.[id] !== undefined
     const versioned = (file: string) => (existsSync(join(dir, file)) ? {file, v: Math.round(statSync(join(dir, file)).mtimeMs)} : undefined)
@@ -110,8 +115,8 @@ export function applySinging(data: Project, change: SingingChange, requests: Req
         if (entry.parts?.length && !wordsOf(entry.line)) throw new Error(`line ${entry.line + 1} has no word times - its singer cannot change within it`)
         const parts = normalizeParts(entry.parts, wordsOf(entry.line))
         // parts that come to one (the split taken back, or all parts by the same singers): the line is sung by theirs
-        const singers = entry.parts?.length ? singersOfParts(parts ?? entry.parts) : [...new Set(Array.isArray(entry.singers) ? entry.singers : [])]
-        if (!singers.length) throw new Error(`line ${entry.line + 1} needs a singer`)
+        if (!entry.parts?.length && !Array.isArray(entry.singers)) throw new Error(`line ${entry.line + 1}: singers must be a list`)
+        const singers = entry.parts?.length ? singersOfParts(parts ?? entry.parts) : [...new Set(entry.singers)]
         const unknown = singers.filter(id => !characters.some(c => c.id === id))
         if (unknown.length) throw new Error(`not in the cast: ${unknown.join(', ')}`)
         wanted.set(entry.line, {singers, ...(parts ? {parts} : {})})
@@ -135,7 +140,7 @@ export function applySinging(data: Project, change: SingingChange, requests: Req
     result.newSingers = data.singing.singers.filter(id => !singing.singers.includes(id))
     result.formerSingers = singing.singers.filter(id => !used.has(id))
 
-    const sung = whereSung(requests)
+    const sung = whereLinesOccur(data, requests)
     const beats = new Set(changed.flatMap(line => [...(sung.get(line)?.beats ?? [])]))
     for (const beatId of beats) {
         const beat = data.beats?.find(b => b.id === beatId)
