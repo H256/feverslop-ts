@@ -209,6 +209,17 @@ describe('a piece of a fight clip names only the people it has pictures for', ()
         expect(clip.prompt).toContain('<Subject 2> (Greta) and <Subject 3> (Orcs) keep their lips together and still, silent.')
         expect(clip.prompt).not.toContain('eyes and brows')
     })
+    test('a line cleared in Singers is not injected as a lyric timing cue', () => {
+        const base = input(false)
+        const text = 'A line from the unsung verse'
+        const vocals = [{line: 0, text, start: 0.2, end: 1.8, words: []}]
+        const slots = [{...base.slots[0]!, lyrics: [text], vocals}]
+        const singing = {singers: ['greta'], lines: [{line: 0, text, singers: []}]}
+        const [clip] = buildClipRequests({...base, slots, singing, stemsAvailable: true})
+        expect(clip!.vocals ?? []).toEqual([])
+        expect(clip!.prompt).not.toContain(text)
+        expect(buildClipRequests({...base, slots})[0]!.prompt).toContain(text)
+    })
     // a silent singer seen from behind, walking away in a wide shot: lips named turned him to the lens, walking backwards
     test('in a wide shot a silent singer is silent, without lips; closer the lips stay together', () => {
         const sized = (size: 'wide' | 'medium') => {
