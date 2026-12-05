@@ -114,6 +114,7 @@ export const RENDER_ACTIONS = new Set<RunAction['type']>([
     'repeat',
     'next',
     'leak-scan',
+    'check',
     'texture-chains',
     'check-joins',
     'check-style',

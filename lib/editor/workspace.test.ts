@@ -401,6 +401,20 @@ describe('a run', () => {
         for (let i = 0; i < 200 && !done(); i++) await Bun.sleep(25)
         expect(done()).toBe(true)
     }
+    test('the workspace starts the music plan and clip check', async () => {
+        const project = target('run-check')
+        write(join(project.dir, 'project.json'), {shotMoments: {beat: {shots: [{action: ''}]}}})
+        write(join(project.dir, 'output/clips/slot-001.json'), {id: 'slot-001', beatId: 'beat', shots: [{at: 0}]})
+        const runs = new RunControl()
+        const response = await editorHandler(runs)(
+            new Request('http://localhost/p/music/run-check/api/run', {method: 'POST', body: JSON.stringify({action: {type: 'check'}})}),
+        )
+        expect(await response.json()).toMatchObject({run: {command: 'bun tools/check.ts run-check'}})
+        expect(response.status).toBe(200)
+        await until(() => runs.current(project)?.running === false)
+        expect(runs.current(project)).toMatchObject({code: 0})
+        await until(() => runs.lines(project, 0).lines.some(line => line.includes('Shot 1 has no action')))
+    })
     test('its lines can be followed, and how it ended is known', async () => {
         script('index.ts', `console.log('one'); console.error('two'); process.stdout.write('three'); process.exit(3)`)
         const runs = new RunControl(join(root, 'fake'))
