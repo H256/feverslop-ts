@@ -50,6 +50,8 @@ const id = (value: string) => encodeURIComponent(value)
 export function projectApi(root: string) {
   const get = <T>(path: string, signal?: AbortSignal) => getJson<T>(`${root}/api/${path}`, signal)
   const post = <T>(path: string, body: unknown) => postJson<T>(`${root}/api/${path}`, body)
+  // These endpoints replace entire collections, including untouched saved instructions and edits.
+  const postDirection = <T>(path: string, body: unknown) => postJson<T>(`${root}/api/${path}`, body, {preserveText: true})
   // The rules and edits as last read or saved (#990): a save says what it was made from, and the server refuses it when another tab or
   // an older view changed them since - nothing another one saved is replaced without notice.
   let seenRules: string | undefined
@@ -107,11 +109,13 @@ export function projectApi(root: string) {
     cast: (signal?: AbortSignal) => get<{cast: CastView | null}>('cast', signal),
     book: (signal?: AbortSignal) => get<BookView>('book', signal),
     direction: async (signal?: AbortSignal) => remember(await get<DirectionView>('direction', signal)),
-    saveDirection: async (rules: DirectionRule[]) => remember(await post<DirectionView>('direction', {rules, basedOn: seenRules})),
+    saveDirection: async (rules: DirectionRule[]) => remember(await postDirection<DirectionView>('direction', {rules, basedOn: seenRules})),
     // rebuild: the server builds the clip prompts again in the same request and answers with the run it started (#830) - for the
     // edits only when none of them waits for its words
     saveDirectionEdits: async (edits: DirectionEdit[], rebuild?: {servers?: string[]}) =>
-      remember(await post<DirectionView & {run?: RunInfo}>('direction/edits', {edits, basedOn: seenEdits, ...(rebuild ? {rebuild: true, ...rebuild} : {})})),
+      remember(
+        await postDirection<DirectionView & {run?: RunInfo}>('direction/edits', {edits, basedOn: seenEdits, ...(rebuild ? {rebuild: true, ...rebuild} : {})}),
+      ),
     takeDirection: async (despiteConflicts: boolean, rebuild: {servers?: string[]}) =>
       remember(await post<DirectionView & {run?: RunInfo}>('direction/take', {despiteConflicts, rebuild: true, ...rebuild})),
     // rebuild: given when people were taken out for the proposal to write - dropped, the prompts are built now (#830)

@@ -225,11 +225,17 @@ test('look: one text changed and one written anew, saved together', async ({page
 test('references: a picture rendered again with its edited prompt', async ({page}) => {
   await page.goto(`${base}/p/music/demo/references`)
   await expect(page.getByRole('heading', {name: 'Ann', level: 2}).last()).toBeVisible()
-  await page.getByRole('textbox', {name: 'Prompt'}).fill('Ann in blue')
+  await page.getByRole('textbox', {name: 'Prompt'}).fill('  Ann in blue\n\nSoft light.\n')
   await page.getByRole('button', {name: 'Render again'}).click()
   await expect(dialog(page)).toContainText('The edited prompt is kept with this picture')
   await dialog(page).getByRole('button', {name: 'Render it'}).click()
-  await expect.poll(() => posted.find(p => p.path === 'references/ann/rerender')?.body).toEqual({newAnchor: false, prompt: 'Ann in blue', servers: ['gpu']})
+  await expect
+    .poll(() => posted.find(p => p.path === 'references/ann/rerender')?.body)
+    .toEqual({
+      newAnchor: false,
+      prompt: 'Ann in blue\n\nSoft light.',
+      servers: ['gpu'],
+    })
 })
 
 test('singers: a singer added by key, and the change saved with what it does', async ({page}) => {
@@ -396,10 +402,11 @@ test('references: your own picture goes up as the anchor, with a description wri
   await expect(dialog(page).getByRole('img', {name: 'The picture picked'})).toBeVisible()
   await expect(dialog(page).getByLabel('Prompt of the picture')).toHaveValue('Ann in red')
   await dialog(page).getByLabel('Description', {exact: true}).selectOption('text')
-  await dialog(page).getByLabel('Description text').fill('a woman in a green coat')
+  await dialog(page).getByLabel('Description text').fill('  a woman in a green coat\n')
   await dialog(page).getByRole('button', {name: 'Put it in'}).click()
   await expect.poll(() => posted.find(p => p.path === 'references/ann/own-anchor')?.body).toContain('a woman in a green coat')
   const form = String(posted.find(p => p.path === 'references/ann/own-anchor')!.body)
+  expect(form).toMatch(/name="description"\r?\n\r?\na woman in a green coat\r?\n--/)
   expect(form).toContain('filename="mine.png"')
   expect(form).toContain('name="servers"')
   expect(form).not.toContain('name="describe"')
