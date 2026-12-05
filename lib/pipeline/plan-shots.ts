@@ -5,7 +5,7 @@ import {beatBoundPair, likeness, MAYBE_SAME, mergeClearRepeats, mergePairs, merg
 import {STEM_NAMES} from '../cast-stems.ts'
 import {playerStemPowers} from './stem-power.ts'
 import {applyDirectionOverlay, directionNotTaken, directionPlanNotes, directionPlanRules, dropStaleEdits, recordPlannedDirection} from '../direction/service.ts'
-import {directionViewCache} from '../direction/views.ts'
+import {directionViewCache, shotViewInput} from '../direction/views.ts'
 import {formatTime} from '../frames.ts'
 import {ask, askJson, llmMap, type AskOptions} from '../llm.ts'
 import {log, styles} from '../log.ts'
@@ -682,8 +682,6 @@ export async function planShots(run: ShotRun) {
     const viewCache = directionViewCache(shotMoments, directedMoments, project.data.shotViews ?? viewsKept, project.data.shotViewPlans)
     const viewsBefore = viewCache.kept
     if (viewCache.invalidated) delete project.data.shotViews
-    if (viewsBefore && shotMoments && beats.some(b => shotMoments[b.id] && viewsBefore[b.id]?.length !== asBeatShots(shotMoments[b.id]!).shots.length))
-        delete project.data.shotViews
     const shotViews =
         shotMoments && locationView === 'auto'
             ? await project.step('shotViews', '11c · CHOOSING THE VIEW OF THE PLACE PER SHOT', async () => {
@@ -691,18 +689,21 @@ export async function planShots(run: ShotRun) {
                   const answers = await llmMap(beats, async (beat): Promise<number[] | undefined> => {
                       const plan = directedMoments?.[beat.id] && asBeatShots(directedMoments[beat.id]!)
                       if (!plan) return undefined
-                      const kept = viewsBefore?.[beat.id]
-                      if (kept?.length === plan.shots.length) return kept
+                      const kept = viewsBefore[beat.id]!
+                      const missing = kept.flatMap((pick, index) => (pick === undefined ? [index] : []))
+                      const views = kept.map(pick => pick ?? -1)
+                      if (!missing.length) return views
                       const answer = await askJson<{views: unknown[]}>({
-                          input: `A place is shown to the video model as a reference with five views of it. For every shot below choose the view the shot is in: the one that shows the part of the place the camera of the shot looks at, from the side it stands on. Different shots may be in different views; a shot that moves to another side of the place is in the view it starts in.
+                          input: `A place is shown to the video model as a reference with five views of it. For the requested shots choose the view the shot is in: the one that shows the part of the place the camera of the shot looks at, from the side it stands on. Different shots may be in different views; a shot that moves to another side of the place is in the view it starts in.
     views (number: what it shows):
     ${LOCATION_VIEWS.map((v, n) => `${n}: ${v}${locationLayouts[beat.locationId]?.views[n] ? ` - ${locationLayouts[beat.locationId]!.views[n]}` : ''}`).join('\n')}
 
     The place: ${plan.staging ?? beat.summary}
     shots:
-    ${JSON.stringify(plan.shots.map((s, n) => ({shot: n, framing: s.framing, camera: s.camera, view: s.view, action: s.action})))}
+    ${JSON.stringify(plan.shots.map((s, n) => ({shot: n, ...shotViewInput(s)})))}
 
-    Answer only with JSON: {"views": [one number from 0 to ${LOCATION_VIEWS.length - 1} per shot, in order]} - exactly ${plan.shots.length} numbers.`,
+    Choose only for shots ${missing.join(', ')}, in that order. The other shots are context.
+    Answer only with JSON: {"views": [one number from 0 to ${LOCATION_VIEWS.length - 1} per requested shot]} - exactly ${missing.length} numbers.`,
                           instructions: 'You are a music video director who chooses the view of a place for each shot. Answer only with JSON.',
                           // a few numbers per beat: 18.6 min of thinking for the 14 beats of tides-of-eternal-flame, 27 s without it, the
                           // picks differing only where the camera of a shot sits between two views
@@ -714,21 +715,20 @@ export async function planShots(run: ShotRun) {
                               properties: {
                                   views: {
                                       type: 'array',
-                                      minItems: plan.shots.length,
-                                      maxItems: plan.shots.length,
+                                      minItems: missing.length,
+                                      maxItems: missing.length,
                                       items: {type: 'integer', minimum: 0, maximum: LOCATION_VIEWS.length - 1},
                                   },
                               },
                           },
                       }).catch((e: unknown) => {
-                          log.warn(`${beat.id}: the answer for the views is unusable (${messageOf(e)}) - its shots are in the first view`)
+                          log.warn(`${beat.id}: the answer for the views is unusable (${messageOf(e)})`)
                           return undefined
                       })
-                      // not stored: the beat is asked again on the next run instead of keeping the first view for good
-                      if (!answer) return undefined
-                      const views = plan.shots.map((_, n) => {
-                          const v = Number(answer?.views?.[n])
-                          return Number.isInteger(v) && v >= 0 && v < LOCATION_VIEWS.length ? v : 0
+                      // Missing answers use the sheet for this run and will be asked for again. Keep the other views.
+                      missing.forEach((index, answerIndex) => {
+                          const view = answer?.views?.[answerIndex]
+                          if (typeof view === 'number' && Number.isInteger(view) && view >= 0 && view < LOCATION_VIEWS.length) views[index] = view
                       })
                       log.line(`   ${styles.name(beat.id)} ${styles.muted(`views ${views.join(', ')}`)}`)
                       return views
@@ -737,11 +737,12 @@ export async function planShots(run: ShotRun) {
                   beats.forEach((beat, i) => {
                       if (answers[i]) result[beat.id] = answers[i]
                   })
+                  project.data.shotViewPlans = viewCache.keys
                   return result
               })
             : undefined
 
-    if (shotViews) {
+    if (shotViews && project.data.shotViewPlans !== viewCache.keys) {
         project.data.shotViewPlans = viewCache.keys
         await project.save()
     }
