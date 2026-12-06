@@ -27,6 +27,7 @@ import {join} from 'node:path'
 import {type Character, dropBeatPlans, type Location, ProjectStore, type PropStem, STEP_NAMES, type StepName} from './lib/project.ts'
 import {unknownIds} from './lib/batch.ts'
 import {directionNotTaken} from './lib/direction/service.ts'
+import {readMake, writeMake} from './lib/route.ts'
 import {lockProject} from './lib/lock.ts'
 import {beginRun} from './lib/run-record-view.ts'
 import {projectLyricSections, separateInstrumentStems, stemActivity, stemFramePower} from './lib/music.ts'
@@ -83,6 +84,8 @@ const {render, refresh, only, retake, until} = (() => {
         return log.usageError(messageOf(e), usage)
     }
 })()
+if (args.trial && (render.size !== 1 || !render.has('videos') || only.size !== 1 || args.preview || retake || args.gallery))
+    log.usageError('--trial needs --render=videos and exactly one --only clip', usage)
 if (until && ([...render].some(r => r !== 'images') || args.retake || args.gallery || args.export || args['dry-run']))
     log.usageError(
         '--until plans up to a stage and stops - it goes with no --render (but --render=images with --until=look), --retake, --gallery, --export or --dry-run',
@@ -136,6 +139,7 @@ if (!redoSteps.length && (only.size || retake)) {
 }
 if (!args.gallery && !args['dry-run']) lockProject(project.dir, `project ${project.id}`)
 await project.load()
+if (args.trial && !args['dry-run']) writeMake(project.dir, {...readMake(project.dir), trialClip: [...only][0]!})
 if (!args['dry-run']) keepTimingsIn(project.dir)
 // everything this run prints, also into the project (the terminal may show less of it) - not for a run that only reads
 if (!args.gallery && !args['dry-run']) {

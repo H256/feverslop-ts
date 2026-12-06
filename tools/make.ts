@@ -10,7 +10,7 @@ import {log, styles} from '../lib/log.ts'
 import {listProjects, projectDir, projectExists} from '../lib/project-setup.ts'
 import type {Project} from '../lib/project.ts'
 import {songFileOf} from '../lib/inputs.ts'
-import {defaultMake, factsOf, type MakeRecord, nextStep, readMake, routeOf, writeMake} from '../lib/route.ts'
+import {defaultMake, factsOf, type MakeRecord, nextStep, readMake, routeOf, trialStatus, writeMake} from '../lib/route.ts'
 import {projectStatus} from '../lib/status.ts'
 import {ROUTE_NAMES, SKIPPABLE, type Skippable, type Stop, STOPS, timeSaid, totalSeconds, unknownStages} from '../shared/route.ts'
 cli('make')
@@ -52,7 +52,8 @@ const stopAt = list<Stop>(args['stop-at'], STOPS, 'stop-at')
 const skip = list<Skippable>(args.skip, SKIPPABLE, 'skip')
 if (args.auto && args.ask) log.usageError('--auto or --ask', usage)
 
-const before = args.restart ? {...defaultMake} : readMake(dir)
+const saved = readMake(dir)
+const before = args.restart ? {...defaultMake, trialClip: saved.trialClip} : saved
 const record: MakeRecord = {
     ...before,
     ...(stopAt ? {stopAt} : {}),
@@ -70,7 +71,10 @@ const data = () => {
 const facts = async () => {
     const status = await projectStatus(id!)
     const first = (status.render.missingClips as {id: string}[])[0]?.id
-    return {status, facts: {...factsOf(status, data()), song: existsSync(songFileOf(dir)), ...(first ? {firstClip: first} : {})}}
+    return {
+        status,
+        facts: {...factsOf(status, data()), song: existsSync(songFileOf(dir)), firstClip: first, trial: trialStatus(status.render, record.trialClip)},
+    }
 }
 
 log.section(`MAKE ${id}`)
@@ -130,6 +134,7 @@ for (;;) {
     const code = await child.exited
     child = undefined
     if (code !== 0) process.exit(code)
+    if (step.stage === 'trial') record.trialClip = readMake(dir).trialClip
     ran.add(step.stage)
     // the song made: heard before anything is planned from it
     if (step.stage === 'song' && !record.auto) {
