@@ -360,6 +360,23 @@ describe('{Name} tokens', () => {
             'Layout of the place when the scene begins - a floor plan, not a shot of its own; the clip opens on [Shot 1]: <Subject 2> kneels by the fire pit.',
         )
     })
+    for (const tokens of [true, false]) {
+        test(`the camera and layout resolve the same picture label in ${tokens ? 'a tokenized' : 'a legacy'} plan`, () => {
+            const name = tokens ? '{Shaman}' : 'SHAMAN'
+            const planned = input(`${name} drums.`)
+            planned.shotMoments = {
+                b1: {
+                    tokens,
+                    staging: `${name} kneels by the fire pit.`,
+                    shots: [{action: `${name} drums.`, camera: `slow push in, keeping ${name} centred`, characters: ['shaman']}],
+                },
+            }
+            const clip = buildClipRequests(planned)[0]!
+            const subject = clip.assets.pictures.find(picture => picture.id === 'shaman')!.subject
+            expect(clip.shots[0]!.camera).toBe(`slow push in, keeping ${subject} centred`)
+            expect(clip.prompt).toContain(`the clip opens on [Shot 1]: ${subject} kneels by the fire pit.`)
+        })
+    }
     test('a name the planner wrote without braces is the label too, written as the cast spells it (#824)', () => {
         const withCamera = input('{Shaman} drums.')
         withCamera.shotMoments = {

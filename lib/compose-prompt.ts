@@ -26,8 +26,6 @@ interface PromptContext extends Pick<Input, 'clipPrompt' | 'lookBrief' | 'singin
     pinnedFrame: boolean
     lead: number
     duration: number
-    namesOnlyCast: (text: string, tokens: boolean) => boolean
-    withLabels: (text: string, tokens: boolean) => string
     clipSubjects: ClipSubjects
     clipAudio: ClipAudio
     shots: ClipShots['shots']
@@ -57,8 +55,6 @@ export function buildPromptText({
     pinnedFrame,
     lead,
     duration,
-    namesOnlyCast,
-    withLabels,
     clipSubjects,
     clipAudio,
     shots,
@@ -68,7 +64,7 @@ export function buildPromptText({
     singing,
     propActivity,
 }: PromptContext): string {
-    const {castSubjects, locationSubject, vocals, voices, subjects, performing, singerSubjects} = clipSubjects
+    const {labels, castSubjects, locationSubject, vocals, voices, subjects, performing, singerSubjects} = clipSubjects
     const {tracks, anchorTrack, vocalsTrack, vocalsWindow, instrumentSpans} = clipAudio
     const appearsIn = (label: string) =>
         shots
@@ -107,10 +103,10 @@ export function buildPromptText({
     // compact (#824): the summary is the first shot's action - the beat's summary told the same in other words, and differed
     // a beat summary naming people the clip has no picture for is not its opening either: the first shot's action is
     const sceneClause =
-        (slot.micro || silentOpening || clipPrompt === 'compact' || !namesOnlyCast(beat.summary, beatTokens)) && flatShotMoments?.[0]?.action
-            ? withLabels(flatShotMoments[0].action, planTokens)
+        (slot.micro || silentOpening || clipPrompt === 'compact' || !labels.onlyCast(beat.summary, beatTokens)) && flatShotMoments?.[0]?.action
+            ? labels.replace(flatShotMoments[0].action, planTokens)
             : opensScene
-              ? withLabels(beat.summary, beatTokens)
+              ? labels.replace(beat.summary, beatTokens)
               : !startsFrom
                 ? `The scene goes on at the same time and place, after a cut: ${castSubjects.length ? `${joinAnd(castSubjects.map(s => s.label))} ${castSubjects.length > 1 ? 'are' : 'is'}` : 'everything is'} already present${locationSubject ? ` in ${locationSubject.label}` : ''} from the very first frame.`
                 : `The scene continues directly from the previous clip, at the same time and place: ${castSubjects.length ? `${joinAnd(castSubjects.map(s => s.label))} ${castSubjects.length > 1 ? 'are' : 'is'}` : 'everything is'} already present and mid-action${locationSubject ? ` in ${locationSubject.label}` : ''} from the very first frame.${lead ? ` Its first ${lead.toFixed(2)} seconds are the end of the previous clip, given as its frames: the picture, the people and their movement go on from them in one continuous take, and [Shot 1] continues from there.` : ''}${framePicture ? ` The video begins on ${framePicture} and goes on from it in one continuous take.` : pinnedFrame ? ' The video begins on the frame the previous clip ended on and goes on from it in one continuous take.' : ''}`
@@ -248,8 +244,8 @@ export function buildPromptText({
         // gets the place's floor plan without people: by then they are where its shots put them.
         // A staging that names people without a picture in this clip gives way to the place's floor plan without people, or to nothing
         ...(staging && !slot.micro
-            ? namesOnlyCast(staging, planTokens)
-                ? [layoutLine(opensScene, withLabels(staging, planTokens), placeLayout)]
+            ? labels.onlyCast(staging, planTokens)
+                ? [layoutLine(opensScene, labels.replace(staging, planTokens), placeLayout)]
                 : placeLayout
                   ? [layoutLine(false, '', placeLayout)]
                   : []
@@ -269,8 +265,8 @@ export function buildPromptText({
         ...(state.length
             ? [
                   `Continuity from earlier scenes: ${state
-                      .filter(f => namesOnlyCast(f, beatTokens))
-                      .map(f => withLabels(f, beatTokens))
+                      .filter(f => labels.onlyCast(f, beatTokens))
+                      .map(f => labels.replace(f, beatTokens))
                       .join('; ')}.`,
               ]
             : []
