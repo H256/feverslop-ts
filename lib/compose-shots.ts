@@ -309,7 +309,7 @@ export function buildShotTexts({
     propActivity,
 }: ShotTextContext): string[] {
     const {cuts, inShot, shots} = clipShots
-    const {castSubjects, locationSubject, propSubjects, vocals, voice, performing} = clipSubjects
+    const {locationSubject, propSubjects, voice, performing} = clipSubjects
     // a person as the prompt names them: "<Subject 2>, Elias," - compact says it once, the label alone (#824)
     const named = (s: {label: string; name: string}) => (clipPrompt === 'compact' ? s.label : `${s.label}, ${s.name},`)
     const namedInList = (s: {label: string; name: string}) => (clipPrompt === 'compact' ? s.label : `${s.label} (${s.name})`)
@@ -320,7 +320,7 @@ export function buildShotTexts({
             ? slot.vocals.filter(v => inShot(j, v.start) && !v.wordless).map(v => v.text)
             : sung.filter((_, n) => Math.floor((n * shots.length) / sung.length) === j)
     // `seen`: the singers of the shot's picture - a line nobody of them sings is heard off screen, and nobody in the frame mouths it
-    const sings = (v: (typeof vocals)[number] & {continues?: boolean}, seen?: {id: string}[]) => {
+    const sings = (v: ClipSubjects['vocals'][number] & {continues?: boolean}, seen?: {id: string}[]) => {
         // a wordless sound has no words to mouth: what it is, never quoted as lyrics
         if (v.wordless) {
             const shown = seen ? v.singers.filter(s => seen.some(o => o.id === s.id)) : v.singers
@@ -339,7 +339,7 @@ export function buildShotTexts({
     // can still leave them idle ("presses her palms against the rails" while the drums are heard). The planner's
     // "playing:" phrase - what the hands do on it - is the sentence when there is one. An unheard prop gets a still
     // pose only when the moment does not name its player, whose action the pose would contradict.
-    function propNote(focus: typeof castSubjects, start: number, end: number, moment: string, shotIndex: number, people?: ShotPlan['people']): string {
+    function propNote(focus: ClipSubjects['castSubjects'], start: number, end: number, moment: string, shotIndex: number, people?: ShotPlan['people']): string {
         if (!propActivity) return ''
         const notes = focus
             .filter(s => s.propStem && s.prop && propActivity[s.propStem]?.length)
