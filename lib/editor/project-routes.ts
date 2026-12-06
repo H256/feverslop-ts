@@ -135,6 +135,7 @@ export const RENDER_ACTIONS = new Set<RunAction['type']>([
     'export-resolve',
     'intro',
     'credits',
+    'publish-video',
     'description',
 ])
 /** A music video planned up to the look: a picture is rendered there and then, the shots are not planned for it (#540). */
