@@ -60,6 +60,7 @@ export type DirectionChange = {
 }
 export type DirectionProposal = {
     id: string
+    shotId?: string
     sourceFingerprint: string
     rulesFingerprint: string
     changes: DirectionChange[]

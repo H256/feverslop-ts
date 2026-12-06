@@ -96,6 +96,7 @@ type State = {
     versions: DirectionVersion[]
     activeVersion?: string
     appliedRules?: string
+    appliedRuleHashes?: string[]
     restored?: boolean
     /** per beat or scene, the rules (ruleKey) its shots were last planned with as notes (#960) - written by a plan run */
     plannedWith?: Record<string, string[]>
@@ -132,6 +133,7 @@ function state(t: DirectionTarget): State {
             typeof p.id !== 'string' ||
             typeof p.sourceFingerprint !== 'string' ||
             typeof p.rulesFingerprint !== 'string' ||
+            (p.shotId !== undefined && typeof p.shotId !== 'string') ||
             !Array.isArray(p.changes) ||
             !Array.isArray(p.conflicts) ||
             p.conflicts.some(c => typeof c !== 'string')
@@ -142,6 +144,7 @@ function state(t: DirectionTarget): State {
             if (!c || typeof c.shotId !== 'string' || ids.has(c.shotId) || !c.before || !c.after) throw Error('invalid saved direction changes')
             ids.add(c.shotId)
         }
+        if (p === s.proposal && p.shotId !== undefined && p.changes.some(c => c.shotId !== p.shotId)) throw Error('invalid saved shot proposal scope')
     }
     if (s.activeVersion !== undefined && !s.versions.some(v => v.id === s.activeVersion)) throw Error('invalid active direction version')
     return s
@@ -222,6 +225,7 @@ function inPlan(t: DirectionTarget, d: Data, s: State, r: DirectionRule): boolea
 }
 /** The rules a preview has to write and a take to accept: the reviewed ones the shots were not planned with (#960). */
 const openRules = (t: DirectionTarget, d: Data, s: State) => reviewed(s).filter(r => !inPlan(t, d, s, r))
+const forShot = (rule: DirectionRule, id: string) => rule.scope.kind === 'shot' && rule.scope.id === id
 /** A shot edit is bound to the shot it was chosen for: after a new plan it waits for an explicit rebind, like a rule. */
 const editBinding = (t: DirectionTarget, d: Data, e: DirectionEdit) =>
     e.scope.kind === 'shot' ? binding(t, d, {id: e.id, text: 'edit', scope: e.scope}) : undefined
@@ -401,9 +405,16 @@ function unresolvedLines(t: DirectionTarget, d: Data, s: State, found = unresolv
     })
 }
 /** The rules not taken yet, and whether the plan waits for them - the open rules read once (#1159). */
+function acceptedRuleHashes(t: DirectionTarget, d: Data, s: State, rules: DirectionRule[]) {
+    if (!applied(t, d, s)) return new Set<string>()
+    const saved = new Set(s.appliedRuleHashes)
+    return new Set(s.appliedRules === hash(rules) ? rules.map(hash) : rules.map(hash).filter(rule => saved.has(rule)))
+}
 function pendingRules(t: DirectionTarget, d: Data, s: State) {
-    const open = openRules(t, d, s)
-    return {open, pending: open.length > 0 && (s.appliedRules !== hash(open) || !applied(t, d, s))}
+    const rules = openRules(t, d, s)
+    const accepted = acceptedRuleHashes(t, d, s, rules)
+    const open = rules.filter(rule => !accepted.has(hash(rule)))
+    return {open, pending: open.length > 0}
 }
 /**
  * Whether the direction waits for a review before a run can build the clips (#782), read-only: the rules that have to be rebound
@@ -453,7 +464,7 @@ export function readDirection(t: DirectionTarget): DirectionView {
         proposal: s.proposal,
         versions: s.versions,
         activeVersion: accepted?.id,
-        pending: openRules(t, d, s).length > 0 && (s.appliedRules !== hash(openRules(t, d, s)) || !accepted),
+        pending: pendingRules(t, d, s).pending,
         restored: !!s.restored,
         proposalStale: !!s.proposal && (s.proposal.sourceFingerprint !== fingerprint(t, d) || s.proposal.rulesFingerprint !== hash(openRules(t, d, s))),
     }
@@ -557,6 +568,8 @@ export async function setDirectionRules(
         const d = source(t),
             s = state(t)
         const ids = new Set<string>()
+        const previous = openRules(t, d, s)
+        s.appliedRuleHashes = [...acceptedRuleHashes(t, d, s, previous)]
         s.rules = input.rules.map(r => {
             validateRule(r)
             if (ids.has(r.id)) throw Error('duplicate rule id')
@@ -652,33 +665,42 @@ function localContext(t: DirectionTarget, d: Data, selected: DirectionShot[]) {
     return shapeOf(t).localContext(d, new Set(selected.map(s => s.groupId)), new Set(selected.flatMap(s => s.characters)))
 }
 export type DirectionAsk = (options: AskOptions) => Promise<unknown>
-export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
+export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk, shotId?: string) {
     return locked(t, async () => {
         const d = source(t),
             s = state(t),
             initialFingerprint = fingerprint(t, d)
         if (!shots(t, d).length) throw Error('plan shots first')
-        const open = unresolvedLines(t, d, s)
+        const open = unresolvedLines(
+            t,
+            d,
+            s,
+            unresolved(t, d, s).filter(issue => shotId === undefined || s.rules.some(rule => rule.id === issue.ruleId && forShot(rule, shotId))),
+        )
         if (open.length)
             throw Error(
                 `unresolved rules need explicit rebinding (--edit=ID --text=TEXT --scope=SCOPE, or --remove=ID; on the Direction page: Review current binding or Remove):\n${open.map(line => `  - ${line}`).join('\n')}`,
             )
         const current = shots(t, overlay(t, d, s))
         // the rules, and for a person an edit took out of a shot whose words still name them, a rule to write it without them
-        const rules = [...openRules(t, d, s), ...editRules(t, d, s)]
+        const rules = [...openRules(t, d, s), ...editRules(t, d, s)].filter(rule => shotId === undefined || forShot(rule, shotId))
         const names = d.cast?.characters.map(c => c.name) ?? []
-        const normalize = (words: unknown) => (typeof words === 'string' ? briefTokens(words.trim(), names) : '')
+        const actionText = (action: unknown) => (typeof action === 'string' ? briefTokens(action.trim().replace(/\s+/gu, ' '), names) : '')
         const selected = current.flatMap(shot => {
+            if (shotId !== undefined && shot.id !== shotId) return []
             const applicable = rules.filter(rule => matches(rule, shot))
             if (!applicable.length) return []
             const brief = applicable.map(rewriteBrief).find(Boolean)
-            return [{...shot, ruleIds: applicable.map(rule => rule.id), ...(brief ? {rewriteBrief: normalize(brief)} : {})}]
+            return [{...shot, ruleIds: applicable.map(rule => rule.id), ...(brief ? {rewriteBrief: briefTokens(brief, names)} : {})}]
         })
         if (!selected.length && reviewed(s).length && !openRules(t, d, s).length && !editRules(t, d, s).length)
             throw Error('nothing to preview: the shots were planned with every instruction - they are in the plan already')
         if (!selected.length) throw Error('no selected shots; restore a version to undo edits')
         // The model starts from the draft. The saved shot still supplies the preview's before fields and protected-field checks.
-        const modelShots = selected.map(shot => (shot.rewriteBrief ? {...shot, data: {...shot.data, action: shot.rewriteBrief}} : shot))
+        const modelShots = selected.map(shot =>
+            shot.rewriteBrief ? {...shot, previousAction: shot.data.action, data: {...shot.data, action: shot.rewriteBrief}} : shot,
+        )
+        const hasRewrite = selected.some(shot => shot.rewriteBrief)
         const run = ask ?? (await import('../llm.ts')).askJson
         let failure = ''
         let proposal: DirectionProposal | undefined
@@ -705,10 +727,11 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                     !Array.isArray(r.changes) ||
                     !Array.isArray(r.conflicts) ||
                     r.conflicts.some(c => typeof c !== 'string') ||
-                    (r.changes.length === 0 && r.conflicts.length === 0) ||
+                    (!hasRewrite && r.changes.length === 0 && r.conflicts.length === 0) ||
                     r.changes.length > selected.length
                 )
                     throw Error('response must contain chosen selected shots and conflicts')
+                const conflicts = r.conflicts as string[]
                 const seen = new Set<string>()
                 const changes: DirectionChange[] = r.changes.map(entry => {
                     const c = entry as {
@@ -718,21 +741,28 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                     const sh = selected.find(sh => sh.id === c?.shotId)
                     if (!sh || seen.has(c.shotId)) throw Error('unknown or duplicate shot')
                     seen.add(c.shotId)
-                    return {shotId: c.shotId, before: sh.data, after: validateAfter(t.kind, sh.data, unwrapShot(sh.data, c.after))}
-                })
-                // whoever the director brought into a shot (#792) stays in it, with a place: the model may leave others out, not them
-                for (const sh of selected) {
-                    if (sh.rewriteBrief && !r.conflicts.length) {
-                        const action = changes.find(c => c.shotId === sh.id)?.after.action
-                        const before = normalize(sh.data.action)
-                        if (!action || (normalize(action) === before && sh.rewriteBrief !== before))
-                            throw Error(`${sh.id}: return the proposed action based on the submitted brief, or describe the conflict that prevents it`)
+                    let data = unwrapShot(sh.data, c.after)
+                    if (sh.rewriteBrief && data && typeof data === 'object' && !Array.isArray(data)) {
+                        const action = actionText((data as Record<string, unknown>).action)
+                        if (!action || action === actionText(sh.data.action)) data = {...data, action: sh.rewriteBrief}
                     }
+                    const after = validateAfter(t.kind, sh.data, data)
+                    return {shotId: c.shotId, before: sh.data, after}
+                })
+                for (const sh of selected) {
+                    let change = changes.find(c => c.shotId === sh.id)
+                    if (sh.rewriteBrief && !change) {
+                        const after = validateAfter(t.kind, sh.data, {...sh.data, action: sh.rewriteBrief})
+                        change = {shotId: sh.id, before: sh.data, after}
+                        changes.push(change)
+                        conflicts.push(`${sh.id}: the model omitted this shot. Review whether the existing staging fits the submitted action.`)
+                    }
+                    // whoever the director brought into a shot (#792) stays in it, with a place: the model may leave others out, not them
                     const people = (sh.data.people ?? {}) as Record<string, Record<string, unknown>>
                     for (const e of (s.edits ?? []).filter(
                         e => e.add && e.scope.kind === 'shot' && e.scope.id === sh.id && people[e.add] && !written(people[e.add]),
                     )) {
-                        const after = changes.find(c => c.shotId === sh.id)?.after
+                        const after = change?.after
                         const placed = ((after?.people ?? {}) as Record<string, Record<string, unknown>>)[e.add!]
                         if (!after || !((after.characters ?? []) as string[]).includes(e.add!) || !written(placed))
                             throw Error(
@@ -742,10 +772,11 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                 }
                 proposal = {
                     id: randomUUID(),
+                    ...(shotId !== undefined ? {shotId} : {}),
                     sourceFingerprint: initialFingerprint,
                     rulesFingerprint: hash(openRules(t, d, s)),
                     changes,
-                    conflicts: r.conflicts as string[],
+                    conflicts,
                 }
                 break
             } catch (e) {
@@ -764,12 +795,18 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
  * that contradict each other and mere notes on continuity ("the cut to shot 4 changes the perspective"), and only the director can
  * tell which one it is - the proposal itself is checked like any other.
  */
-export async function takeDirection(t: DirectionTarget, {despiteConflicts = false}: {despiteConflicts?: boolean} = {}) {
+export async function takeDirection(
+    t: DirectionTarget,
+    {despiteConflicts = false, shotId, proposalId}: {despiteConflicts?: boolean; shotId?: string; proposalId?: string} = {},
+) {
     return locked(t, () => {
         const d = source(t),
             s = state(t),
             p = s.proposal
         if (!p) throw Error('no proposal')
+        if (proposalId !== undefined && p.id !== proposalId) throw Error('The proposal changed. Reload and review it before taking it.')
+        if (shotId !== undefined && (p.changes.length !== 1 || p.changes[0]?.shotId !== shotId))
+            throw Error('This proposal can change more than one shot. Review it on the Direction page.')
         if (p.sourceFingerprint !== fingerprint(t, d) || p.rulesFingerprint !== hash(openRules(t, d, s))) throw Error('stale proposal')
         if (p.conflicts.length && !despiteConflicts)
             throw Error('the proposal reports conflicts: resolve them and preview again, or take it anyway (--despite-conflicts)')
@@ -792,8 +829,14 @@ export async function takeDirection(t: DirectionTarget, {despiteConflicts = fals
         const merged = new Map((applied(t, d, s)?.changes ?? []).map(c => [c.shotId, c]))
         for (const c of p.changes) merged.set(c.shotId, c)
         s.versions.push({...p, changes: [...merged.values()], createdAt: new Date().toISOString()})
+        const rules = openRules(t, d, s)
+        const accepted = acceptedRuleHashes(t, d, s, rules)
+        for (const rule of rules) {
+            if (p.shotId === undefined || forShot(rule, p.shotId)) accepted.add(hash(rule))
+        }
+        s.appliedRuleHashes = [...accepted]
+        s.appliedRules = rules.every(rule => accepted.has(hash(rule))) ? hash(rules) : undefined
         s.activeVersion = p.id
-        s.appliedRules = hash(openRules(t, d, s))
         s.restored = false
         delete s.proposal
         save(t, s)

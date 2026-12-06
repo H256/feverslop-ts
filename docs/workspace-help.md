@@ -24,8 +24,8 @@ Who is seen singing: nobody, chosen from the song by the plan, or the people you
 
 ### Brief
 
-What happens in the shot. **Improve** and **Another version** ask the language model and show before and after; your own words
-kept with **Keep my words** are pinned and survive a new plan. Seconds, no GPU.
+**Improve**, **Another version** and **Rewrite** propose changes to this shot’s action and staging. Review and take them in the shot panel.
+**Keep my words** pins the description as written so it survives a new plan. Seconds, no GPU.
 
 ### Pictures
 

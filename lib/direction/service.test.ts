@@ -95,19 +95,78 @@ test('a rewrite starts the model from the draft and keeps the saved action as th
     expect(taken.shots[0]?.data.action).toBe(requested)
 })
 
-test('a rewrite retries when the model repeats the old action', async () => {
+test('a rewrite keeps the draft when the model normalizes it back to the saved action', async () => {
+    const {target} = fixture()
+    const shot = readDirection(target).shots[0]!
+    const words = 'walk  forward'
+    const before = {...shot.data, action: 'walk forward'}
+    const planFile = join(target.dir, 'project.json')
+    const plan = JSON.parse(readFileSync(planFile, 'utf8'))
+    plan.shotMoments.s1.shots[0] = before
+    writeFileSync(planFile, JSON.stringify(plan))
+    await setDirectionRules(target, {rules: [{id: 'brief-test', scope: {kind: 'shot', id: shot.id}, text: briefInstruction('rewrite', words)}]})
+    let calls = 0
+    const result = await previewDirection(target, async options => {
+        calls++
+        const input = JSON.parse(options.input)
+        expect(input.selected[0]).toMatchObject({rewriteBrief: words, data: {action: words}})
+        return {changes: [{shotId: shot.id, after: {...before, camera: 'track left'}}], conflicts: []}
+    })
+    expect(calls).toBe(1)
+    expect(result.proposal?.changes[0]).toMatchObject({before, after: {...before, action: words, camera: 'track left'}})
+})
+
+test('an omitted rewrite still offers the draft and marks the staging as unreviewed', async () => {
     const {target} = fixture()
     const shot = readDirection(target).shots[0]!
     const words = 'A kneels to pick up a key.'
     await setDirectionRules(target, {rules: [{id: 'brief-test', scope: {kind: 'shot', id: shot.id}, text: briefInstruction('rewrite', words)}]})
-    const result = await previewDirection(target, async options => {
-        const input = JSON.parse(options.input)
-        const draft = '{A} kneels to pick up a key.'
-        expect(input.selected[0]).toMatchObject({rewriteBrief: draft, data: {action: draft}})
-        const action = input.previousError ? words : shot.data.action
-        return {changes: [{shotId: shot.id, after: {...shot.data, action}}], conflicts: []}
-    })
-    expect(result.proposal?.changes[0]?.after.action).toBe(words)
+    const result = await previewDirection(target, async () => ({changes: [], conflicts: []}))
+    const requested = '{A} kneels to pick up a key.'
+    expect(result.proposal?.changes[0]).toMatchObject({shotId: shot.id, before: shot.data, after: {...shot.data, action: requested}})
+    expect(result.proposal?.conflicts).toEqual([expect.stringContaining(shot.id)])
+    await expect(takeDirection(target)).rejects.toThrow('conflicts')
+    const taken = await takeDirection(target, {despiteConflicts: true})
+    expect(taken.shots[0]?.data.action).toBe(requested)
+})
+
+test('a shot preview proposes and accepts only that shot and leaves other instructions pending', async () => {
+    const {target, data} = fixture()
+    data.shotMoments.s1.shots[0].people = {a: {frame: 'centre foreground with copies behind', motion: 'copies match the movement'}}
+    writeFileSync(join(target.dir, 'project.json'), JSON.stringify(data))
+    const [mine, other] = readDirection(target).shots
+    const otherRule = {id: 'other', text: 'wait gently', scope: {kind: 'shot' as const, id: other!.id}}
+    const rule = {id: 'brief-test', text: briefInstruction('rewrite', 'A kneels to pick up a key.'), scope: {kind: 'shot' as const, id: mine!.id}}
+    await setDirectionRules(target, {rules: [rule, otherRule]})
+    const preview = await previewDirection(
+        target,
+        async options => {
+            const input = JSON.parse(options.input)
+            expect(input.selected.map((s: {id: string}) => s.id)).toEqual([mine!.id])
+            expect(input.rules.map((r: {id: string}) => r.id)).toEqual([rule.id])
+            const [shot] = input.selected
+            const people = {a: {frame: 'centre foreground', motion: 'kneels to pick up the key'}}
+            return {changes: [{shotId: shot.id, after: {...shot.data, people}}], conflicts: []}
+        },
+        mine!.id,
+    )
+    expect(preview.proposal?.changes).toHaveLength(1)
+    expect(preview.proposal?.changes[0]?.after.people).toMatchObject({a: {motion: 'kneels to pick up the key'}})
+    const accepted = await takeDirection(target, {shotId: mine!.id})
+    expect(accepted.shots[1]?.data).toEqual(other!.data)
+    expect(directionReview(target)?.pending).toBe(true)
+    expect(directionNotTaken(target, data)).toEqual([expect.stringContaining(otherRule.text)])
+    await setDirectionRules(target, {rules: [accepted.rules[0]!]})
+    expect(directionReview(target)?.pending).toBe(false)
+})
+
+test('inline take refuses a proposal that changes other shots', async () => {
+    const {target} = fixture()
+    const [mine] = readDirection(target).shots
+    await setDirectionRules(target, {rules: [{id: 'broad', text: 'move gently', scope: {kind: 'global'}}]})
+    await previewDirection(target, async o => answer(JSON.parse(o.input)))
+    await expect(takeDirection(target, {shotId: mine!.id})).rejects.toThrow('more than one shot')
+    expect(readDirection(target).proposal?.changes).toHaveLength(2)
 })
 
 test('protected timing rejected with bounded retries; conflicts cannot be accepted', async () => {
