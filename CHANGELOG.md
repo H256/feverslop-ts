@@ -2,6 +2,27 @@
 
 One section per release. The section of a tag becomes its GitHub release (`.github/workflows/release.yml`).
 
+## v0.14.0 – Publication export, editable references, and finer music-video direction
+
+_2026-12-06_
+
+Export a finished video for publication in one encode, edit library references inside each project, and fine-tune how music-video shots show performers.
+
+### Highlights
+
+- **Publication export in one encode.** In Post-work, choose **Export for publication**, or run `bun run publish-video <id>`. The export combines the AI marker, credits, and intro with the finished master. It defaults to the highest-frame-rate master and preserves its resolution, frame rate, and colour tags. The intro, fades, and subtitle offset follow the same frame grid. **YouTube text** uses the `-published.mp4` file when available. (#1364)
+- **Editable project copies of library references.** When you select a library character or location, its reference files and text are copied into the project. Later planning runs preserve local edits, and sheets redrawn from restyled images carry the project style into the sheet prompt. (#1335)
+- **More control over music-video direction.** Direction proposals can change whether a performer's face is visible in a shot. Editing a shot preserves the saved location views for unchanged shots, and editing leftover Direction rules refreshes the project review. (#1347, #1352, #1357)
+- **Save lyric and timing decisions directly.** Singers can save lines with no assigned vocalist. Those lines stay out of performance clip prompts. In Timing, after accepting a refined word block, press Enter again to save its review status. (#1333, #1338, #1358)
+
+### Workspace and planning
+
+- **Check plan and clips** starts the project check again from the music timeline. An open workspace tab recovers when navigation encounters a replaced client build. Workspace inputs and project settings trim surrounding whitespace on save. (#1350, #1359, #1360)
+- Qwen4 planning honours the configured thinking level, including `off`. The workspace and CLI settings offer `xhigh`. (#1331)
+- Timing CLI help lists the available options. GitHub release automation runs the repository checks and can publish notes for a selected existing tag. (#1329, #1380)
+
+[Compare v0.13.0 and v0.14.0](https://forgejo.elysium.lan/H256/feverslop-ts/compare/v0.13.0...v0.14.0)
+
 ## v0.13.0 – Guided production, storyboard editing, and flexible rendering
 
 _2026-12-04_
