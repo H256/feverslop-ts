@@ -24,10 +24,11 @@ describe('publication export', () => {
 
     test.each([
         {rate: '48', fps: 48, opening: 1, fade: 0.25, frames: 180, cue: '00:00:02,000 --> 00:00:02,500'},
+        {rate: '48', fps: 48, opening: 1, fade: 0, audio: 2, frames: 240, cue: '00:00:02,250 --> 00:00:02,750'},
         {rate: '30000/1001', fps: 30000 / 1001, opening: 1, fade: 0.25},
         {rate: '48', fps: 48, opening: 1.529, fade: 0, variableIntro: true, frames: 265, cue: '00:00:03,771 --> 00:00:04,271'},
         {rate: '48', fps: 48, opening: 1.529, fade: 0.1, variableIntro: true, frames: 260, cue: '00:00:03,667 --> 00:00:04,167', firstFrame: 164},
-    ])('exports at $rate fps with a $opening s title and $fade s fade', async ({rate, fps, opening, fade, variableIntro, frames, cue, firstFrame}) => {
+    ])('exports at $rate fps with a $opening s title and $fade s fade', async ({rate, fps, opening, fade, audio, variableIntro, frames, cue, firstFrame}) => {
         const dir = mkdtempSync(join(tmpdir(), 'publication-video-'))
         const master = join(dir, 'demo-48fps-finished.mp4')
         const intro = join(dir, 'intro.mp4')
@@ -47,7 +48,7 @@ describe('publication export', () => {
                 '-f',
                 'lavfi',
                 '-i',
-                'sine=d=1',
+                `sine=d=${audio ?? 1}`,
                 '-i',
                 subtitles,
                 '-c:v',
@@ -69,7 +70,10 @@ describe('publication export', () => {
                     '-c:v',
                     'libx264',
                     '-vf',
-                    "setpts='if(lt(N,20),N,20+2*(N-20))'",
+                    "setpts='if(lt(N,20),N,21+2*(N-20))'",
+                    // Keep the 2 s VFR fixture's last packet duration stable across FFmpeg versions.
+                    '-bf',
+                    '0',
                     '-fps_mode',
                     'vfr',
                     intro,

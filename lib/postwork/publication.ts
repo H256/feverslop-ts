@@ -35,17 +35,18 @@ const COLOUR_FIELDS = {
     color_primaries: 'color_primaries',
 } as const
 
-async function masterColour(master: string): Promise<string> {
+async function masterMetadata(master: string): Promise<{colours: string; audioSeconds: number}> {
     const result = await runProcess(
-        ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', `stream=${Object.keys(COLOUR_FIELDS).join(',')}`, '-of', 'json', master],
+        ['ffprobe', '-v', 'error', '-show_entries', `stream=codec_type,duration,${Object.keys(COLOUR_FIELDS).join(',')}`, '-of', 'json', master],
         {timeoutMs: SHORT_PROCESS_TIMEOUT_MS, errorMessage: err => `ffprobe failed for ${master}:\n${err}`},
     )
     const {streams} = JSON.parse(result) as {streams: Record<string, string>[]}
-    const stream = streams[0] ?? {}
+    const stream = streams.find(stream => stream.codec_type === 'video') ?? {}
     const range = stream.color_range === 'tv' ? 'limited' : stream.color_range === 'pc' ? 'full' : 'unknown'
-    return Object.entries(COLOUR_FIELDS)
+    const colours = Object.entries(COLOUR_FIELDS)
         .map(([key, field]) => `${field}=${field === 'range' ? range : (stream[key] ?? 'unknown')}`)
         .join(':')
+    return {colours, audioSeconds: Number(streams.find(stream => stream.codec_type === 'audio')?.duration)}
 }
 
 type PublicationEdit = {
@@ -79,7 +80,7 @@ async function introPictureDuration(file: string, fps: number, fallback: number)
 export async function publicationVideo(master: string, intro: string, edit: PublicationEdit): Promise<string> {
     master = resolve(master)
     intro = resolve(intro)
-    const [main, clip, colours] = await Promise.all([probeVideo(master), probeVideo(intro), masterColour(master)])
+    const [main, clip, {colours, audioSeconds}] = await Promise.all([probeVideo(master), probeVideo(intro), masterMetadata(master)])
     const lines = {
         ...(edit.credits.opening ? {opening: edit.lines.opening} : {}),
         ...(edit.credits.end ? {end: edit.lines.end} : {}),
@@ -102,12 +103,16 @@ export async function publicationVideo(master: string, intro: string, edit: Publ
 
     const paths = [intro, master, resolve(edit.marker)]
     const at = {video: 'labeled', audio: '1:a', marker: undefined as number | undefined, sound: undefined as number | undefined}
+    // Older FFmpeg AAC decoders can pass padding beyond the stream's declared duration to concat.
+    const masterAudio = main.hasAudio && Number.isFinite(audioSeconds) && audioSeconds > 0
+    if (masterAudio) at.audio = 'trimmedMasterA'
     if (plan.opening && edit.creditFiles.marker) at.marker = paths.push(resolve(edit.creditFiles.marker)) - 1
     if (plan.end && main.hasAudio && edit.creditFiles.sound) at.sound = paths.push(resolve(edit.creditFiles.sound)) - 1
     const withCredits = {video: 'withCreditsV', audio: 'withCreditsA'}
     const credits = creditsFilter(plan, at, withCredits)
     const filter = [
         labelFilter(edit.label, main.height, {video: 1, marker: 2, output: at.video}),
+        ...(masterAudio ? [`[1:a]atrim=duration=${audioSeconds}[trimmedMasterA]`] : []),
         credits.filter,
         introFilter(join, {...edit.intro, fade: fadeFrames / main.fps}, withCredits),
         `[v]setparams=${colours}[published]`,
