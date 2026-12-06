@@ -14,7 +14,7 @@ import {asBeatShots, type ShotHow, type ShotProps} from './shot-plan.ts'
 import {splitBySinger} from './singing-parts.ts'
 
 export {boundaryFrameAsset, groupMemberId, mixStem, pictureAsset} from './compose-assets.ts'
-export {HELD_NOTE_SEC, LATE_ONSET_SEC, positions} from './compose-clip.ts'
+export {HELD_NOTE_SEC, LATE_ONSET_SEC, positions} from './compose-shots.ts'
 export {joinAnd, layoutLine, normalizeLyric, splitSentences, styleOpening, the} from './compose-text.ts'
 export {activeSpans, avoidWords} from './compose-timing.ts'
 

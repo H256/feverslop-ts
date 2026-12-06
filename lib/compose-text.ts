@@ -58,3 +58,7 @@ export function normalizeLyric(line: string) {
  */
 export const the = (name: string) => (/^(the|a|an)\s/i.test(name) ? name : `the ${name}`)
 export const joinAnd = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join(''))
+
+// how the clip puts a player at an instrument that stands in the place: the spot of the place says only where the
+// instrument stands - written by the layout step, it put the drummer "facing the throne", at the back of the kit (tides-261115)
+export const playedFrom = 'on the side it is played from, never at its back'
