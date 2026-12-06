@@ -58,7 +58,7 @@ watch(
 const hint = computed(() => {
   if (d.busy) return 'A run is going on…'
   if (d.change && drafts.get(d.change.shotId)?.submitted) return 'Review the proposed rewrite below.'
-  if (changed.value) return 'Keep: pinned as written. Rewrite: the language model writes the shot from it.'
+  if (changed.value) return 'Keep: pin your words. Rewrite: adapt this shot’s action and staging to your edit.'
   return pinned.value ? 'Your own words, pinned: they survive a new plan.' : 'Asks the language model; nothing is rendered.'
 })
 </script>

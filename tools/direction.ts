@@ -21,7 +21,7 @@ import {
 } from '../lib/direction/service.ts'
 import type {DirectionEdit, DirectionScope, DirectionSize, DirectionView} from '../shared/direction.ts'
 import {shotField} from '../shared/direction.ts'
-import {BRIEF_ASKS, type BriefAsk, briefInstruction} from '../shared/brief.ts'
+import {BRIEF_ASKS, BRIEF_RULE, type BriefAsk, briefInstruction} from '../shared/brief.ts'
 import {shownOf} from '../lib/text.ts'
 cli('direction')
 const {values: a, positionals} = parseArgs({
@@ -38,6 +38,7 @@ const {values: a, positionals} = parseArgs({
         remove: {type: 'string'},
         set: {type: 'string'},
         preview: {type: 'boolean'},
+        'preview-shot': {type: 'string'},
         take: {type: 'boolean'},
         drop: {type: 'boolean'},
         restore: {type: 'string'},
@@ -69,13 +70,16 @@ if (a.text !== undefined && !a.edit) throw Error('--text goes with --edit=ID')
 const target = commandTarget(positionals[0], a.film ?? false)
 if (typeof target === 'string') throw Error(target)
 // the assistant buttons of a shot's brief (#1278): a fixed instruction for the shot, proposed at once
-if (a.assist !== undefined || a.rewrite !== undefined) {
+const briefAssist = a.assist !== undefined || a.rewrite !== undefined
+if (briefAssist) {
     if (a.assist !== undefined && !(a.assist in BRIEF_ASKS)) throw Error(`--assist takes ${Object.keys(BRIEF_ASKS).join(' or ')}`)
     if (a.assist !== undefined && a.rewrite !== undefined) throw Error('--assist or --rewrite')
     if (!a.scope?.startsWith('shot:')) throw Error('--assist and --rewrite are for one shot: --scope=shot:ID')
     a.add = briefInstruction(a.rewrite !== undefined ? 'rewrite' : (a.assist as BriefAsk), a.rewrite)
     a.preview = true
+    a['preview-shot'] = a.scope.slice('shot:'.length)
 }
+if (a['preview-shot'] !== undefined && (!a.preview || !a['preview-shot'])) throw Error('--preview-shot=ID goes with --preview')
 // one change of the saved direction, then optionally a preview and a take in the same call: --add=... --scope=... --preview --take
 const changes = [a.add, a.edit, a.remove, a.set, a.without, a.size, a.type, a.camera, a.brief, a.unedit].filter(v => v !== undefined)
 if (changes.length > 1) throw Error('choose one change: --add, --edit, --remove, --set, --without, --size, --type, --camera or --unedit')
@@ -231,8 +235,11 @@ if (a.scope?.startsWith('shot:') && (shotWith || a.without !== undefined)) {
 } else if (a.set) await setDirectionRules(target, JSON.parse(readFileSync(a.set, 'utf8')))
 else if (a.add !== undefined || a.edit || a.remove) {
     let rules = readDirection(target).rules
-    if (a.add !== undefined)
-        rules = [...rules, {id: randomUUID(), text: a.add, scope: scope(a.scope ?? 'global'), ...(a.character ? {characterId: a.character} : {})}]
+    if (a.add !== undefined) {
+        const id = briefAssist ? BRIEF_RULE + randomUUID() : randomUUID()
+        if (briefAssist) rules = rules.filter(r => !(r.id.startsWith(BRIEF_RULE) && r.scope.kind === 'shot' && r.scope.id === a['preview-shot']))
+        rules = [...rules, {id, text: a.add, scope: scope(a.scope ?? 'global'), ...(a.character ? {characterId: a.character} : {})}]
+    }
     if (a.edit) {
         if (!rules.some(r => r.id === a.edit)) throw Error('unknown rule')
         rules = rules.map(r =>
@@ -261,7 +268,7 @@ if (a.preview) {
             ? await (await import('../lib/film/config.ts')).loadFilmConfig(target.dir)
             : await (await import('../lib/config.ts')).loadProjectConfig(target.dir)
     configureLlm((await loadSettings({projectModel: config.llm.model})).llm)
-    await previewDirection(target)
+    await previewDirection(target, undefined, a['preview-shot'])
 }
 if (a.take) {
     await takeDirection(target, {despiteConflicts: a['despite-conflicts'] ?? false})

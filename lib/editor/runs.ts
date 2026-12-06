@@ -78,7 +78,9 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
     }
     switch (action.type) {
         case 'direction':
-            return {script: 'tools/direction.ts', args: [id, ...KINDS[kind].flag, '--preview']}
+            if (action.shotId !== undefined && (typeof action.shotId !== 'string' || !/^[\w.-]+:shot[1-9]\d*$/.test(action.shotId)))
+                throw Error('invalid Direction shot id')
+            return {script: 'tools/direction.ts', args: [id, ...KINDS[kind].flag, '--preview', ...(action.shotId ? [`--preview-shot=${action.shotId}`] : [])]}
         case 'lipsync':
             if (kind !== 'music') throw new Error('the lip-sync preview is for music videos')
             return {

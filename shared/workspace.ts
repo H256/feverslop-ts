@@ -675,7 +675,7 @@ export type TimingResult = {
 /** What the page may ask a run for. The server adds what only it sets (a picture's edited prompt, the look stage). */
 export type RunRequest =
     | {type: 'clips'; ids: string[]; again?: boolean; preview?: boolean}
-    | {type: 'direction'}
+    | {type: 'direction'; shotId?: string}
     | {type: 'lipsync'; only?: string[]; again?: boolean} // the lip-sync preview of the lyric timing (#1016): bun run lipsync
     | {type: 'look-pictures'}
     | {type: 'choose-look'; look: string} // a music video put into another look: bun run look <id> --look= (#1277)

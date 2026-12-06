@@ -346,9 +346,10 @@ export const PROJECT_ROUTES: readonly Route[] = [
         path: 'direction/take',
         changes: [takeDirection],
         handle: async c => {
-            const asked = await c.body<{despiteConflicts?: boolean} & Rebuild>()
+            const asked = await c.body<{despiteConflicts?: boolean; shotId?: string; proposalId?: string} & Rebuild>()
             refuseWhileRunning(c, asked)
-            return json(await rebuilt(c, asked, await takeDirection(c.target, {despiteConflicts: !!asked.despiteConflicts})))
+            const view = await takeDirection(c.target, {despiteConflicts: !!asked.despiteConflicts, shotId: asked.shotId, proposalId: asked.proposalId})
+            return json(await rebuilt(c, asked, view))
         },
     },
     // a drop rebuilds only when asked: people taken out for a proposal to write were not built yet
@@ -376,7 +377,7 @@ export const PROJECT_ROUTES: readonly Route[] = [
                 ...(asked.remove ? {remove: asked.remove} : {}),
                 ...(asked.words ? {words: asked.words} : {}),
             })
-            const run = c.runs.start(c.target, propose ? {type: 'direction'} : {type: 'plan'}, await urlsOfChoice(asked.servers))
+            const run = c.runs.start(c.target, propose ? {type: 'direction', shotId: asked.shotId} : {type: 'plan'}, await urlsOfChoice(asked.servers))
             return json({...view, run, proposing: propose})
         },
     },
