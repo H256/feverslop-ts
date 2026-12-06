@@ -3,12 +3,9 @@ import {buildAudio} from './compose-audio.ts'
 import {buildPromptText} from './compose-prompt.ts'
 import {buildShots, buildShotTexts, type ShotSequence} from './compose-shots.ts'
 import {buildSubjects} from './compose-subjects.ts'
-import {legacyNames} from './compose-text.ts'
 import type {ClipRequest, Input} from './compose.ts'
 import {CONTEXT_SETTLE, formatTimestamp, FPS, frameAt, round} from './frames.ts'
 import {type ShotPlan, type Slot, type StoryBeat} from './project.ts'
-import {replaceTokens} from './refs.ts'
-import {escapeRegExp} from './shot-plan.ts'
 
 // Builds MiniMax H3 full-reference (ref2v) requests deterministically from the project data.
 // Format: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md
@@ -90,7 +87,7 @@ export class ClipBuilder {
             singing,
             lyricsTiming: input.lyricsTiming,
         })
-        const {dropped, droppedProps, subjects, castSubjects, speakerOf, vocals, performing, shotIds, namesOnlyCast} = clipSubjects
+        const {dropped, droppedProps, subjects, speakerOf, vocals, performing, shotIds} = clipSubjects
         // the last frame of the previous clip, after the subjects' pictures: a standalone <Picture N>, the first frame of [Shot 1]
         // Pinned: the frame is the video's real first frame, no longer a picture of its own. Given as a reference
         // picture as well, the model blended the same image in a second time, shifted - a ghost double of the
@@ -107,17 +104,6 @@ export class ClipBuilder {
         // a line that starts a moment before the clip is sung from its start - never at a time before it ("-1:59.998", #968)
         const clipTime = (t: number) => formatTimestamp(Math.max(0, t + lead))
         const duration = round(slot.end - slot.start + lead)
-        // a character of the clip becomes its <Subject N>, anybody else their plain name: from the {Name} tokens of the text,
-        // or - in a beat or plan from before them - from the name or id ("Der Mann", "der-mann") written in it
-        // a name the planner wrote without its braces ("keeping Elias centred" in a camera line) is the same person: the label too
-        // (#824) - the name as the cast spells it, a whole word, the case kept, so that a name that is also a word is not hit
-        const bareNames = (text: string) =>
-            castSubjects.reduce((t, s) => t.replace(new RegExp(`(?<![\\w{])${escapeRegExp(s.name)}(?![\\w}])`, 'g'), s.label), text)
-        const withLabels = (text: string, tokens: boolean) =>
-            tokens
-                ? bareNames(replaceTokens(text, characters, c => castSubjects.find(s => s.id === c.id)?.label ?? c.name))
-                : castSubjects.reduce((t, s) => t.replace(legacyNames(s), s.label), text)
-
         const clipShots = buildShots({
             slot,
             beat,
@@ -128,7 +114,6 @@ export class ClipBuilder {
             planTokens,
             beatTokens,
             idsIn,
-            withLabels,
             clipSubjects,
             shotSequence,
             initialCuts: cutsOf.get(slot.id)!,
@@ -146,9 +131,6 @@ export class ClipBuilder {
             vocalsTrack,
             duration,
             clipTime,
-            namesOnlyCast,
-            withLabels,
-            bareNames,
             clipSubjects,
             clipShots,
             clipPrompt: input.clipPrompt,
@@ -176,8 +158,6 @@ export class ClipBuilder {
             pinnedFrame,
             lead,
             duration,
-            namesOnlyCast,
-            withLabels,
             clipSubjects,
             clipAudio,
             shots,

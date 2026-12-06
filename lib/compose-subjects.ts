@@ -1,8 +1,10 @@
 import {MAX_REFERENCE_IMAGES} from '../comfy/helpers.ts'
 import {groupMemberId} from './compose-assets.ts'
-import {joinAnd} from './compose-text.ts'
+import {joinAnd, legacyNames} from './compose-text.ts'
 import type {Input} from './compose.ts'
 import {handsOf, type Location, type ShotPlan, type Slot, type StoryBeat} from './project.ts'
+import {replaceTokens} from './refs.ts'
+import {escapeRegExp} from './shot-plan.ts'
 import {splitBySinger} from './singing-parts.ts'
 
 interface SubjectContext extends Pick<
@@ -28,6 +30,12 @@ interface SubjectContext extends Pick<
     beatTokens: boolean
     idsIn: (text: string, tokens: boolean) => string[]
     memberCounts: Record<string, number>
+}
+
+export interface ClipLabels {
+    onlyCast(text: string, tokens: boolean): boolean
+    replace(text: string, tokens: boolean): string
+    replaceBareNames(text: string): string
 }
 
 export type ClipSubjects = ReturnType<typeof buildSubjects>
@@ -96,8 +104,6 @@ export function buildSubjects({
     // the workflow takes MAX_REFERENCE_IMAGES pictures: whoever does not fit has no picture in this clip - said in the request
     const cast = wanted.slice(0, MAX_REFERENCE_IMAGES - (location ? 1 : 0) - (startsFrom && !pinStartFrame ? 1 : 0))
     const dropped = wanted.slice(cast.length).map(c => c.id)
-    // a clip of its shots' people names nobody else: the model fills a name it has no picture for with a copy of one it has
-    const namesOnlyCast = (text: string, tokens: boolean) => !shotIds || idsIn(text, tokens).every(id => cast.some(c => c.id === id))
     const droppedProps: string[] = []
     const base = [
         ...(location ? [{label: '<Subject 1>', name: location.name, kind: 'location' as const, id: location.id}] : []),
@@ -218,6 +224,22 @@ export function buildSubjects({
     const locationSubject = subjects.find(s => s.kind === 'location')
     const castSubjects = base.filter(s => s.kind === 'character')
 
+    // a character of the clip becomes its <Subject N>, anybody else their plain name: from the {Name} tokens of the text,
+    // or - in a beat or plan from before them - from the name or id ("Der Mann", "der-mann") written in it
+    // a name the planner wrote without its braces ("keeping Elias centred" in a camera line) is the same person: the label too
+    // (#824) - the name as the cast spells it, a whole word, the case kept, so that a name that is also a word is not hit
+    const replaceBareNames = (text: string) =>
+        castSubjects.reduce((t, s) => t.replace(new RegExp(`(?<![\\w{])${escapeRegExp(s.name)}(?![\\w}])`, 'g'), s.label), text)
+    const labels: ClipLabels = {
+        // a clip of its shots' people names nobody else: the model fills a name it has no picture for with a copy of one it has
+        onlyCast: (text, tokens) => !shotIds || idsIn(text, tokens).every(id => cast.some(c => c.id === id)),
+        replace: (text, tokens) =>
+            tokens
+                ? replaceBareNames(replaceTokens(text, characters, c => castSubjects.find(s => s.id === c.id)?.label ?? c.name))
+                : castSubjects.reduce((t, s) => t.replace(legacyNames(s), s.label), text),
+        replaceBareNames,
+    }
+
     // speaker ids (S1), (S2), ... in the order the singers first sing in this clip
     const singerSubjects = singerIds.map(id => castSubjects.find(s => s.id === id)).filter(s => s !== undefined)
     const speakerOf = (id: string) => `(S${singerIds.indexOf(id) + 1})`
@@ -229,7 +251,7 @@ export function buildSubjects({
         dropped,
         droppedProps,
         shotIds,
-        namesOnlyCast,
+        labels,
         plannedIds,
         singerIds,
         subjects,

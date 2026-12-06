@@ -109,7 +109,6 @@ interface ShotContext {
     planTokens: boolean
     beatTokens: boolean
     idsIn: (text: string, tokens: boolean) => string[]
-    withLabels: (text: string, tokens: boolean) => string
     clipSubjects: ClipSubjects
     shotSequence: ShotSequence
     initialCuts: number[]
@@ -131,7 +130,6 @@ export function buildShots({
     planTokens,
     beatTokens,
     idsIn,
-    withLabels,
     clipSubjects,
     shotSequence,
     initialCuts,
@@ -140,7 +138,7 @@ export function buildShots({
     bpm,
     vocalPeaks,
 }: ShotContext) {
-    const {vocals, castSubjects, locationSubject} = clipSubjects
+    const {labels, vocals, castSubjects, locationSubject} = clipSubjects
     const shotCount = initialCuts.length
     const energyLevel = slot.energy < 0.4 ? 'low' : slot.energy < 0.7 ? 'mid' : 'high'
     // with vocals, a cut never falls into a sung word
@@ -174,7 +172,7 @@ export function buildShots({
     const shots = cuts.map((at, j) => {
         const plan = flatShotMoments?.[j]
         const written = plan?.action ? {text: plan.action, tokens: planTokens} : {text: spread(moments, j, shotCount).join(' '), tokens: beatTokens}
-        const moment = withLabels(written.text, written.tokens)
+        const moment = labels.replace(written.text, written.tokens)
         // the beat's establishing shot shows everyone, later shots vary the blocking (see pickFocus)
         const firstNamed = idsIn(written.text, written.tokens)[0]
         const named = castSubjects.find(s => s.id === firstNamed)
@@ -221,7 +219,7 @@ export function buildShots({
             : plan?.hold
               ? 'the camera is held still, locked off'
               : plan?.camera
-                ? withLabels(plan.camera, planTokens)
+                ? labels.replace(plan.camera, planTokens)
                 : nextCamera(cameraLevel, shotSequence.cameraCursor, shotSequence.lastCamera)
         shotSequence.lastCamera = camera
         shotSequence.lastFraming = framing
@@ -282,9 +280,6 @@ interface ShotTextContext extends Pick<Input, 'clipPrompt' | 'locationAnchors' |
     vocalsTrack: ClipAudio['vocalsTrack']
     duration: number
     clipTime: (t: number) => string
-    namesOnlyCast: (text: string, tokens: boolean) => boolean
-    withLabels: (text: string, tokens: boolean) => string
-    bareNames: (text: string) => string
     clipSubjects: ClipSubjects
     clipShots: ClipShots
 }
@@ -297,9 +292,6 @@ export function buildShotTexts({
     vocalsTrack,
     duration,
     clipTime,
-    namesOnlyCast,
-    withLabels,
-    bareNames,
     clipSubjects,
     clipShots,
     clipPrompt,
@@ -309,7 +301,7 @@ export function buildShotTexts({
     propActivity,
 }: ShotTextContext): string[] {
     const {cuts, inShot, shots} = clipShots
-    const {locationSubject, propSubjects, voice, performing} = clipSubjects
+    const {labels, locationSubject, propSubjects, voice, performing} = clipSubjects
     // a person as the prompt names them: "<Subject 2>, Elias," - compact says it once, the label alone (#824)
     const named = (s: {label: string; name: string}) => (clipPrompt === 'compact' ? s.label : `${s.label}, ${s.name},`)
     const namedInList = (s: {label: string; name: string}) => (clipPrompt === 'compact' ? s.label : `${s.label} (${s.name})`)
@@ -358,7 +350,7 @@ export function buildShotTexts({
                           : ` - ${spans[0]!.start > start + 0.05 ? 'before and ' : ''}after that the ${s.prop} is held still`
                     return [
                         plays
-                            ? `${named(s)} plays the ${s.prop} ${when}: ${withLabels(plays, planTokens)}${still}.`
+                            ? `${named(s)} plays the ${s.prop} ${when}: ${labels.replace(plays, planTokens)}${still}.`
                             : `${named(s)} ${spans ? `plays the ${s.prop} ${when}${still}` : `is actively using the ${s.prop} right now`}.`,
                     ]
                 }
@@ -415,7 +407,7 @@ export function buildShotTexts({
         // where, then the angle - joined as it was, the sentence read "… from behind Elias of <Subject 2>" (#824, compact only)
         // a name in the framing ("from behind Elias") is the label of this clip - here, not in shot.framing, which the next clip
         // goes on from with labels of its own (#824)
-        const framing = bareNames(shot.framing)
+        const framing = labels.replaceBareNames(shot.framing)
         const framed = (rest: string) => {
             const cut = clipPrompt === 'compact' ? framing.indexOf(', ') : -1
             return cut < 0 ? `${framing}${rest}` : `${framing.slice(0, cut)}${rest}${rest ? ',' : ''} ${framing.slice(cut + 2)}`
@@ -471,7 +463,7 @@ export function buildShotTexts({
                 // compact: the movement is told by the shot's action - told again here, the two differed in detail (#824)
                 [p.state, far ? undefined : p.frame, clipPrompt === 'compact' && shot.plan.action ? undefined : p.motion]
                     .filter(Boolean)
-                    .map(t => withLabels(t!, planTokens))
+                    .map(t => labels.replace(t!, planTokens))
                     .join('; ') || 'in the frame'
             }${face}`
         }
@@ -481,9 +473,9 @@ export function buildShotTexts({
         const unstaged = shot.plan ? shot.focus.filter(s => !stagedPeople?.[s.id]) : []
         const rest = said(shot.plan?.rest)
         const restClause = unstaged.length
-            ? ` ${joinAnd(unstaged.map(s => s.label))} ${unstaged.length > 1 ? 'are' : 'is'} in it as well: ${rest && !slot.micro && namesOnlyCast(rest, planTokens) ? withLabels(rest, planTokens).replace(/[.\s]+$/, '') : `${unstaged.length > 1 ? 'each takes' : 'takes'} part in what happens in the shot in their own way, busy with something of their own`}.`
+            ? ` ${joinAnd(unstaged.map(s => s.label))} ${unstaged.length > 1 ? 'are' : 'is'} in it as well: ${rest && !slot.micro && labels.onlyCast(rest, planTokens) ? labels.replace(rest, planTokens).replace(/[.\s]+$/, '') : `${unstaged.length > 1 ? 'each takes' : 'takes'} part in what happens in the shot in their own way, busy with something of their own`}.`
             : ''
-        const viewClause = shot.plan?.view ? ` Camera position: ${withLabels(shot.plan.view, planTokens)}.` : ''
+        const viewClause = shot.plan?.view ? ` Camera position: ${labels.replace(shot.plan.view, planTokens)}.` : ''
         const holdClause = shot.plan?.hold
             ? ' The framing stays the same from the first frame to the last: the same size of the faces, everyone keeps their distance to the camera, and the camera stays locked in place.'
             : ''
