@@ -1,11 +1,13 @@
-import {MAX_REF_AUDIOS, MAX_REFERENCE_IMAGES} from '../comfy/helpers.ts'
+import {MAX_REFERENCE_IMAGES} from '../comfy/helpers.ts'
 import {MISSING_WORD_LEAD, voiceLead} from '../shared/timing-fit.ts'
-import {boundaryFrameAsset, groupMemberId, locationViewAsset, mixStem, pictureAsset, trackAsset, type MixStem} from './compose-assets.ts'
+import {boundaryFrameAsset, locationViewAsset, pictureAsset, trackAsset, type MixStem} from './compose-assets.ts'
+import {buildAudio, type Part, type Track} from './compose-audio.ts'
+import {buildSubjects} from './compose-subjects.ts'
 import {continueWith, joinAnd, layoutLine, legacyNames, normalizeLyric, spread, styleOpening, the} from './compose-text.ts'
 import {activeSpans, avoidWords, isActive} from './compose-timing.ts'
 import type {ClipRequest, Input} from './compose.ts'
 import {CONTEXT_SETTLE, formatTimestamp, FPS, frameAt, round} from './frames.ts'
-import {handsOf, type PropStem, type ShotPlan, type Slot, type StoryBeat} from './project.ts'
+import {type PropStem, type ShotPlan, type Slot, type StoryBeat} from './project.ts'
 import {replaceTokens} from './refs.ts'
 import {escapeRegExp, said} from './shot-plan.ts'
 import {splitAtCuts, splitBySinger} from './singing-parts.ts'
@@ -190,152 +192,28 @@ export class ClipBuilder {
         // the workflow takes MAX_REFERENCE_IMAGES pictures: whoever does not fit has no picture in this clip - said in the request
         const cast = wanted.slice(0, MAX_REFERENCE_IMAGES - (location ? 1 : 0) - (startsFrom && !pinStartFrame ? 1 : 0))
         const dropped = wanted.slice(cast.length).map(c => c.id)
-        const droppedProps: string[] = []
         // a clip of its shots' people names nobody else: the model fills a name it has no picture for with a copy of one it has
         const namesOnlyCast = (text: string, tokens: boolean) => !shotIds || idsIn(text, tokens).every(id => cast.some(c => c.id === id))
         const placeLayout = location && locationLayouts?.[location.id]?.layout
         const placeSet = location ? locationLayouts?.[location.id]?.set : undefined
 
-        // Subject N is always defined by Picture N. A group character (memberCounts[id] > 1) rotates through its
-        // member pictures by slot index (groupMemberId) - computed once here so the picture file (pictureId) and
-        // the description bound to it (from characterDescriptionVariants) always agree on which member this is;
-        // resolving them separately previously let a shot's text describe one member while showing another's
-        // picture, which the video model resolved by drifting the whole shot toward whichever member the text
-        // described.
-        function buildSubjects() {
-            const base = [
-                ...(location ? [{label: '<Subject 1>', name: location.name, kind: 'location' as const, id: location.id}] : []),
-                ...cast.map(c => ({
-                    label: '',
-                    name: c.name,
-                    kind: 'character' as const,
-                    id: c.id,
-                    role: c.role,
-                    prop: c.prop,
-                    propStem: c.propStem,
-                    isGroup: c.isGroup,
-                    alike: c.alike,
-                    hands: handsOf(c),
-                    // a prop that stands in a place (a drum kit) is not in the picture: the picture shows the player standing
-                    // with what they hold of it - a model given only that drew the player twice, at the kit and standing (#327)
-                    stationary: c.propCarried === false && c.prop ? c.prop : undefined,
-                    // the subject of the character's prop picture (config.propPictures), and on that one the subject of its owner
-                    propLabel: undefined as string | undefined,
-                    owner: undefined as string | undefined,
-                })),
-            ].map((s, n) => {
-                const members = s.kind === 'character' ? (memberCounts[s.id] ?? 1) : 1
-                const variant = members > 1 ? slot.index % members : 0
-                const pictureId = members > 1 ? groupMemberId(s.id, variant) : s.id
-                const description =
-                    s.kind === 'location'
-                        ? (locationDescriptions[s.id] ?? '')
-                        : (characterDescriptionVariants?.[s.id]?.[variant] ?? characterDescriptions[s.id] ?? '')
-                // how many of a group the beat shows together (Beat.groupSize) - stated in the subject definition so the
-                // video model does not pick the number itself (it drew six of "the other five")
-                const count = s.kind === 'character' && s.isGroup ? beat.groupSize?.[s.id] : undefined
-                return {
-                    ...s,
-                    label: `<Subject ${n + 1}>`,
-                    picture: `<Picture ${n + 1}>`,
-                    pictureId,
-                    description,
-                    count,
-                    companions: [] as string[],
-                    // the group's members without a picture in this clip, in words
-                    others: [] as string[],
-                    companionOf: undefined as string | undefined,
-                }
-            })
-            // A group the beat shows several of at once (Beat.groupSize > 1) gets more of its member pictures, each a subject of
-            // its own next to the group's: with one picture for all of them, two of the group in one frame came out as the same
-            // person (#9). The text still names the group by its own subject; wherever it is in the frame, these are named with
-            // it. Only the picture slots left over are used - a member of a group gives way before anybody else.
-            let free = MAX_REFERENCE_IMAGES - base.length - (startsFrom && !pinStartFrame ? 1 : 0)
-            // config.propPictures: the prop of each character in the clip, after the characters and before a group's other members -
-            // the props of the players heard in this clip first. A prop that does not fit is drawn from its words, as without the setting
-            type CastSubject = Extract<(typeof base)[number], {kind: 'character'}>
-            const heardHere = (s: CastSubject) =>
-                s.propStem !== undefined && (propActivity?.[s.propStem] ?? []).some(r => r.end > slot.start && r.start < slot.end)
-            const owners = base.filter((s): s is CastSubject => s.kind === 'character' && input.props?.[s.id] !== undefined)
-            const propSubjects: (Omit<CastSubject, 'kind'> & {kind: 'prop'})[] = []
-            for (const owner of [...owners.filter(heardHere), ...owners.filter(s => !heardHere(s))]) {
-                const prop = input.props![owner.id]!
-                if (free <= 0) {
-                    droppedProps.push(prop.id)
-                    continue
-                }
-                free--
-                const n = base.length + propSubjects.length + 1
-                propSubjects.push({
-                    ...owner,
-                    kind: 'prop',
-                    id: prop.id,
-                    name: prop.name,
-                    label: `<Subject ${n}>`,
-                    picture: `<Picture ${n}>`,
-                    pictureId: prop.id,
-                    description: prop.description,
-                    prop: undefined,
-                    propStem: undefined,
-                    stationary: undefined,
-                    isGroup: undefined,
-                    count: undefined,
-                    companions: [],
-                    owner: owner.label,
-                })
-                owner.propLabel = `<Subject ${n}>`
-            }
-            const companions: typeof base = []
-            for (const s of base) {
-                const members = s.kind === 'character' ? (memberCounts[s.id] ?? 1) : 1
-                if (s.kind !== 'character' || !s.isGroup || s.alike || !s.count || s.count < 2 || members < 2) continue
-                const first = slot.index % members
-                for (let m = 1; m < Math.min(s.count, members) && free > 0; m++, free--) {
-                    const n = base.length + propSubjects.length + companions.length + 1
-                    const variant = (first + m) % members
-                    companions.push({
-                        ...s,
-                        label: `<Subject ${n}>`,
-                        picture: `<Picture ${n}>`,
-                        pictureId: groupMemberId(s.id, variant),
-                        description: characterDescriptionVariants?.[s.id]?.[variant] ?? characterDescriptions[s.id] ?? '',
-                        companions: [],
-                        companionOf: s.label,
-                    })
-                    s.companions.push(`<Subject ${n}>`)
-                }
-            }
-            // a group with more members than pictures in the clip: the members without a picture here are said in words, by the
-            // first sentence of their description (who they are, not the costume they share). With one picture, one person
-            // described and "keep their face from the picture", a crowd of 20 came out as 20 copies of her (tides-261115, slot-014)
-            for (const s of base) {
-                const members = s.kind === 'character' ? (memberCounts[s.id] ?? 1) : 1
-                if (s.kind !== 'character' || !s.isGroup || s.alike || members < 2 || (s.count !== undefined && s.count <= s.companions.length + 1)) continue
-                const first = slot.index % members
-                s.others = Array.from(
-                    {length: members - 1 - s.companions.length},
-                    (_, m) => characterDescriptionVariants?.[s.id]?.[(first + s.companions.length + 1 + m) % members],
-                )
-                    .map(d => (d?.split(/(?<=\.)\s/)[0] ?? '').trim().replace(/\.$/, ''))
-                    .map(d => d.charAt(0).toLowerCase() + d.slice(1))
-                    .filter(d => d)
-            }
-            const subjects = [...base, ...propSubjects, ...companions]
-            const locationSubject = subjects.find(s => s.kind === 'location')
-            const castSubjects = base.filter(s => s.kind === 'character')
-
-            // speaker ids (S1), (S2), ... in the order the singers first sing in this clip
-            const singerSubjects = singerIds.map(id => castSubjects.find(s => s.id === id)).filter(s => s !== undefined)
-            const speakerOf = (id: string) => `(S${singerIds.indexOf(id) + 1})`
-            const voice = (s: {id: string; label: string}) => `${s.label} ${speakerOf(s.id)}`
-            const vocals = performed.map(v => ({...v, singers: singerSubjects.filter(s => v.singerIds.includes(s.id))})).filter(v => v.singers.length)
-            const performing = vocals.length > 0
-            const voices = joinAnd(singerSubjects.map(voice))
-            return {subjects, locationSubject, castSubjects, propSubjects, singerSubjects, speakerOf, voice, vocals, performing, voices}
-        }
-
-        const {subjects, locationSubject, castSubjects, propSubjects, singerSubjects, speakerOf, voice, vocals, performing, voices} = buildSubjects()
+        const clipSubjects = buildSubjects({
+            slot,
+            beat,
+            location,
+            startsFrom,
+            cast,
+            memberCounts,
+            performed,
+            singerIds,
+            characterDescriptions,
+            characterDescriptionVariants,
+            locationDescriptions,
+            pinStartFrame,
+            propActivity,
+            props: input.props,
+        })
+        const {droppedProps, subjects, locationSubject, castSubjects, propSubjects, singerSubjects, speakerOf, voice, vocals, performing, voices} = clipSubjects
         // the last frame of the previous clip, after the subjects' pictures: a standalone <Picture N>, the first frame of [Shot 1]
         // Pinned: the frame is the video's real first frame, no longer a picture of its own. Given as a reference
         // picture as well, the model blended the same image in a second time, shifted - a ghost double of the
@@ -344,96 +222,14 @@ export class ClipBuilder {
         const framePicture = startsFrom && !pinStartFrame ? `<Picture ${subjects.length + 1}>` : undefined
         const pinnedFrame = startsFrom !== undefined && pinStartFrame === true
 
-        // The vocals track's audio still covers the whole clip (see tracks below - same "always full clip length"
-        // reasoning), but the prompt has to say in words where inside it the singing actually happens, or the
-        // model reads an open-ended vocal reference as the singer performing for the whole clip.
-        // Padded slightly so the on/offset word isn't clipped, clamped back into the clip's own span.
-        const vocalsWindow = performing
-            ? (() => {
-                  const pad = 0.2
-                  const from = slot.start + Math.min(...vocals.map(v => v.start))
-                  const to = slot.start + Math.max(...vocals.map(v => v.end))
-                  return {start: round(Math.max(slot.start, from - pad)), end: round(Math.min(slot.end, to + pad))}
-              })()
-            : undefined
+        const clipAudio = buildAudio({slot, propActivity, stemsAvailable, singerIds, plannedIds, clipSubjects})
+        const {tracks, anchorTrack, vocalsTrack, vocalsWindow, instrumentSpans} = clipAudio
 
-        // Same idea as vocalsWindow, for an instrument track: a clip-wide "partially_copy" claim outweighs the
-        // per-shot idle notes below when the instrument is only active in some of this clip's shots (e.g. a
-        // guitarist who picks the guitar up partway through) - state the real window explicitly.
-        // Where in the clip an instrument is heard, in song time: every span of its own, a little wider - undefined when it is
-        // heard (nearly) all through the clip. One window from the first to the last moment it is heard lost a silent stretch
-        // in between: in an a-cappella line in the middle of a clip the band played on (tides slot-025, #325)
-        const instrumentSpans = (stem: PropStem) => {
-            const pad = 0.2
-            const ranges = (propActivity?.[stem] ?? []).map(r => ({start: r.start - pad, end: r.end + pad}))
-            return activeSpans({start: slot.start, end: slot.end}, ranges)
-                ?.reduce<{start: number; end: number}[]>((all, r) => {
-                    const last = all.at(-1)
-                    if (last && r.start <= last.end) last.end = Math.max(last.end, r.end)
-                    else all.push({...r})
-                    return all
-                }, [])
-                .map(r => ({start: round(r.start), end: round(r.end)}))
-        }
         // "from 02:40.287 to 02:42.650 and from 02:46.450 to 02:48.229", and the same as "02:40.287-02:42.650 and 02:46.450-02:48.229"
         const spanText = (spans: {start: number; end: number}[]) =>
             spans.map(r => `from ${formatTimestamp(r.start)} to ${formatTimestamp(r.end)}`).join(' and ')
         const spanRanges = (spans: {start: number; end: number}[]) => spans.map(r => `${formatTimestamp(r.start)}-${formatTimestamp(r.end)}`).join(' and ')
         const stillText = (spans: {start: number; end: number}[]) => (spans.length > 1 ? 'between and outside these spans' : 'outside that span')
-
-        // Multi-track audio: one <Audio N> per stem actually audible on screen, cut to the clip's full length
-        // (never a narrower window - a short snippet has no clear position inside an 8.5s latent unless it
-        // starts at the clip's own t=0, so "the whole clip, with real silence where nothing plays" is the only
-        // version that's unambiguously aligned). Drums is always included, purely for cut/blocking timing, even
-        // with no drummer on screen - every other stem only appears when a castSubject on that propStem is
-        // actually active somewhere in this clip. Subjects sharing a propStem (two guitars, or several
-        // characters lumped onto demucs' "other" stem) share the one track for that stem. Without separated
-        // stems (alignLyrics: false - clip mode, nobody sings) there's no drums stem either, so the anchor
-        // falls back to the whole, unseparated song - same role (cut/blocking timing only), weaker claim.
-        // Order matters: whichever track drives an actual visible performance (vocals' lip movement, an active
-        // instrument's playing motion - partially_copy) goes first; the always-present anchor track, which only
-        // ever grounds cut/blocking timing (weak_reference, never a performance), goes last. Tested live -
-        // drums-first measurably desynced lip movement from the vocals track even though the vocals audio
-        // itself was untouched; putting the performance-driving track at <Audio 1> fixed it.
-        // parts: a track mixed of several stems (stem "mix-..."), with who plays which of them
-        type Part = {stem: PropStem; subjects: typeof castSubjects}
-        type Track = {label: string; stem: 'drums' | PropStem | 'vocals' | 'song' | MixStem; subjects: typeof castSubjects; parts?: Part[]}
-        const clipActive = (stem: PropStem) => (propActivity?.[stem] ?? []).some(r => r.end > slot.start && r.start < slot.end)
-        const propGroups = new Map<PropStem, typeof castSubjects>()
-        // a player no shot of the clip shows is heard off camera: their track drives nobody's hands (a "performance
-        // reference for <Subject 5>'s drumming" put the drummer into every clip, without her kit)
-        const shown = (id: string) => !plannedIds.length || plannedIds.includes(id) || singerIds.includes(id)
-        for (const s of castSubjects) if (s.propStem && shown(s.id)) propGroups.set(s.propStem, [...(propGroups.get(s.propStem) ?? []), s])
-
-        // MAX_REF_AUDIOS: MiniMaxH3ReferenceToVideo only has 3 ref_audio slots (see comfy/helpers.ts). The vocals (lip-sync)
-        // and the drums (cut/blocking timing, and the drummer's playing) always have their own; the other players heard in the
-        // clip share what is left - a track each while there are slots, else the last of them one mix of their stems
-        // (mixStem, made by lib/music.ts mixStems). Dropping the players that did not fit left the bass of a four-piece band
-        // with no audio at all, behind vocals, guitar and the drums. Their activity still comes from each stem on its own.
-        const players: Part[] = [...propGroups].filter(([stem]) => stem !== 'drums' && clipActive(stem)).map(([stem, subjects]) => ({stem, subjects}))
-        // No drummer in the picture: the drum track only times the cuts, and the whole song is locked into the latent for that
-        // already (MiniMaxH3AddGuide in the clip workflows) - its slot goes to the players, so bass and guitar keep a track
-        // each instead of one mix (tides: the bass was heard and the bassist did not play, the mix could not tell them apart).
-        // A clip with nothing else to give keeps the drums: a workflow needs at least one track.
-        const drummerShown = clipActive('drums') && (propGroups.get('drums')?.length ?? 0) > 0
-        const anchorKept = !stemsAvailable || drummerShown || (!performing && !players.length)
-        const freeSlots = MAX_REF_AUDIOS - (anchorKept ? 1 : 0) - (performing ? 1 : 0)
-        const own = players.length <= freeSlots ? players : players.slice(0, Math.max(0, freeSlots - 1))
-        const mixed = players.slice(own.length)
-        const performanceTracks: Track[] = [
-            ...(performing ? [{label: '', stem: 'vocals' as const, subjects: singerSubjects}] : []),
-            ...own.map(p => ({label: '', stem: p.stem, subjects: p.subjects})),
-            ...(mixed.length > 1
-                ? [{label: '', stem: mixStem(mixed.map(p => p.stem)), subjects: mixed.flatMap(p => p.subjects), parts: mixed}]
-                : mixed.map(p => ({label: '', stem: p.stem, subjects: p.subjects}))),
-        ]
-        const anchorTrackDef: Track = stemsAvailable
-            ? {label: '', stem: 'drums' as const, subjects: clipActive('drums') ? (propGroups.get('drums') ?? []) : []}
-            : {label: '', stem: 'song' as const, subjects: []}
-        const tracks = [...performanceTracks.slice(0, MAX_REF_AUDIOS - (anchorKept ? 1 : 0)), ...(anchorKept ? [anchorTrackDef] : [])]
-        tracks.forEach((t, n) => (t.label = `<Audio ${n + 1}>`))
-        const anchorTrack = tracks.find(t => t.stem === 'drums' || t.stem === 'song')
-        const vocalsTrack = performing ? tracks.find(t => t.stem === 'vocals') : undefined
 
         // Shots: more cuts with more energy, cut on downbeats
         // with context frames the video starts that much earlier: the frames of the clip before, then this clip's own time
