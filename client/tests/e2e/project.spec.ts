@@ -207,6 +207,7 @@ test('casting: a group can be taken out and put back from its card (#1383)', asy
   )
   await page.goto(`${base}/p/music/demo/casting`)
   await expect(page.getByRole('button', {name: 'Remove Dancers', exact: true})).toBeVisible()
+  await expect(page.getByRole('link', {name: 'Character card of Second dancer'})).toBeVisible()
   await expect(page.getByRole('button', {name: 'Remove Second dancer', exact: true})).toHaveCount(0)
   await page.getByRole('button', {name: 'Remove Dancers', exact: true}).click()
   await expect(page.locator('.castbar')).toContainText('Out of the cast when saved: 1 character')
