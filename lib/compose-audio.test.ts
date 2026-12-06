@@ -267,7 +267,7 @@ describe('audio tracks of a band', () => {
     })
 
     test('context frames: a continuing clip is longer at the head by them, every time in its prompt moves by them', () => {
-        const build = (contextFrames: number) =>
+        const build = (contextFrames: number, pinStartFrame = true) =>
             buildClipRequests({
                 slots: [0, 1].map(k => ({id: `slot-00${k + 1}`, index: k, section: 'Chorus', start: 4 * k, end: 4 * k + 4, bars: 2, energy: 0.8, lyrics: []})),
                 mapping: [
@@ -285,13 +285,20 @@ describe('audio tracks of a band', () => {
                 stemsAvailable: true,
                 propActivity: {guitar: [{start: 0, end: 8}], drums: [{start: 0, end: 8}]},
                 continuity: 'always',
-                pinStartFrame: true,
+                pinStartFrame,
                 contextFrames,
                 shotMoments: {b1: {shots: [0, 1, 2, 3].map(n => ({action: `{Gtr} plays, part ${n}.`, characters: ['gtr']}))}},
             })
         const [first, second] = build(22)
         expect(first!.prompt).not.toContain('end of the previous clip')
         expect(second!.startsFrom).toBe('slot-001')
+        const priorShot = first!.shots.at(-1)!
+        expect(second!.shots[0]!).toMatchObject({framing: priorShot.framing, camera: priorShot.camera})
+        expect(second!.assets.pictures.at(-1)).toMatchObject({kind: 'frame', file: 'assets/clips/slot-001_lf.png'})
+        const frame = second!.assets.pictures.at(-1)!
+        expect(second!.prompt).not.toContain(frame.label)
+        expect(build(0, false)[1]!.prompt).toContain(`The video begins on ${frame.label}`)
+        expect(second!.assets.audio.map(a => [a.label, a.stem, a.songStart, a.songEnd])).toEqual([['<Audio 1>', 'guitar', 4, 8]])
         expect(second!.prompt).toContain('Its first 1.04 seconds are the end of the previous clip, given as its frames')
         expect(second!.prompt).toContain('At 00:03.042, the shot cuts to')
         expect(build(0)[1]!.prompt).toContain('At 00:02.000, the shot cuts to')
