@@ -1,4 +1,3 @@
-import {MAX_REFERENCE_IMAGES} from '../comfy/helpers.ts'
 import {boundaryFrameAsset, locationViewAsset, pictureAsset, trackAsset} from './compose-assets.ts'
 import {buildAudio} from './compose-audio.ts'
 import {buildPromptText} from './compose-prompt.ts'
@@ -10,7 +9,6 @@ import {CONTEXT_SETTLE, formatTimestamp, FPS, frameAt, round} from './frames.ts'
 import {type ShotPlan, type Slot, type StoryBeat} from './project.ts'
 import {replaceTokens} from './refs.ts'
 import {escapeRegExp} from './shot-plan.ts'
-import {splitBySinger} from './singing-parts.ts'
 
 // Builds MiniMax H3 full-reference (ref2v) requests deterministically from the project data.
 // Format: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md
@@ -67,44 +65,6 @@ export class ClipBuilder {
         } = input
         const location = locations.find(l => l.id === beat.locationId)
 
-        // performance mode: the parts of lines sung in this clip, each with its singer(s) - split where a singer changes within a line
-        const lineOf = new Map(singing?.lines.map(l => [l.line, l]))
-        const performed =
-            singing && slot.vocals
-                ? slot.vocals
-                      .flatMap(v => splitBySinger(v, slot.start, lineOf.get(v.line), input.lyricsTiming, singing.singers))
-                      .map(({singers, ...v}) => ({...v, singerIds: singers.filter(id => characters.some(c => c.id === id))}))
-                      .filter(v => v.singerIds.length)
-                : []
-        // the singers are always on screen, first, in the order they sing - even if the beat forgot them
-        const singerIds = [...new Set(performed.flatMap(v => v.singerIds))]
-        // a clip has only the people of its own shots as references - a piece of a fight clip as any other: fewer pictures,
-        // nobody to strike by mistake. The whole cast of the beat gave a clip of a band's drummer and singer all four players
-        // and their instruments: the singer came out at the drum kit. A plan whose shots don't say who they show (from before
-        // shot people) keeps the beat's cast, as does one that shows nobody at all
-        const inShots =
-            flatShotMoments?.length && (slot.micro || flatShotMoments.every(s => Array.isArray(s.characters)))
-                ? new Set(flatShotMoments.flatMap(s => s.characters ?? []))
-                : undefined
-        const shotIds = inShots && (slot.micro || inShots.size > 0) ? inShots : undefined
-        // a shot plan can stage a character the beat's own list forgot: named in the prompt without a picture, the video
-        // model invents one - so whoever a shot shows is in the cast, with the picture made for them
-        const plannedIds = flatShotMoments?.flatMap(s => s.characters ?? []) ?? []
-        // the same goes for the layout of the place and the continuity facts: "Runa and Floki sit at the fire" with no picture
-        // for them drew two more copies of the singer. A character the text names is in the clip, with its picture
-        const namedIds = shotIds ? [] : [...new Set([...idsIn(staging ?? '', planTokens), ...state.flatMap(fact => idsIn(fact, beatTokens))])]
-        const wanted = [
-            ...singerIds,
-            ...[...beat.characterIds, ...plannedIds, ...namedIds].filter(id => !singerIds.includes(id) && (!shotIds || shotIds.size === 0 || shotIds.has(id))),
-        ]
-            .filter((id, n, all) => all.indexOf(id) === n)
-            .map(id => characters.find(c => c.id === id))
-            .filter(c => c !== undefined)
-        // the workflow takes MAX_REFERENCE_IMAGES pictures: whoever does not fit has no picture in this clip - said in the request
-        const cast = wanted.slice(0, MAX_REFERENCE_IMAGES - (location ? 1 : 0) - (startsFrom && !pinStartFrame ? 1 : 0))
-        const dropped = wanted.slice(cast.length).map(c => c.id)
-        // a clip of its shots' people names nobody else: the model fills a name it has no picture for with a copy of one it has
-        const namesOnlyCast = (text: string, tokens: boolean) => !shotIds || idsIn(text, tokens).every(id => cast.some(c => c.id === id))
         const placeLayout = location && locationLayouts?.[location.id]?.layout
         const placeSet = location ? locationLayouts?.[location.id]?.set : undefined
 
@@ -113,18 +73,24 @@ export class ClipBuilder {
             beat,
             location,
             startsFrom,
-            cast,
+            staging,
+            state,
+            flatShotMoments,
+            planTokens,
+            beatTokens,
+            idsIn,
             memberCounts,
-            performed,
-            singerIds,
+            characters,
             characterDescriptions,
             characterDescriptionVariants,
             locationDescriptions,
             pinStartFrame,
             propActivity,
             props: input.props,
+            singing,
+            lyricsTiming: input.lyricsTiming,
         })
-        const {droppedProps, subjects, castSubjects, speakerOf, vocals, performing} = clipSubjects
+        const {dropped, droppedProps, subjects, castSubjects, speakerOf, vocals, performing, shotIds, namesOnlyCast} = clipSubjects
         // the last frame of the previous clip, after the subjects' pictures: a standalone <Picture N>, the first frame of [Shot 1]
         // Pinned: the frame is the video's real first frame, no longer a picture of its own. Given as a reference
         // picture as well, the model blended the same image in a second time, shifted - a ghost double of the
@@ -133,10 +99,9 @@ export class ClipBuilder {
         const framePicture = startsFrom && !pinStartFrame ? `<Picture ${subjects.length + 1}>` : undefined
         const pinnedFrame = startsFrom !== undefined && pinStartFrame === true
 
-        const clipAudio = buildAudio({slot, propActivity, stemsAvailable, singerIds, plannedIds, clipSubjects})
+        const clipAudio = buildAudio({slot, propActivity, stemsAvailable, clipSubjects})
         const {tracks, vocalsTrack} = clipAudio
 
-        // Shots: more cuts with more energy, cut on downbeats
         // with context frames the video starts that much earlier: the frames of the clip before, then this clip's own time
         const lead = startsFrom && contextFrames ? (contextFrames + CONTEXT_SETTLE) / FPS : 0
         // a line that starts a moment before the clip is sung from its start - never at a time before it ("-1:59.998", #968)

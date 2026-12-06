@@ -9,8 +9,6 @@ interface AudioContext {
     slot: Slot
     propActivity: PropActivity | undefined
     stemsAvailable: boolean
-    singerIds: string[]
-    plannedIds: string[]
     clipSubjects: ClipSubjects
 }
 
@@ -19,8 +17,8 @@ export type Track = {label: string; stem: 'drums' | PropStem | 'vocals' | 'song'
 
 export type ClipAudio = ReturnType<typeof buildAudio>
 
-export function buildAudio({slot, propActivity, stemsAvailable, singerIds, plannedIds, clipSubjects}: AudioContext) {
-    const {castSubjects, performing, singerSubjects, vocals} = clipSubjects
+export function buildAudio({slot, propActivity, stemsAvailable, clipSubjects}: AudioContext) {
+    const {castSubjects, performing, singerSubjects, vocals, singerIds, plannedIds} = clipSubjects
     // The vocals track's audio still covers the whole clip (see tracks below - same "always full clip length"
     // reasoning), but the prompt has to say in words where inside it the singing actually happens, or the
     // model reads an open-ended vocal reference as the singer performing for the whole clip.

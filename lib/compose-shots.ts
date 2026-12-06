@@ -1,5 +1,6 @@
 import {MISSING_WORD_LEAD, voiceLead} from '../shared/timing-fit.ts'
-import {type ClipSubjects} from './compose-subjects.ts'
+import type {ClipAudio} from './compose-audio.ts'
+import type {ClipSubjects} from './compose-subjects.ts'
 import {continueWith, joinAnd, normalizeLyric, playedFrom, spread, the} from './compose-text.ts'
 import {activeSpans, avoidWords, isActive} from './compose-timing.ts'
 import type {Input} from './compose.ts'
@@ -278,7 +279,7 @@ interface ShotTextContext extends Pick<Input, 'clipPrompt' | 'locationAnchors' |
     planTokens: boolean
     placeSet: LocationSet | undefined
     framePicture: string | undefined
-    vocalsTrack: import('./compose-audio.ts').ClipAudio['vocalsTrack']
+    vocalsTrack: ClipAudio['vocalsTrack']
     duration: number
     clipTime: (t: number) => string
     namesOnlyCast: (text: string, tokens: boolean) => boolean

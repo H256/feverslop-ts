@@ -2,20 +2,32 @@ import {MAX_REFERENCE_IMAGES} from '../comfy/helpers.ts'
 import {groupMemberId} from './compose-assets.ts'
 import {joinAnd} from './compose-text.ts'
 import type {Input} from './compose.ts'
-import {handsOf, type Character, type Location, type Slot, type StoryBeat} from './project.ts'
+import {handsOf, type Location, type ShotPlan, type Slot, type StoryBeat} from './project.ts'
+import {splitBySinger} from './singing-parts.ts'
 
 interface SubjectContext extends Pick<
     Input,
-    'characterDescriptions' | 'characterDescriptionVariants' | 'locationDescriptions' | 'pinStartFrame' | 'propActivity' | 'props'
+    | 'characterDescriptions'
+    | 'characterDescriptionVariants'
+    | 'locationDescriptions'
+    | 'pinStartFrame'
+    | 'propActivity'
+    | 'props'
+    | 'characters'
+    | 'singing'
+    | 'lyricsTiming'
 > {
     slot: Slot
     beat: StoryBeat
     location: Location | undefined
     startsFrom: string | undefined
-    cast: Character[]
+    staging: string | undefined
+    state: string[]
+    flatShotMoments: ShotPlan[] | undefined
+    planTokens: boolean
+    beatTokens: boolean
+    idsIn: (text: string, tokens: boolean) => string[]
     memberCounts: Record<string, number>
-    performed: (NonNullable<Slot['vocals']>[number] & {singerIds: string[]})[]
-    singerIds: string[]
 }
 
 export type ClipSubjects = ReturnType<typeof buildSubjects>
@@ -31,10 +43,16 @@ export function buildSubjects({
     beat,
     location,
     startsFrom,
-    cast,
+    staging,
+    state,
+    flatShotMoments,
+    planTokens,
+    beatTokens,
+    idsIn,
     memberCounts,
-    performed,
-    singerIds,
+    characters,
+    singing,
+    lyricsTiming,
     characterDescriptions,
     characterDescriptionVariants,
     locationDescriptions,
@@ -42,6 +60,44 @@ export function buildSubjects({
     propActivity,
     props,
 }: SubjectContext) {
+    // performance mode: the parts of lines sung in this clip, each with its singer(s) - split where a singer changes within a line
+    const lineOf = new Map(singing?.lines.map(l => [l.line, l]))
+    const performed =
+        singing && slot.vocals
+            ? slot.vocals
+                  .flatMap(v => splitBySinger(v, slot.start, lineOf.get(v.line), lyricsTiming, singing.singers))
+                  .map(({singers, ...v}) => ({...v, singerIds: singers.filter(id => characters.some(c => c.id === id))}))
+                  .filter(v => v.singerIds.length)
+            : []
+    // the singers are always on screen, first, in the order they sing - even if the beat forgot them
+    const singerIds = [...new Set(performed.flatMap(v => v.singerIds))]
+    // a clip has only the people of its own shots as references - a piece of a fight clip as any other: fewer pictures,
+    // nobody to strike by mistake. The whole cast of the beat gave a clip of a band's drummer and singer all four players
+    // and their instruments: the singer came out at the drum kit. A plan whose shots don't say who they show (from before
+    // shot people) keeps the beat's cast, as does one that shows nobody at all
+    const inShots =
+        flatShotMoments?.length && (slot.micro || flatShotMoments.every(s => Array.isArray(s.characters)))
+            ? new Set(flatShotMoments.flatMap(s => s.characters ?? []))
+            : undefined
+    const shotIds = inShots && (slot.micro || inShots.size > 0) ? inShots : undefined
+    // a shot plan can stage a character the beat's own list forgot: named in the prompt without a picture, the video
+    // model invents one - so whoever a shot shows is in the cast, with the picture made for them
+    const plannedIds = flatShotMoments?.flatMap(s => s.characters ?? []) ?? []
+    // the same goes for the layout of the place and the continuity facts: "Runa and Floki sit at the fire" with no picture
+    // for them drew two more copies of the singer. A character the text names is in the clip, with its picture
+    const namedIds = shotIds ? [] : [...new Set([...idsIn(staging ?? '', planTokens), ...state.flatMap(fact => idsIn(fact, beatTokens))])]
+    const wanted = [
+        ...singerIds,
+        ...[...beat.characterIds, ...plannedIds, ...namedIds].filter(id => !singerIds.includes(id) && (!shotIds || shotIds.size === 0 || shotIds.has(id))),
+    ]
+        .filter((id, n, all) => all.indexOf(id) === n)
+        .map(id => characters.find(c => c.id === id))
+        .filter(c => c !== undefined)
+    // the workflow takes MAX_REFERENCE_IMAGES pictures: whoever does not fit has no picture in this clip - said in the request
+    const cast = wanted.slice(0, MAX_REFERENCE_IMAGES - (location ? 1 : 0) - (startsFrom && !pinStartFrame ? 1 : 0))
+    const dropped = wanted.slice(cast.length).map(c => c.id)
+    // a clip of its shots' people names nobody else: the model fills a name it has no picture for with a copy of one it has
+    const namesOnlyCast = (text: string, tokens: boolean) => !shotIds || idsIn(text, tokens).every(id => cast.some(c => c.id === id))
     const droppedProps: string[] = []
     const base = [
         ...(location ? [{label: '<Subject 1>', name: location.name, kind: 'location' as const, id: location.id}] : []),
@@ -169,5 +225,22 @@ export function buildSubjects({
     const vocals = performed.map(v => ({...v, singers: singerSubjects.filter(s => v.singerIds.includes(s.id))})).filter(v => v.singers.length)
     const performing = vocals.length > 0
     const voices = joinAnd(singerSubjects.map(voice))
-    return {droppedProps, subjects, locationSubject, castSubjects, propSubjects, singerSubjects, speakerOf, voice, vocals, performing, voices}
+    return {
+        dropped,
+        droppedProps,
+        shotIds,
+        namesOnlyCast,
+        plannedIds,
+        singerIds,
+        subjects,
+        locationSubject,
+        castSubjects,
+        propSubjects,
+        singerSubjects,
+        speakerOf,
+        voice,
+        vocals,
+        performing,
+        voices,
+    }
 }
