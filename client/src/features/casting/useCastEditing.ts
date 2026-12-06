@@ -84,7 +84,6 @@ export function useCastEditing({
   const keep = (role: CastingRole) => {
     out.delete(outKey(role.kind, role.id))
   }
-  const inCast = (cast: CastView, role: CastingRole) => cast[listOf(role.kind)].some(m => m.id === role.id && !m.group)
   // who is in the cast and not in the draft: taken out on save - said, and put back with one click
   const gone = computed(() => {
     const cast = data.value?.cast
@@ -107,7 +106,8 @@ export function useCastEditing({
     const names = document.querySelectorAll<HTMLInputElement>('[data-cast="new-film-role"] input[aria-label="Name"]')
     names[names.length - 1]?.focus()
   }
-  const removable = (cast: CastView, role: CastingRole) => (cast.canAdd || (canAdapt.value && role.kind === 'character')) && !busy.value && inCast(cast, role)
+  const removable = (cast: CastView, role: CastingRole) =>
+    (cast.canAdd || (canAdapt.value && role.kind === 'character')) && !busy.value && cast[listOf(role.kind)].some(member => member.id === role.id)
   const discard = () => {
     out.clear()
     newRoles.splice(0)
@@ -216,7 +216,6 @@ export function useCastEditing({
     add,
     remove,
     keep,
-    inCast,
     gone,
     putBack,
     adapt,

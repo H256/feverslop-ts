@@ -176,6 +176,53 @@ test('casting: roles removed on their cards, put back, and saved together from t
   await expect.poll(() => posted.find(p => p.path === 'cast')?.body).toEqual({characters: [{id: 'ann', name: 'Ann', role: 'singer'}], locations: []})
 })
 
+test('casting: a group can be taken out and put back from its card (#1383)', async ({page}) => {
+  const ann = {id: 'ann', name: 'Ann', role: 'singer'}
+  const dancers = {id: 'dancers', name: 'Dancers', role: 'ensemble', group: true}
+  const bar = {id: 'bar', name: 'Bar'}
+  await page.route('**/p/music/demo/api/cast', route =>
+    route.request().method() === 'GET'
+      ? route.fulfill({json: {cast: {characters: [ann, dancers], locations: [bar], canAdd: true, builtOn: ['beats'], remakes: []}}})
+      : route.fallback(),
+  )
+  await page.route('**/p/music/demo/api/casting', route =>
+    route.fulfill({
+      json: {
+        roles: [ann, dancers, {id: 'dancers-2', name: 'Second dancer'}].map(({id, name}) => ({
+          kind: 'character',
+          id,
+          name,
+          copied: false,
+          clips: [],
+          errors: [],
+          warnings: [],
+        })),
+        errors: [],
+        warnings: [],
+        options: {character: [], location: []},
+        props: [],
+        libraryProps: [],
+      },
+    }),
+  )
+  await page.goto(`${base}/p/music/demo/casting`)
+  await expect(page.getByRole('button', {name: 'Remove Dancers', exact: true})).toBeVisible()
+  await expect(page.getByRole('link', {name: 'Character card of Second dancer'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Remove Second dancer', exact: true})).toHaveCount(0)
+  await page.getByRole('button', {name: 'Remove Dancers', exact: true}).click()
+  await expect(page.locator('.castbar')).toContainText('Out of the cast when saved: 1 character')
+  await page.getByRole('button', {name: 'Put back Dancers'}).click()
+  await expect(page.locator('.castbar')).toBeHidden()
+  expect(paths()).toEqual([])
+
+  await page.getByRole('button', {name: 'Remove Dancers', exact: true}).click()
+  await page.getByRole('button', {name: 'Save the cast'}).click()
+  await expect(dialog(page)).toContainText('Out of the cast: Dancers.')
+  await expect(dialog(page)).toContainText('What is built on the cast goes')
+  await dialog(page).getByRole('button', {name: 'Save it'}).click()
+  await expect.poll(() => posted.find(p => p.path === 'cast')?.body).toEqual({characters: [ann], locations: [bar]})
+})
+
 test('casting a film: a role added and one taken out start the screenplay told anew (#589)', async ({page}) => {
   const filmPosted = await stubProject(page, 'film')
   await page.goto(`${base}/p/film/demo/casting`)
