@@ -53,7 +53,7 @@ export function useShotDirection(shotId: Ref<string | undefined>) {
   const saveRule = (rule: DirectionRule, propose: boolean) =>
     work(async () => {
       await api.saveDirection([...(view.value?.rules ?? []), rule])
-      if (propose) await start({type: 'direction'})
+      if (propose && rule.scope.kind === 'shot') await start({type: 'direction', shotId: rule.scope.id})
     })
   /** Improve, another version, rewrite: a fixed instruction for the shot - it replaces the one asked before - proposed at once. */
   const assist = (what: BriefAsk, words = '') =>
@@ -61,7 +61,7 @@ export function useShotDirection(shotId: Ref<string | undefined>) {
       const id = shotId.value!
       const others = (view.value?.rules ?? []).filter(r => !(r.id.startsWith(BRIEF_RULE) && r.scope.kind === 'shot' && r.scope.id === id))
       await api.saveDirection([...others, {id: `${BRIEF_RULE}${crypto.randomUUID()}`, text: briefInstruction(what, words), scope: {kind: 'shot', id}}])
-      await start({type: 'direction'})
+      await start({type: 'direction', shotId: id})
     })
   const saveEdits = (next: DirectionEdit[]) =>
     work(async () => {
@@ -81,7 +81,10 @@ export function useShotDirection(shotId: Ref<string | undefined>) {
   const take = () =>
     work(async () => {
       // the conflicts are shown right above: taking it with them is the director's choice (#795)
-      await changing(rebuild => api.takeDirection(!!view.value?.proposal?.conflicts.length, rebuild))
+      const proposal = view.value?.proposal
+      const id = shotId.value
+      if (!id || !proposal || otherChanges.value || !change.value) return
+      await changing(rebuild => api.takeDirection(!!proposal.conflicts.length, rebuild, {shotId: id, proposalId: proposal.id}))
       unbuilt.value = false
       toasts.show('Taken. The clip prompts are built again; render the clip when it is done.')
     })
@@ -123,7 +126,7 @@ export function useShotDirection(shotId: Ref<string | undefined>) {
     sized: (size: DirectionSize) => set({size}),
     unedit: (edit: DirectionEdit) => saveEdits((view.value?.edits ?? []).filter(e => e.id !== edit.id)),
     removeRule: (rule: DirectionRule) => work(() => api.saveDirection((view.value?.rules ?? []).filter(r => r.id !== rule.id))),
-    proposeAgain: () => work(() => start({type: 'direction'})),
+    proposeAgain: () => work(() => start({type: 'direction', shotId: shotId.value!})),
     take,
     drop,
     bringIn: (ids: string[], words: string) => people({add: ids, ...(words ? {words} : {})}),

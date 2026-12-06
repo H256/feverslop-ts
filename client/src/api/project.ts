@@ -116,8 +116,8 @@ export function projectApi(root: string) {
       remember(
         await postDirection<DirectionView & {run?: RunInfo}>('direction/edits', {edits, basedOn: seenEdits, ...(rebuild ? {rebuild: true, ...rebuild} : {})}),
       ),
-    takeDirection: async (despiteConflicts: boolean, rebuild: {servers?: string[]}) =>
-      remember(await post<DirectionView & {run?: RunInfo}>('direction/take', {despiteConflicts, rebuild: true, ...rebuild})),
+    takeDirection: async (despiteConflicts: boolean, rebuild: {servers?: string[]}, expected?: {shotId: string; proposalId: string}) =>
+      remember(await post<DirectionView & {run?: RunInfo}>('direction/take', {despiteConflicts, rebuild: true, ...rebuild, ...expected})),
     // rebuild: given when people were taken out for the proposal to write - dropped, the prompts are built now (#830)
     dropDirection: async (rebuild?: {servers?: string[]}) =>
       remember(await post<DirectionView & {run?: RunInfo}>('direction/drop', rebuild ? {rebuild: true, ...rebuild} : {})),

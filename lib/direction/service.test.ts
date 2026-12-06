@@ -130,6 +130,45 @@ test('an omitted rewrite still offers the draft and marks the staging as unrevie
     expect(taken.shots[0]?.data.action).toBe(requested)
 })
 
+test('a shot preview proposes and accepts only that shot and leaves other instructions pending', async () => {
+    const {target, data} = fixture()
+    data.shotMoments.s1.shots[0].people = {a: {frame: 'centre foreground with copies behind', motion: 'copies match the movement'}}
+    writeFileSync(join(target.dir, 'project.json'), JSON.stringify(data))
+    const [mine, other] = readDirection(target).shots
+    const otherRule = {id: 'other', text: 'wait gently', scope: {kind: 'shot' as const, id: other!.id}}
+    const rule = {id: 'brief-test', text: briefInstruction('rewrite', 'A kneels to pick up a key.'), scope: {kind: 'shot' as const, id: mine!.id}}
+    await setDirectionRules(target, {rules: [rule, otherRule]})
+    const preview = await previewDirection(
+        target,
+        async options => {
+            const input = JSON.parse(options.input)
+            expect(input.selected.map((s: {id: string}) => s.id)).toEqual([mine!.id])
+            expect(input.rules.map((r: {id: string}) => r.id)).toEqual([rule.id])
+            const [shot] = input.selected
+            const people = {a: {frame: 'centre foreground', motion: 'kneels to pick up the key'}}
+            return {changes: [{shotId: shot.id, after: {...shot.data, people}}], conflicts: []}
+        },
+        mine!.id,
+    )
+    expect(preview.proposal?.changes).toHaveLength(1)
+    expect(preview.proposal?.changes[0]?.after.people).toMatchObject({a: {motion: 'kneels to pick up the key'}})
+    const accepted = await takeDirection(target, {shotId: mine!.id})
+    expect(accepted.shots[1]?.data).toEqual(other!.data)
+    expect(directionReview(target)?.pending).toBe(true)
+    expect(directionNotTaken(target, data)).toEqual([expect.stringContaining(otherRule.text)])
+    await setDirectionRules(target, {rules: [accepted.rules[0]!]})
+    expect(directionReview(target)?.pending).toBe(false)
+})
+
+test('inline take refuses a proposal that changes other shots', async () => {
+    const {target} = fixture()
+    const [mine] = readDirection(target).shots
+    await setDirectionRules(target, {rules: [{id: 'broad', text: 'move gently', scope: {kind: 'global'}}]})
+    await previewDirection(target, async o => answer(JSON.parse(o.input)))
+    await expect(takeDirection(target, {shotId: mine!.id})).rejects.toThrow('more than one shot')
+    expect(readDirection(target).proposal?.changes).toHaveLength(2)
+})
+
 test('protected timing rejected with bounded retries; conflicts cannot be accepted', async () => {
     const {target} = fixture('film')
     await setDirectionRules(target, {rules: [{id: 'r', text: 'slowly', scope: {kind: 'global'}}]})

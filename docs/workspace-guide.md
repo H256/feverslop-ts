@@ -215,8 +215,8 @@ Everything about one shot is beside the player; no dialog covers the video. A cl
 
 **What happens** (the brief, always in view):
 
-- **Improve** and **Another version** ask the language model; **Proposed** shows before and after, **Take and build the prompts** takes it.
-- Type your own words and take **Keep my words**: they are pinned as written (a direct edit, no language model), until **Unpin my words**. **Rewrite** lets the language model write the shot from what you typed.
+- **Improve** and **Another version** propose changes for this shot. Review the action and any staging changes under **Proposed**, then use **Take and build the prompts** in the shot panel.
+- After editing the description, **Rewrite** proposes an action and staging based on your edit. **Keep my words** pins the description as written until you choose **Unpin my words**.
 
 **Pictures:** the place, the people, the first and last frame. A click on a picture shows its reference right there, with everything of the References page: render it again, take an older version, **Use my own anchor**. A picture file dragged onto a tile asks to become its anchor.
 

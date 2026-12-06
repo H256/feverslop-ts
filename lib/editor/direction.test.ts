@@ -84,6 +84,13 @@ test('direction preview runs the CLI with fixed arguments, never arbitrary clien
             script: 'tools/direction.ts',
             args: ['demo', ...(kind === 'film' ? ['--film'] : []), '--preview'],
         })
+        expect(runCommand({id: 'demo', kind}, {type: 'direction', shotId: 's1:shot1'}).args).toEqual([
+            'demo',
+            ...(kind === 'film' ? ['--film'] : []),
+            '--preview',
+            '--preview-shot=s1:shot1',
+        ])
+        expect(() => runCommand({id: 'demo', kind}, {type: 'direction', shotId: '--take'})).toThrow('invalid Direction shot id')
     }
 })
 

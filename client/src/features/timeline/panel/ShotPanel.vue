@@ -47,6 +47,7 @@ const directable = computed(() => props.clip.shots.some(s => s.directionId))
     :other-changes="d.otherChanges"
     :blocked="d.blocked"
     :name="d.nameOf"
+    :direction-url="`${session.root}/direction`"
     @take="d.take"
     @drop="d.drop"
   />

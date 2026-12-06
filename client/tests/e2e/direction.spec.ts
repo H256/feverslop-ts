@@ -211,11 +211,12 @@ test('timeline Rewrite keeps the submitted brief until the proposal is taken', a
   await brief.fill(draft)
   await panel.getByRole('button', {name: 'Rewrite', exact: true}).click()
   await expect.poll(() => state.rules[0]?.text).toContain(draft)
-  await expect.poll(() => posted.find(p => p.path === 'run')?.body).toMatchObject({action: {type: 'direction'}})
+  await expect.poll(() => posted.find(p => p.path === 'run')?.body).toMatchObject({action: {type: 'direction', shotId: 'b1:shot1'}})
   await expect(panel.locator('#brief-hint')).toHaveText('A run is going on…')
 
   state.proposal = {
     id: 'rewrite-proposal',
+    shotId: 'b1:shot1',
     sourceFingerprint: 'source',
     rulesFingerprint: 'rules',
     changes: [{shotId: 'b1:shot1', before: {action: 'Ann turns right'}, after: {action}}],
@@ -227,6 +228,39 @@ test('timeline Rewrite keeps the submitted brief until the proposal is taken', a
   await expect(brief).toHaveValue(draft, {timeout: 1000})
   await take.click()
   await expect(brief).toHaveValue(action)
+})
+
+for (const name of ['Improve', 'Another version']) {
+  test(`timeline ${name} requests a proposal for the selected shot`, async ({page}) => {
+    const shot = {label: '[Shot 1]', at: 0, framing: 'wide', camera: 'static', subjects: [], people: [], directionId: 'b1:shot1'}
+    const posted = await stubProject(page, 'music', {clips: project.clips.map(c => ({...c, shots: [shot]}))})
+    await page.route('**/api/direction', route => route.fulfill({json: view()}))
+    await page.goto(`${editor.base}/p/music/demo/#clip-1`)
+    const panel = page.getByRole('complementary', {name: 'Shot panel'})
+    await panel.getByRole('button', {name, exact: true}).click()
+    await expect.poll(() => posted.find(p => p.path === 'run')?.body).toMatchObject({action: {type: 'direction', shotId: 'b1:shot1'}})
+  })
+}
+
+test('a multi-shot proposal in the timeline links to its full review', async ({page}) => {
+  const shot = {label: '[Shot 1]', at: 0, framing: 'wide', camera: 'static', subjects: [], people: [], directionId: 'b1:shot1'}
+  await stubProject(page, 'music', {clips: project.clips.map(c => ({...c, shots: [shot]}))})
+  const state = view()
+  state.proposal = {
+    id: 'existing',
+    sourceFingerprint: 'source',
+    rulesFingerprint: 'rules',
+    changes: [
+      {shotId: 'b1:shot1', before: {action: 'Ann turns right'}, after: {action: 'Ann turns left'}},
+      {shotId: 'b1:shot2', before: {action: 'Ann waits'}, after: {action: 'Ann waves'}},
+    ],
+    conflicts: [],
+  }
+  await page.route('**/api/direction', route => route.fulfill({json: state}))
+  await page.goto(`${editor.base}/p/music/demo/#clip-1`)
+  const panel = page.getByRole('complementary', {name: 'Shot panel'})
+  await expect(panel.getByRole('link', {name: 'Review all 2 shots in Direction'})).toHaveAttribute('href', '/p/music/demo/direction')
+  await expect(panel.getByRole('button', {name: 'Take and build the prompts'})).toHaveCount(0)
 })
 
 test('a failure stays until closed or until the same action works - a notice does not take it away; reached by keyboard (#940)', async ({page}) => {

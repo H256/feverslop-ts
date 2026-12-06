@@ -25,6 +25,7 @@ export const commandHelp: Record<string, Help> = {
             ['--remove=ID', 'Remove future intent, leaving accepted action intact.'],
             ['--json | --set=FILE', 'Round-trip {rules:[{id,text,scope,characterId?,binding?}]}. Omit binding only to explicitly rebind.'],
             ['--preview | --take | --drop', 'Ask the LLM for a structured proposal, accept a conflict-free current proposal, or discard it.'],
+            ['--preview --preview-shot=ID', 'Preview the instructions for one shot. Other saved instructions remain available on Direction.'],
             ['--restore=VERSION', 'Restore an accepted plan version or baseline; retains rules and existing renders.'],
         ],
         steps: [],
