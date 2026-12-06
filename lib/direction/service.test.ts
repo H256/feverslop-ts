@@ -76,6 +76,25 @@ test('verbatim rules select character intersection, preview never mutates plan; 
     expect(readDirection(target).proposal).toBeUndefined()
     await restoreDirection(target, v)
 })
+test('a rewrite starts the model from the draft and keeps the saved action as the comparison', async () => {
+    const {target} = fixture()
+    const shot = readDirection(target).shots[0]!
+    const words = 'A kneels to pick up a key.'
+    await setDirectionRules(target, {rules: [{id: 'brief-test', scope: {kind: 'shot', id: shot.id}, text: briefInstruction('rewrite', words)}]})
+    const requested = '{A} kneels to pick up a key.'
+    let calls = 0
+    const result = await previewDirection(target, async options => {
+        calls++
+        const [selected] = JSON.parse(options.input).selected
+        return {changes: [{shotId: selected.id, after: selected.data}], conflicts: []}
+    })
+    expect(calls).toBe(1)
+    expect(result.proposal?.changes[0]).toMatchObject({shotId: shot.id, before: {action: 'walk'}, after: {action: requested}})
+    expect(result.shots[0]?.data.action).toBe('walk')
+    const taken = await takeDirection(target)
+    expect(taken.shots[0]?.data.action).toBe(requested)
+})
+
 test('a rewrite retries when the model repeats the old action', async () => {
     const {target} = fixture()
     const shot = readDirection(target).shots[0]!
@@ -83,7 +102,8 @@ test('a rewrite retries when the model repeats the old action', async () => {
     await setDirectionRules(target, {rules: [{id: 'brief-test', scope: {kind: 'shot', id: shot.id}, text: briefInstruction('rewrite', words)}]})
     const result = await previewDirection(target, async options => {
         const input = JSON.parse(options.input)
-        expect(input.selected[0]).toMatchObject({rewriteBrief: words, data: {action: 'walk'}})
+        const draft = '{A} kneels to pick up a key.'
+        expect(input.selected[0]).toMatchObject({rewriteBrief: draft, data: {action: draft}})
         const action = input.previousError ? words : shot.data.action
         return {changes: [{shotId: shot.id, after: {...shot.data, action}}], conflicts: []}
     })
