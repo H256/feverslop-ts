@@ -25,6 +25,30 @@ test.afterEach(() => {
 const dialog = (page: Page) => page.getByRole('dialog')
 const paths = () => posted.map(p => p.path)
 
+test('the trial clip button renders exactly one clip even when Make would run through', async ({page}) => {
+  await page.route('**/api/status', route =>
+    route.fulfill({
+      json: {
+        steps: [],
+        route: {
+          options: {stopAt: [], skip: [], auto: true},
+          stages: [{stage: 'render', state: 'now', done: 0, total: 2, uses: 'gpu'}],
+          main: {kind: 'trial', label: 'Render one trial clip'},
+        },
+      },
+    }),
+  )
+  await page.goto(`${base}/p/music/demo/#clip-2`)
+  await page.getByRole('button', {name: 'Render one trial clip', exact: true}).click()
+  await dialog(page).getByRole('button', {name: 'Run it', exact: true}).click()
+  await expect
+    .poll(() => posted.find(p => p.path === 'run')?.body, {timeout: 1000})
+    .toEqual({
+      action: {type: 'clips', ids: ['clip-1']},
+      servers: ['gpu'],
+    })
+})
+
 test('timeline: the clip at the playhead, its tabs, and a render asked before it runs', async ({page}) => {
   await page.goto(`${base}/p/music/demo/#clip-1`)
   await expect(page.getByRole('heading', {name: 'Demo song'})).toBeVisible()

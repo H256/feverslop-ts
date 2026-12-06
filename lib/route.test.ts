@@ -95,6 +95,8 @@ describe('the stage bar', () => {
         expect(stages.map(s => s.state)).toEqual(['done', 'done', 'done', 'done', 'now', 'next'])
         expect(stages.map(s => s.stage)).toEqual([...ROUTE] as RouteStage[])
         expect(mainAction(facts, stages).kind).toBe('trial')
+        const tried = after(facts, 'trial')
+        expect(mainAction(tried, stagesOf(tried, defaultMake)).label).toBe('Render the remaining 2 clips')
         const stale = {...facts, clips: {total: 3, missing: 0, stale: 1}}
         expect(mainAction(stale, stagesOf(stale, defaultMake)).label).toBe('Render what changed (1)')
         const old = {...after(facts, 'render'), final: 'older' as const}

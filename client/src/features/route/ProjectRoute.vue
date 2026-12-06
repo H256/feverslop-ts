@@ -16,7 +16,7 @@ import MakeOverview from './MakeOverview.vue'
  * The stage bar of a music video under its tabs (#1271), with its one main button - what the state calls for - and Make the video:
  * the overview first, then `bun run make`. While it runs: Stop, and Open and fix (stops and opens the stage's page).
  */
-const {status, loadStatus, start, root, busy, api} = useProject()
+const {project, status, loadStatus, start, root, busy, api} = useProject()
 const run = useRunDock()
 const ask = useAsk()
 const toasts = useToasts()
@@ -51,13 +51,15 @@ const go = toasts.guard(async () => {
   if (!main) return
   if (main.kind === 'review') return void (await router.push(`${root}/direction`))
   if (main.kind === 'assemble') return void (await start({type: 'final'}))
+  const trial = main.kind === 'trial' ? project.value.clips[0] : undefined
+  if (main.kind === 'trial' && !trial) throw Error('There is no planned clip to render.')
   const yes = await ask({
     title: main.label,
-    lines: ['It runs on to the next stop: bun run make.', main.seconds !== undefined && `About ${timeSaid(main.seconds)}.`],
+    lines: [trial ? `Renders ${trial.id}.` : 'It runs on to the next stop: bun run make.', main.seconds !== undefined && `About ${timeSaid(main.seconds)}.`],
     confirm: 'Run it',
     render: true,
   })
-  if (yes) await start({type: 'make'})
+  if (yes) await start(trial ? {type: 'clips', ids: [trial.id]} : {type: 'make'})
 })
 const stop = toasts.guard(async () => {
   await api.stop()

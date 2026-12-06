@@ -106,7 +106,10 @@ export function mainAction(facts: RouteFacts, stages: StageView[]): MainAction {
         if (facts.pictures.missing) return {kind: 'pictures', label: `Render ${facts.pictures.missing} picture${facts.pictures.missing > 1 ? 's' : ''}`}
         if (facts.clips.missing === facts.clips.total && facts.clips.total > 1) return {kind: 'trial', label: 'Render one trial clip'}
         if (facts.clips.stale && !facts.clips.missing) return {kind: 'render', label: `Render what changed (${facts.clips.stale})`, seconds: open.seconds}
-        return {kind: 'render', label: `Render ${facts.clips.missing + facts.clips.stale} clips`, seconds: open.seconds}
+        const remaining = facts.clips.missing + facts.clips.stale
+        const counted = `${remaining} clip${remaining === 1 ? '' : 's'}`
+        const label = open.done > 0 ? `Render the remaining ${remaining === 1 ? 'clip' : counted}` : `Render ${counted}`
+        return {kind: 'render', label, seconds: open.seconds}
     }
     return {kind: 'assemble', label: facts.final === 'older' ? 'Rebuild the final video' : 'Assemble the final video'}
 }
