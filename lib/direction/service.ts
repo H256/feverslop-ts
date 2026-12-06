@@ -666,15 +666,19 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
         const current = shots(t, overlay(t, d, s))
         // the rules, and for a person an edit took out of a shot whose words still name them, a rule to write it without them
         const rules = [...openRules(t, d, s), ...editRules(t, d, s)]
+        const names = d.cast?.characters.map(c => c.name) ?? []
+        const normalize = (words: unknown) => (typeof words === 'string' ? briefTokens(words.trim(), names) : '')
         const selected = current.flatMap(shot => {
             const applicable = rules.filter(rule => matches(rule, shot))
             if (!applicable.length) return []
             const brief = applicable.map(rewriteBrief).find(Boolean)
-            return [{...shot, ruleIds: applicable.map(rule => rule.id), ...(brief ? {rewriteBrief: brief} : {})}]
+            return [{...shot, ruleIds: applicable.map(rule => rule.id), ...(brief ? {rewriteBrief: normalize(brief)} : {})}]
         })
         if (!selected.length && reviewed(s).length && !openRules(t, d, s).length && !editRules(t, d, s).length)
             throw Error('nothing to preview: the shots were planned with every instruction - they are in the plan already')
         if (!selected.length) throw Error('no selected shots; restore a version to undo edits')
+        // The model starts from the draft. The saved shot still supplies the preview's before fields and protected-field checks.
+        const modelShots = selected.map(shot => (shot.rewriteBrief ? {...shot, data: {...shot.data, action: shot.rewriteBrief}} : shot))
         const run = ask ?? (await import('../llm.ts')).askJson
         let failure = ''
         let proposal: DirectionProposal | undefined
@@ -684,7 +688,7 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                     directionPrompt({
                         kind: t.kind,
                         rules,
-                        selected,
+                        selected: modelShots,
                         context: localContext(t, d, selected),
                         neighbors: current.filter(
                             (sh, i) => selected.some(s => s.id === current[i - 1]?.id || s.id === current[i + 1]?.id) && !selected.some(s => s.id === sh.id),
@@ -720,11 +724,9 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                 for (const sh of selected) {
                     if (sh.rewriteBrief && !r.conflicts.length) {
                         const action = changes.find(c => c.shotId === sh.id)?.after.action
-                        const names = d.cast?.characters.map(c => c.name) ?? []
-                        const normalize = (words: unknown) => (typeof words === 'string' ? briefTokens(words.trim(), names) : '')
                         const before = normalize(sh.data.action)
-                        if (!action || (normalize(action) === before && normalize(sh.rewriteBrief) !== before))
-                            throw Error(`${sh.id}: rewrite the action from rewriteBrief, or report a specific conflict that prevents it`)
+                        if (!action || (normalize(action) === before && sh.rewriteBrief !== before))
+                            throw Error(`${sh.id}: return the proposed action based on the submitted brief, or describe the conflict that prevents it`)
                     }
                     const people = (sh.data.people ?? {}) as Record<string, Record<string, unknown>>
                     for (const e of (s.edits ?? []).filter(
