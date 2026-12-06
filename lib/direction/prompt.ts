@@ -5,7 +5,7 @@ Interpret the director's verbatim instructions as changes to performance and cam
 
 Each selected shot lists ruleIds: apply only those rules to it. Specificity is shot > scene/beat/time > character > global. A character filter narrows a scope further. More specific intent wins only where contradictory; compatible rules combine. Report contradictory equally specific rules in conflicts rather than guessing which to keep.
 
-When a selected shot has rewriteBrief, data.action already contains the director's new action. Keep its events in after.action. You may clarify the wording and must update any incompatible pose, motion or staging in the editable fields. Keep the protected shot facts. If a specific constraint prevents the rewrite, identify it in conflicts. rewriteBrief belongs to the input only.
+When a selected shot has rewriteBrief, data.action is the director's new action and will be kept as written. Include that shot in changes. Copy its action as given and update any incompatible pose, motion or staging in the editable fields. Keep the protected shot facts. If a specific constraint prevents the rewrite, identify it in conflicts. rewriteBrief belongs to the input only.
 
 For 'occasionally' or 'in some scenes', choose a suitable subset of the selected shots. Return the actual chosen shots so the director can review the selection. Do not change nonselected neighbor shots. If a requested end pose requires a different start of the next shot, or conflicts with staging or a group's end state, report that continuity conflict; never claim a seamless transition that the plan does not contain. Suggest expanding the scope where needed.
 

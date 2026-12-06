@@ -95,19 +95,39 @@ test('a rewrite starts the model from the draft and keeps the saved action as th
     expect(taken.shots[0]?.data.action).toBe(requested)
 })
 
-test('a rewrite retries when the model repeats the old action', async () => {
+test('a rewrite keeps the draft when the model normalizes it back to the saved action', async () => {
+    const {target} = fixture()
+    const shot = readDirection(target).shots[0]!
+    const words = 'walk  forward'
+    const before = {...shot.data, action: 'walk forward'}
+    const planFile = join(target.dir, 'project.json')
+    const plan = JSON.parse(readFileSync(planFile, 'utf8'))
+    plan.shotMoments.s1.shots[0] = before
+    writeFileSync(planFile, JSON.stringify(plan))
+    await setDirectionRules(target, {rules: [{id: 'brief-test', scope: {kind: 'shot', id: shot.id}, text: briefInstruction('rewrite', words)}]})
+    let calls = 0
+    const result = await previewDirection(target, async options => {
+        calls++
+        const input = JSON.parse(options.input)
+        expect(input.selected[0]).toMatchObject({rewriteBrief: words, data: {action: words}})
+        return {changes: [{shotId: shot.id, after: {...before, camera: 'track left'}}], conflicts: []}
+    })
+    expect(calls).toBe(1)
+    expect(result.proposal?.changes[0]).toMatchObject({before, after: {...before, action: words, camera: 'track left'}})
+})
+
+test('an omitted rewrite still offers the draft and marks the staging as unreviewed', async () => {
     const {target} = fixture()
     const shot = readDirection(target).shots[0]!
     const words = 'A kneels to pick up a key.'
     await setDirectionRules(target, {rules: [{id: 'brief-test', scope: {kind: 'shot', id: shot.id}, text: briefInstruction('rewrite', words)}]})
-    const result = await previewDirection(target, async options => {
-        const input = JSON.parse(options.input)
-        const draft = '{A} kneels to pick up a key.'
-        expect(input.selected[0]).toMatchObject({rewriteBrief: draft, data: {action: draft}})
-        const action = input.previousError ? words : shot.data.action
-        return {changes: [{shotId: shot.id, after: {...shot.data, action}}], conflicts: []}
-    })
-    expect(result.proposal?.changes[0]?.after.action).toBe(words)
+    const result = await previewDirection(target, async () => ({changes: [], conflicts: []}))
+    const requested = '{A} kneels to pick up a key.'
+    expect(result.proposal?.changes[0]).toMatchObject({shotId: shot.id, before: shot.data, after: {...shot.data, action: requested}})
+    expect(result.proposal?.conflicts).toEqual([expect.stringContaining(shot.id)])
+    await expect(takeDirection(target)).rejects.toThrow('conflicts')
+    const taken = await takeDirection(target, {despiteConflicts: true})
+    expect(taken.shots[0]?.data.action).toBe(requested)
 })
 
 test('protected timing rejected with bounded retries; conflicts cannot be accepted', async () => {

@@ -575,12 +575,15 @@ const editable = new Set(['action', 'framing', 'camera', 'view', 'hold', 'size',
 const broughtInto = (s: State, shotId: string) => (s.edits ?? []).filter(e => e.add && e.scope.kind === 'shot' && e.scope.id === shotId).map(e => e.add!)
 /** A shot is listed to the model with its id, group and times around it; whatever of that it hands back is not part of the shot (the shot is its data). */
 const wrapperKeys = ['id', 'groupId', 'start', 'end', 'ruleIds', 'data']
-function unwrapShot(before: Record<string, unknown>, after: unknown) {
+function unwrapShot(before: Record<string, unknown>, after: unknown, submittedAction?: string) {
     if (!after || typeof after !== 'object' || Array.isArray(after)) return after
     const a = after as Record<string, unknown>
     const inner = a.data
-    if (!('data' in before) && inner && typeof inner === 'object' && !Array.isArray(inner)) return inner
-    return Object.fromEntries(Object.entries(a).filter(([k]) => !wrapperKeys.includes(k) || k in before))
+    const data =
+        !('data' in before) && inner && typeof inner === 'object' && !Array.isArray(inner)
+            ? inner
+            : Object.fromEntries(Object.entries(a).filter(([k]) => !wrapperKeys.includes(k) || k in before))
+    return submittedAction === undefined ? data : {...data, action: submittedAction}
 }
 function validateAfter(kind: DirectionTarget['kind'], before: Record<string, unknown>, after: unknown, brought: string[] = []) {
     if (!after || typeof after !== 'object' || Array.isArray(after)) throw Error('invalid shot object')
@@ -667,18 +670,18 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
         // the rules, and for a person an edit took out of a shot whose words still name them, a rule to write it without them
         const rules = [...openRules(t, d, s), ...editRules(t, d, s)]
         const names = d.cast?.characters.map(c => c.name) ?? []
-        const normalize = (words: unknown) => (typeof words === 'string' ? briefTokens(words.trim(), names) : '')
         const selected = current.flatMap(shot => {
             const applicable = rules.filter(rule => matches(rule, shot))
             if (!applicable.length) return []
             const brief = applicable.map(rewriteBrief).find(Boolean)
-            return [{...shot, ruleIds: applicable.map(rule => rule.id), ...(brief ? {rewriteBrief: normalize(brief)} : {})}]
+            return [{...shot, ruleIds: applicable.map(rule => rule.id), ...(brief ? {rewriteBrief: briefTokens(brief, names)} : {})}]
         })
         if (!selected.length && reviewed(s).length && !openRules(t, d, s).length && !editRules(t, d, s).length)
             throw Error('nothing to preview: the shots were planned with every instruction - they are in the plan already')
         if (!selected.length) throw Error('no selected shots; restore a version to undo edits')
         // The model starts from the draft. The saved shot still supplies the preview's before fields and protected-field checks.
         const modelShots = selected.map(shot => (shot.rewriteBrief ? {...shot, data: {...shot.data, action: shot.rewriteBrief}} : shot))
+        const hasRewrite = selected.some(shot => shot.rewriteBrief)
         const run = ask ?? (await import('../llm.ts')).askJson
         let failure = ''
         let proposal: DirectionProposal | undefined
@@ -705,10 +708,11 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                     !Array.isArray(r.changes) ||
                     !Array.isArray(r.conflicts) ||
                     r.conflicts.some(c => typeof c !== 'string') ||
-                    (r.changes.length === 0 && r.conflicts.length === 0) ||
+                    (!hasRewrite && r.changes.length === 0 && r.conflicts.length === 0) ||
                     r.changes.length > selected.length
                 )
                     throw Error('response must contain chosen selected shots and conflicts')
+                const conflicts = r.conflicts as string[]
                 const seen = new Set<string>()
                 const changes: DirectionChange[] = r.changes.map(entry => {
                     const c = entry as {
@@ -718,21 +722,23 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                     const sh = selected.find(sh => sh.id === c?.shotId)
                     if (!sh || seen.has(c.shotId)) throw Error('unknown or duplicate shot')
                     seen.add(c.shotId)
-                    return {shotId: c.shotId, before: sh.data, after: validateAfter(t.kind, sh.data, unwrapShot(sh.data, c.after))}
+                    const after = validateAfter(t.kind, sh.data, unwrapShot(sh.data, c.after, sh.rewriteBrief))
+                    return {shotId: c.shotId, before: sh.data, after}
                 })
-                // whoever the director brought into a shot (#792) stays in it, with a place: the model may leave others out, not them
                 for (const sh of selected) {
-                    if (sh.rewriteBrief && !r.conflicts.length) {
-                        const action = changes.find(c => c.shotId === sh.id)?.after.action
-                        const before = normalize(sh.data.action)
-                        if (!action || (normalize(action) === before && sh.rewriteBrief !== before))
-                            throw Error(`${sh.id}: return the proposed action based on the submitted brief, or describe the conflict that prevents it`)
+                    let change = changes.find(c => c.shotId === sh.id)
+                    if (sh.rewriteBrief && !change) {
+                        const after = validateAfter(t.kind, sh.data, {...sh.data, action: sh.rewriteBrief})
+                        change = {shotId: sh.id, before: sh.data, after}
+                        changes.push(change)
+                        conflicts.push(`${sh.id}: the model omitted this shot. Review whether the existing staging fits the submitted action.`)
                     }
+                    // whoever the director brought into a shot (#792) stays in it, with a place: the model may leave others out, not them
                     const people = (sh.data.people ?? {}) as Record<string, Record<string, unknown>>
                     for (const e of (s.edits ?? []).filter(
                         e => e.add && e.scope.kind === 'shot' && e.scope.id === sh.id && people[e.add] && !written(people[e.add]),
                     )) {
-                        const after = changes.find(c => c.shotId === sh.id)?.after
+                        const after = change?.after
                         const placed = ((after?.people ?? {}) as Record<string, Record<string, unknown>>)[e.add!]
                         if (!after || !((after.characters ?? []) as string[]).includes(e.add!) || !written(placed))
                             throw Error(
@@ -745,7 +751,7 @@ export async function previewDirection(t: DirectionTarget, ask?: DirectionAsk) {
                     sourceFingerprint: initialFingerprint,
                     rulesFingerprint: hash(openRules(t, d, s)),
                     changes,
-                    conflicts: r.conflicts as string[],
+                    conflicts,
                 }
                 break
             } catch (e) {
