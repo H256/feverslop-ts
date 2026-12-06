@@ -415,6 +415,23 @@ describe('a run', () => {
         expect(runs.current(project)).toMatchObject({code: 0})
         await until(() => runs.lines(project, 0).lines.some(line => line.includes('Shot 1 has no action')))
     })
+    test('the workspace starts publication export for the selected finished master', async () => {
+        const project = target('run-publication')
+        write(join(project.dir, 'project.json'), {})
+        script('tools/publish-video.ts', 'process.exit(0)')
+        const runs = new RunControl(join(root, 'fake'))
+        const from = 'run-publication-48fps-finished.mp4'
+        const response = await editorHandler(runs)(
+            new Request('http://localhost/p/music/run-publication/api/run', {
+                method: 'POST',
+                body: JSON.stringify({action: {type: 'publish-video', from}}),
+            }),
+        )
+        expect(await response.json()).toMatchObject({run: {command: `bun tools/publish-video.ts run-publication --from=${from}`}})
+        expect(response.status).toBe(200)
+        await until(() => runs.current(project)?.running === false)
+        expect(runs.current(project)).toMatchObject({code: 0})
+    })
     test('its lines can be followed, and how it ended is known', async () => {
         script('index.ts', `console.log('one'); console.error('two'); process.stdout.write('three'); process.exit(3)`)
         const runs = new RunControl(join(root, 'fake'))
