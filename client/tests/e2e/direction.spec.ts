@@ -181,6 +181,54 @@ test('direction in the timeline: the cast lane, the shot dialog, a person taken 
   expect(posted.find(p => p.path === 'run')).toBeUndefined()
 })
 
+test('timeline Rewrite keeps the submitted brief until the proposal is taken', async ({page}) => {
+  const shot = {label: '[Shot 1]', at: 0, framing: 'wide', camera: 'static', subjects: [], people: [], directionId: 'b1:shot1'}
+  const posted = await stubProject(page, 'music', {clips: project.clips.map(c => ({...c, shots: [shot]}))})
+  const state = view()
+  const draft = 'Ann kneels and picks up a key.'
+  const action = 'Ann kneels to pick up the key.'
+  const running = {source: 'here', command: 'direction', pid: 1, startedAt: '2026-11-03T00:00:00Z', running: true}
+  let ended = false
+  await page.route('**/api/run-events*', route => {
+    const run = ended ? {...running, running: false, code: 0} : posted.some(p => p.path === 'run') ? running : null
+    return route.fulfill({contentType: 'text/event-stream', body: `retry: 100\nevent: state\ndata: ${JSON.stringify(run)}\n\n`})
+  })
+  await page.route('**/api/direction', route => {
+    if (route.request().method() === 'POST') state.rules = route.request().postDataJSON().rules
+    return route.fulfill({json: state})
+  })
+  await page.route('**/api/direction/take', route => {
+    state.activeVersion = state.proposal!.id
+    state.shots[0]!.data.action = action
+    delete state.proposal
+    return route.fulfill({json: state})
+  })
+
+  await page.goto(`${editor.base}/p/music/demo/#clip-1`)
+  const panel = page.getByRole('complementary', {name: 'Shot panel'})
+  const brief = panel.getByLabel('What happens')
+  await expect(brief).toHaveValue('Ann turns right')
+  await brief.fill(draft)
+  await panel.getByRole('button', {name: 'Rewrite', exact: true}).click()
+  await expect.poll(() => state.rules[0]?.text).toContain(draft)
+  await expect.poll(() => posted.find(p => p.path === 'run')?.body).toMatchObject({action: {type: 'direction'}})
+  await expect(panel.locator('#brief-hint')).toHaveText('A run is going on…')
+
+  state.proposal = {
+    id: 'rewrite-proposal',
+    sourceFingerprint: 'source',
+    rulesFingerprint: 'rules',
+    changes: [{shotId: 'b1:shot1', before: {action: 'Ann turns right'}, after: {action}}],
+    conflicts: [],
+  }
+  ended = true
+  const take = panel.getByRole('button', {name: 'Take and build the prompts'})
+  await expect(take).toBeEnabled()
+  await expect(brief).toHaveValue(draft, {timeout: 1000})
+  await take.click()
+  await expect(brief).toHaveValue(action)
+})
+
 test('a failure stays until closed or until the same action works - a notice does not take it away; reached by keyboard (#940)', async ({page}) => {
   await stubProject(page)
   let state = view()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import HelpTip from '../../../components/HelpTip.vue'
-import {computed, reactive} from 'vue'
+import {computed, reactive, watch} from 'vue'
 import {useUnsavedChanges} from '../../../composables/useUnsavedChanges'
 import {withNames} from '../../../lib/format'
 import type {ShotDirection} from '../../direction/useShotDirection'
@@ -16,15 +16,15 @@ const d = reactive(props.director)
 const {playback} = useTimeline()
 
 // words typed and not kept yet stay with their shot while the playhead moves on
-const drafts = reactive(new Map<string, string>())
+const drafts = reactive(new Map<string, {text: string; submitted?: boolean}>())
 useUnsavedChanges(() => drafts.size > 0, 'a brief you wrote')
 const current = computed(() => (typeof d.data.action === 'string' ? withNames(d.data.action) : ''))
 const text = computed({
-  get: () => drafts.get(d.shot?.id ?? '') ?? current.value,
+  get: () => drafts.get(d.shot?.id ?? '')?.text ?? current.value,
   set: value => {
     const id = d.shot?.id
     if (!id) return
-    value === current.value ? drafts.delete(id) : drafts.set(id, value)
+    value === current.value ? drafts.delete(id) : drafts.set(id, {text: value})
   },
 })
 const changed = computed(() => !!d.shot && drafts.has(d.shot.id))
@@ -38,10 +38,26 @@ const ask = async (what: 'improve' | 'another' | 'rewrite') => {
   const id = d.shot?.id
   if (!id) return
   emit('asked')
-  if (await d.assist(what, what === 'rewrite' ? text.value : '')) drafts.delete(id)
+  if (what !== 'rewrite') {
+    await d.assist(what)
+    return
+  }
+  const draft = drafts.get(id)
+  if (draft && (await d.assist(what, draft.text))) draft.submitted = true
 }
+watch(
+  () => d.view,
+  (view, previous) => {
+    const proposal = previous?.proposal
+    if (!proposal || view?.activeVersion !== proposal.id) return
+    for (const {shotId} of proposal.changes) {
+      if (drafts.get(shotId)?.submitted) drafts.delete(shotId)
+    }
+  },
+)
 const hint = computed(() => {
   if (d.busy) return 'A run is going on…'
+  if (d.change && drafts.get(d.change.shotId)?.submitted) return 'Review the proposed rewrite below.'
   if (changed.value) return 'Keep: pinned as written. Rewrite: the language model writes the shot from it.'
   return pinned.value ? 'Your own words, pinned: they survive a new plan.' : 'Asks the language model; nothing is rendered.'
 })

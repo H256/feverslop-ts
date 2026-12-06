@@ -3,6 +3,7 @@ import {test, expect, afterEach} from 'bun:test'
 import {mkdtempSync, writeFileSync, readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {briefInstruction} from '../../shared/brief.ts'
 import {
     directionNotTaken,
     dropStaleEdits,
@@ -75,6 +76,20 @@ test('verbatim rules select character intersection, preview never mutates plan; 
     expect(readDirection(target).proposal).toBeUndefined()
     await restoreDirection(target, v)
 })
+test('a rewrite retries when the model repeats the old action', async () => {
+    const {target} = fixture()
+    const shot = readDirection(target).shots[0]!
+    const words = 'A kneels to pick up a key.'
+    await setDirectionRules(target, {rules: [{id: 'brief-test', scope: {kind: 'shot', id: shot.id}, text: briefInstruction('rewrite', words)}]})
+    const result = await previewDirection(target, async options => {
+        const input = JSON.parse(options.input)
+        expect(input.selected[0]).toMatchObject({rewriteBrief: words, data: {action: 'walk'}})
+        const action = input.previousError ? words : shot.data.action
+        return {changes: [{shotId: shot.id, after: {...shot.data, action}}], conflicts: []}
+    })
+    expect(result.proposal?.changes[0]?.after.action).toBe(words)
+})
+
 test('protected timing rejected with bounded retries; conflicts cannot be accepted', async () => {
     const {target} = fixture('film')
     await setDirectionRules(target, {rules: [{id: 'r', text: 'slowly', scope: {kind: 'global'}}]})
