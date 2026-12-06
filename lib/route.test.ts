@@ -1,7 +1,7 @@
 import {MUSIC_ROUTE_SONG_STEPS, PLAN_STAGE_STEPS} from '../shared/plan-steps.ts'
 import {describe, expect, test} from 'bun:test'
 import {DEFAULT_STOPS, ROUTE, type RouteStage, timeSaid} from '../shared/route.ts'
-import {defaultMake, llmStepSeconds, mainAction, type MakeRecord, nextStep, type RouteFacts, stagesOf} from './route.ts'
+import {defaultMake, llmStepSeconds, mainAction, type MakeRecord, nextStep, type RouteFacts, stagesOf, trialStatus} from './route.ts'
 import {runCommand} from './editor/runs.ts'
 import type {Timing} from './timings.ts'
 
@@ -24,7 +24,10 @@ function after(facts: Facts, stage: string): Facts {
     if (stage === 'look') next.planned = 'look'
     if (stage === 'shots')
         Object.assign(next, {planned: 'plan', pictures: {total: 4, missing: 0}, clips: {total: 3, missing: 3, stale: 0}, firstClip: 'slot-001'})
-    if (stage === 'trial') next.clips = {total: 3, missing: 2, stale: 0}
+    if (stage === 'trial') {
+        next.clips = {total: 3, missing: 2, stale: 0}
+        next.trial = {id: next.trial?.id ?? next.firstClip!, state: 'current'}
+    }
     if (stage === 'render') next.clips = {total: 3, missing: 0, stale: 0}
     if (stage === 'finish') next.final = 'current'
     return next
@@ -50,6 +53,21 @@ function make(facts: Facts, record: MakeRecord) {
 }
 
 describe('make', () => {
+    test('a completed trial is derived from the chosen clip and is invalidated when its render becomes stale or goes missing', () => {
+        const clip = {id: 'slot-002'}
+        const render = {clips: [{id: 'slot-001'}, clip], missingClips: [], staleClips: []}
+        expect(trialStatus(render, clip.id)).toEqual({id: clip.id, state: 'current'})
+        expect(trialStatus({...render, missingClips: [clip]}, clip.id)).toEqual({id: clip.id, state: 'missing'})
+        const trial = trialStatus({...render, staleClips: [clip]}, clip.id)
+        expect(trial).toEqual({id: clip.id, state: 'stale'})
+        expect(trialStatus(render, 'slot-099')).toBeUndefined()
+        const facts = {...after(after(fresh(), 'shots'), 'trial'), trial}
+        expect(nextStep(facts, {...defaultMake, passed: ['trial']}, new Set(['trial']))).toEqual({
+            kind: 'run',
+            stage: 'trial',
+            args: ['--render=videos', '--only=slot-002', '--trial', '--refresh=clips'],
+        })
+    })
     test('from a song to the finished video with the default flags: after the cast, after one trial clip', () => {
         const first = make(fresh(), {...defaultMake, stopAt: DEFAULT_STOPS})
         expect(first.said).toEqual(['story', 'cast', 'stop:cast'])
@@ -114,5 +132,13 @@ describe('the stage bar', () => {
         const target = {id: 'x', kind: 'music' as const}
         expect(runCommand(target, {type: 'make', stopAt: [], skip: ['finish'], auto: true}).args).toEqual(['x', '--stop-at=none', '--skip=finish', '--auto'])
         expect(() => runCommand(target, {type: 'make', stopAt: ['--x']})).toThrow('stop-at')
+        expect(runCommand(target, {type: 'clips', ids: ['slot-002'], trial: true}).args).toEqual([
+            'x',
+            '--render=videos',
+            '--only=slot-002',
+            '--trial',
+            '--refresh=clips',
+        ])
+        expect(() => runCommand(target, {type: 'clips', ids: ['slot-001', 'slot-002'], trial: true})).toThrow('exactly one')
     })
 })

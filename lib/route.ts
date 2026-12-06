@@ -1,7 +1,18 @@
 import {MUSIC_ROUTE_SONG_STEPS, PLAN_STAGE_STEPS} from '../shared/plan-steps.ts'
 import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {type MainAction, type MakeOptions, type Route, ROUTE, type RouteStage, DEFAULT_STOPS, type StageView, type Stop, STOPS} from '../shared/route.ts'
+import {
+    type MainAction,
+    type MakeOptions,
+    type Route,
+    ROUTE,
+    type RouteStage,
+    DEFAULT_STOPS,
+    type StageView,
+    type Stop,
+    STOPS,
+    type TrialStatus,
+} from '../shared/route.ts'
 import {loadProjectConfig, type ProjectConfig} from './config.ts'
 import {writeJsonFile} from './json-file.ts'
 import {median, predictJobs, type RenderJob} from './predict.ts'
@@ -17,7 +28,7 @@ import type {Project} from './project.ts'
 // Where a music video stands on its route to the finished video (#1271), what each stage left takes - from times measured on this
 // machine and its servers, nothing invented - and the record of `bun run make`: its options and the stops it has passed.
 
-export type MakeRecord = MakeOptions & {passed: Stop[]; stopped?: Stop}
+export type MakeRecord = MakeOptions & {passed: Stop[]; stopped?: Stop; trialClip?: string}
 export const MAKE_FILE = 'make.json'
 export const defaultMake: MakeRecord = {stopAt: DEFAULT_STOPS, skip: [], auto: false, passed: []}
 
@@ -62,6 +73,17 @@ export type RouteFacts = {
     clips: {total: number; missing: number; stale: number}
     final: 'missing' | 'current' | 'older' | 'variant'
     review?: boolean // a direction waits for its review
+    trial?: TrialStatus
+}
+
+export function trialStatus(
+    render: {clips: {id: string}[]; missingClips: {id: string}[]; staleClips: {id: string}[]},
+    id: string | undefined,
+): TrialStatus | undefined {
+    if (!id || !render.clips.some(clip => clip.id === id)) return
+    if (render.missingClips.some(clip => clip.id === id)) return {id, state: 'missing'}
+    if (render.staleClips.some(clip => clip.id === id)) return {id, state: 'stale'}
+    return {id, state: 'current'}
 }
 
 const reached = (planned: PlanStage | undefined, stage: PlanStage) => !!planned && PLAN_STAGES.indexOf(planned) >= PLAN_STAGES.indexOf(stage)
@@ -104,7 +126,8 @@ export function mainAction(facts: RouteFacts, stages: StageView[]): MainAction {
         return {kind: 'plan', label: `Plan the ${open.stage === 'shots' ? 'shots' : open.stage}`, seconds: open.seconds}
     if (open.stage === 'render') {
         if (facts.pictures.missing) return {kind: 'pictures', label: `Render ${facts.pictures.missing} picture${facts.pictures.missing > 1 ? 's' : ''}`}
-        if (facts.clips.missing === facts.clips.total && facts.clips.total > 1) return {kind: 'trial', label: 'Render one trial clip'}
+        if ((facts.trial && facts.trial.state !== 'current') || (facts.clips.missing === facts.clips.total && facts.clips.total > 1))
+            return {kind: 'trial', label: 'Render one trial clip'}
         if (facts.clips.stale && !facts.clips.missing) return {kind: 'render', label: `Render what changed (${facts.clips.stale})`, seconds: open.seconds}
         const remaining = facts.clips.missing + facts.clips.stale
         const counted = `${remaining} clip${remaining === 1 ? '' : 's'}`
@@ -135,7 +158,8 @@ const loraOf = (workflow: string) => {
 export async function routeOf(dir: string, status: Pick<Status, 'render' | 'steps' | 'next'>, data: Project, config?: ProjectConfig): Promise<Route> {
     const used = config ?? (await loadProjectConfig(dir))
     const record = readMake(dir)
-    const facts = factsOf(status, data)
+    const trial = trialStatus(status.render, record.trialClip)
+    const facts = {...factsOf(status, data), trial}
     const stages = stagesOf(facts, record)
     const settings = await loadSettings({projectModel: used.llm.model})
     const model = settings.llm.model
@@ -188,7 +212,8 @@ export async function routeOf(dir: string, status: Pick<Status, 'render' | 'step
         stages,
         options: {stopAt: record.stopAt.filter(s => (STOPS as readonly string[]).includes(s)), skip: record.skip, auto: record.auto},
         main: mainAction(facts, stages),
-        ...(record.stopped ? {stopped: record.stopped} : {}),
+        trial,
+        ...(record.stopped && (record.stopped !== 'trial' || trial?.state === 'current') ? {stopped: record.stopped} : {}),
     }
 }
 
@@ -209,7 +234,7 @@ export function nextStep(facts: RouteFacts & {song: boolean; firstClip?: string}
         !record.auto &&
         record.stopAt.find(stop => stop !== 'trial' && ran.has(stop) && !record.passed.includes(stop) && stages.find(s => s.stage === stop)?.state === 'done')
     if (due) return {kind: 'stop', at: due, why: `after ${due}: look at it, then go on`}
-    if (!record.auto && ran.has('trial') && record.stopAt.includes('trial') && !record.passed.includes('trial'))
+    if (!record.auto && ran.has('trial') && record.stopAt.includes('trial') && facts.trial?.state === 'current')
         return {kind: 'stop', at: 'trial', why: 'after one trial clip: look at it before all of them are rendered'}
     if (facts.review) return {kind: 'blocked', why: 'a direction waits for its review (the Direction page, or bun run direction)'}
     if (!open) return {kind: 'done'}
@@ -220,16 +245,15 @@ export function nextStep(facts: RouteFacts & {song: boolean; firstClip?: string}
     if (open.stage === 'shots') return {kind: 'run', stage: 'shots', args: []}
     if (open.stage === 'render') {
         if (facts.pictures.missing) return {kind: 'run', stage: 'render', args: ['--render=images']}
-        // one clip first, to look at it before all of them: only when none is rendered yet
-        if (
-            record.stopAt.includes('trial') &&
-            !record.auto &&
-            !record.passed.includes('trial') &&
-            facts.firstClip &&
-            facts.clips.missing === facts.clips.total &&
-            facts.clips.total > 1
-        )
-            return {kind: 'run', stage: 'trial', args: ['--render=videos', `--only=${facts.firstClip}`]}
+        const trial = facts.trial
+        const firstTrial = facts.clips.missing === facts.clips.total && facts.clips.total > 1 ? facts.firstClip : undefined
+        const trialId = trial ? (trial.state === 'current' ? undefined : trial.id) : firstTrial
+        if (record.stopAt.includes('trial') && !record.auto && trialId)
+            return {
+                kind: 'run',
+                stage: 'trial',
+                args: ['--render=videos', `--only=${trialId}`, '--trial', ...(trial?.state === 'stale' ? ['--refresh=clips'] : [])],
+            }
         return {kind: 'run', stage: 'render', args: ['--render=videos', ...(facts.clips.stale ? ['--refresh=clips'] : [])]}
     }
     return {kind: 'run', stage: 'finish', args: ['--render=final']}

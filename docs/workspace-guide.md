@@ -435,6 +435,9 @@ Under the tabs of every page of a music video, and on its card on the start page
 long the rest takes; a flag (⚑) marks a stop. Its main button is what the state calls for - plan the next stage, render
 one trial clip, render what changed, assemble or rebuild the final video, or **All done**.
 
+**Render one trial clip** lets you select a clip, with the first clip preselected the first time. The project remembers your choice
+and shows whether its render is ready, missing or out of date. Once it is ready, the stage bar offers to render the remaining clips.
+
 **Make the video…** opens the overview: per stage the estimate, the model or workflow and its LoRA, **Stop after** and
 **Skip**, the trial clip, and the mode - **Ask me** (stops at the flags; the default flags are after the cast and after one
 trial clip) or **Decide yourself**. While it runs: **Stop**, and **Open and fix**, which stops and opens the page of the

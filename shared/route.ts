@@ -36,7 +36,8 @@ export type MainAction = {
     seconds?: number
 }
 
-export type Route = {stages: StageView[]; options: MakeOptions; main: MainAction; stopped?: Stop}
+export type TrialStatus = {id: string; state: 'missing' | 'stale' | 'current'}
+export type Route = {stages: StageView[]; options: MakeOptions; main: MainAction; stopped?: Stop; trial?: TrialStatus}
 
 export const totalSeconds = (stages: StageView[]) =>
     stages.filter(s => s.state !== 'done' && s.state !== 'skipped').reduce((sum, s) => sum + (s.seconds ?? 0), 0)

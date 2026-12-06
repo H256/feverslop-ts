@@ -25,29 +25,39 @@ test.afterEach(() => {
 const dialog = (page: Page) => page.getByRole('dialog')
 const paths = () => posted.map(p => p.path)
 
-test('the trial clip button renders exactly one clip even when Make would run through', async ({page}) => {
-  await page.route('**/api/status', route =>
-    route.fulfill({
-      json: {
-        steps: [],
-        route: {
-          options: {stopAt: [], skip: [], auto: true},
-          stages: [{stage: 'render', state: 'now', done: 0, total: 2, uses: 'gpu'}],
-          main: {kind: 'trial', label: 'Render one trial clip'},
+for (const {initial, chosenId, saved} of [
+  {initial: 'clip-1', chosenId: 'clip-1'},
+  {initial: 'clip-1', chosenId: 'clip-2'},
+  {initial: 'clip-2', chosenId: 'clip-2', saved: 'clip-2'},
+]) {
+  test(`the trial clip dialog starts at ${initial} and renders only ${chosenId}`, async ({page}) => {
+    await page.route('**/api/status', route =>
+      route.fulfill({
+        json: {
+          steps: [],
+          route: {
+            options: {stopAt: [], skip: [], auto: true},
+            stages: [{stage: 'render', state: 'now', done: 0, total: 2, uses: 'gpu'}],
+            main: {kind: 'trial', label: 'Render one trial clip'},
+            ...(saved ? {trial: {id: saved, state: 'missing'}} : {}),
+          },
         },
-      },
-    }),
-  )
-  await page.goto(`${base}/p/music/demo/#clip-2`)
-  await page.getByRole('button', {name: 'Render one trial clip', exact: true}).click()
-  await dialog(page).getByRole('button', {name: 'Run it', exact: true}).click()
-  await expect
-    .poll(() => posted.find(p => p.path === 'run')?.body, {timeout: 1000})
-    .toEqual({
-      action: {type: 'clips', ids: ['clip-1']},
-      servers: ['gpu'],
-    })
-})
+      }),
+    )
+    await page.goto(`${base}/p/music/demo/#clip-2`)
+    await page.getByRole('button', {name: 'Render one trial clip', exact: true}).click()
+    const choice = dialog(page).getByRole('combobox', {name: 'Trial clip'})
+    await expect(choice).toHaveValue(initial)
+    if (chosenId !== initial) await choice.selectOption(chosenId)
+    await dialog(page).getByRole('button', {name: 'Run it', exact: true}).click()
+    await expect
+      .poll(() => posted.find(p => p.path === 'run')?.body, {timeout: 1000})
+      .toEqual({
+        action: {type: 'clips', ids: [chosenId], trial: true},
+        servers: ['gpu'],
+      })
+  })
+}
 
 test('timeline: the clip at the playhead, its tabs, and a render asked before it runs', async ({page}) => {
   await page.goto(`${base}/p/music/demo/#clip-1`)

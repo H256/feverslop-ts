@@ -75,6 +75,7 @@ export const planCommand = {
             'With --dry-run: what it would do as JSON - the reasons, the steps made again, the beats planned again, the renders',
         ),
         show: text('story,cast,clips', 'Print the details of these cached steps; clips = the clip prompts'),
+        trial: flag('With --render=videos and one clip in --only: remember this clip as the project’s trial clip'),
         export: text('mlt,openshot|all', 'Write a timeline for Shotcut/Kdenlive and/or OpenShot'),
         gallery: flag('Write gallery.html, an overview of the assets so far; runs nothing else'),
         ...servers,

@@ -58,7 +58,7 @@ const pipeline = (kind: EditorKind) => KINDS[kind].pipeline
 // Which servers a run goes to is chosen again on the page, so what the command said about them is left out
 const SERVERS_FLAG = /^--comfy=/
 const ALLOWED_FLAGS =
-    /^--(render=[a-z,]+|only=[a-z0-9,-]+|beats=[a-z0-9,-]+|again|new-anchor|refresh=[a-z,]+|strict|preview|retake=[a-z0-9:.,-]+|until=[a-z]+|redo=[a-zA-Z,]+)$/
+    /^--(render=[a-z,]+|only=[a-z0-9,-]+|beats=[a-z0-9,-]+|again|new-anchor|refresh=[a-z,]+|strict|preview|trial|retake=[a-z0-9:.,-]+|until=[a-z]+|redo=[a-zA-Z,]+)$/
 
 /** A command line as `status` or the last run give it, when it is one the page may start: its options. */
 export function allowedOptions(kind: EditorKind, id: string, command: string): string[] | undefined {
@@ -87,13 +87,17 @@ export function runCommand({id, kind}: Pick<EditorTarget, 'id' | 'kind'>, action
                 script: lipsyncCommand.script,
                 args: [id, ...requestArgs(lipsyncCommand, {only: action.only?.length ? action.only.join(',') : undefined, again: action.again})],
             }
-        case 'clips':
+        case 'clips': {
+            const ids = checked(action.ids, CLIP_ID, 'clips')
+            if (action.trial && (kind !== 'music' || action.ids.length !== 1 || action.preview)) throw Error('A trial needs exactly one music-video clip')
             return run(
                 '--render=videos',
-                `--only=${checked(action.ids, CLIP_ID, 'clips')}`,
+                `--only=${ids}`,
                 ...(action.again ? ['--again'] : []),
                 ...(action.preview ? ['--preview'] : []),
+                ...(action.trial ? ['--trial', '--refresh=clips'] : []),
             )
+        }
         case 'pictures':
             return run(
                 '--render=images',
