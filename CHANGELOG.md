@@ -2,6 +2,19 @@
 
 One section per release. The section of a tag becomes its GitHub release (`.github/workflows/release.yml`).
 
+## v0.14.1 – Publication export fixes and trial clip selection
+
+_2026-12-06_
+
+This release includes the 0.14 changes since the last GitHub release, v0.13.0.
+
+- **Publication export.** Export a finished video with the intro, AI marker, and credits in one encode. The export preserves the master’s picture settings and keeps subtitle timing aligned. On older FFmpeg versions, AAC padding no longer shifts the end credits or adds a frame.
+- **Trial clip selection.** Choose and track one trial clip from the stage bar before rendering the rest.
+- **Shot rewrites.** Direction previews in the shot panel stay scoped to the current shot. Rewrite proposals use the submitted action and preserve the draft while you retry or review.
+- **Editable references and casting.** Edit project copies of library references, remove group roles from project casting, and save lyric lines without an assigned singer.
+
+[Compare v0.13.0 and v0.14.1](https://github.com/H256/feverslop-ts/compare/v0.13.0...v0.14.1)
+
 ## v0.14.0 – Publication export, editable references, and finer music-video direction
 
 _2026-12-06_
