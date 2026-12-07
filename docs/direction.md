@@ -123,6 +123,20 @@ bun run direction demo --scope=shot:beat-09:shot3 --size=medium --preview --take
 
 The ids and the times are the ones of your project: `bun run direction <id>` lists the shots. A rule on shots of a beat is only as good as the shots the planner wrote: since #1024 it writes one calm action for a band by itself, so say it here only where a plan still comes out wrong.
 
+### The striking hand of guitar and bass
+
+The video model moves a picking or strumming hand only up and down, whatever the song plays (triplets, a gallop). So in medium and close shots the striking hand of a guitar or bass player is out of the frame by default: the player is seen from the chest up, the fretting hand and the neck may be in view, and head and shoulders move with the drum beat. Wide shots are not touched. Where a full pose matters more than the rhythm of the hand, show it again, for the project (`strikingHand` in the config, `hidden` or `shown`) or per shot:
+
+```powershell
+# Show the striking hand in one shot; --striking-hand=default goes back to the project setting.
+bun run shot-choice demo beat-14:shot1 --striking-hand=shown
+
+# List the shots with their own choice.
+bun run shot-choice demo
+```
+
+In the workspace the shot panel has a **Striking hand** select (project / hidden / shown) for every shot with a guitar or bass player. A change marks the clip as stale; render it again to see it.
+
 ## Scope and precedence
 
 Rules can apply to the project, a character, a beat (music), a scene (film), a song time range (music), or one shot. The command lists the actual shot and group IDs; use those rather than guessing an ordinal from a clip's label. A character filter can narrow another scope.
