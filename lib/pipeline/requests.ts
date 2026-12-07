@@ -28,6 +28,7 @@ import type {
     Timeline,
 } from '../project.ts'
 import type {PictureJob} from '../render.ts'
+import {readShotChoices} from '../shot-choices.ts'
 
 // The requests of a music video (index.ts step 12, #841): one MiniMax H3 request per clip, built from the plan on every run - its
 // prompt, its pictures and its audio cut from the stems - written to output/ with the picture jobs, checked, and compared with the
@@ -156,6 +157,8 @@ export async function buildRequests(run: RequestsRun) {
         contextFrames: config.contextFrames,
         locationView,
         clipPrompt: config.clipPrompt,
+        strikingHand: config.strikingHand,
+        shotChoices: readShotChoices(project.dir),
         props: config.propPictures ? project.data.props : undefined,
         shotViews,
     })

@@ -223,6 +223,18 @@ const DEFINITIONS: Definition[] = [
         note: 'How a clip prompt is worded. Compact leaves a movement to the action of the shot instead of telling it again per person, and writes the shot sentence in its natural order. To render the two against each other: a change makes every rendered clip stale.',
     },
     {
+        key: 'strikingHand',
+        label: 'Striking hand',
+        group: 'Sampling',
+        control: 'select',
+        for: 'music',
+        choices: () => [
+            {value: 'hidden', label: 'hidden: guitar and bass from the chest up'},
+            {value: 'shown', label: 'shown: the whole pose'},
+        ],
+        note: "A guitar or bass player in a medium or close shot. The video model moves the striking hand in even strokes, never in the song's rhythm (triplets, a gallop): hidden keeps it out of the frame, the body moving with the beat. Each shot can differ in its shot panel. A change makes the clips with such shots stale.",
+    },
+    {
         key: 'propPictures',
         label: 'Prop pictures',
         group: 'Sampling',

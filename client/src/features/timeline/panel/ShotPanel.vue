@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {computed, nextTick, reactive, ref, watch} from 'vue'
 import {RouterLink} from 'vue-router'
-import type {EditorClip, EditorPicture, EditorReference} from '../../../../../shared/workspace'
+import type {EditorClip, EditorPicture, EditorReference, EditorShot} from '../../../../../shared/workspace'
 import {withNames} from '../../../lib/format'
 import ShotDirection from '../../direction/ShotDirection.vue'
 import ShotProposal from '../../direction/ShotProposal.vue'
 import type {ShotDirection as Director} from '../../direction/useShotDirection'
+import {useProject} from '../../project/session'
 import {useTimeline} from '../context'
 import ShotPictures from './ShotPictures.vue'
 
@@ -15,6 +16,7 @@ import ShotPictures from './ShotPictures.vue'
  */
 const props = defineProps<{
   clip: EditorClip
+  current?: EditorShot
   director: Director
   references: EditorReference[]
   referenceOf: (picture: EditorPicture) => EditorReference | undefined
@@ -37,6 +39,22 @@ watch(
   {immediate: true},
 )
 const directable = computed(() => props.clip.shots.some(s => s.directionId))
+
+// the striking hand of a guitar or bass player in this shot (#1411): the project's setting, or the shot's own
+const {api} = useProject()
+const hand = computed(() => props.current?.strikingHand)
+const saving = ref(false)
+async function chooseHand(value: string) {
+  const shotId = props.current?.directionId
+  if (!shotId) return
+  saving.value = true
+  try {
+    await api.shotChoice(shotId, value === 'hidden' || value === 'shown' ? {strikingHand: value} : null)
+    emit('changed')
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
@@ -54,6 +72,18 @@ const directable = computed(() => props.clip.shots.some(s => s.directionId))
   <p v-if="d.view?.proposal && !d.change" class="muted">
     A proposal for other shots is waiting - see <RouterLink class="link" :to="`${session.root}/direction`">Direction</RouterLink>.
   </p>
+  <div v-if="hand && current?.directionId" class="section">
+    <h3>Striking hand</h3>
+    <label class="u-sans">
+      Guitar and bass in a medium or close shot
+      <select :value="hand.choice ?? 'project'" :disabled="saving" @change="chooseHand(($event.target as HTMLSelectElement).value)">
+        <option value="project">As the project says ({{ hand.project }})</option>
+        <option value="hidden">Hidden: from the chest up</option>
+        <option value="shown">Shown: the whole pose</option>
+      </select>
+    </label>
+    <p class="muted u-mt-1">The video model strikes in even strokes, never in the song's rhythm. A change makes this clip stale.</p>
+  </div>
   <ShotPictures :clip="clip" :references="references" :reference-of="referenceOf" @changed="emit('changed')" @card="emit('card', $event)" />
   <div ref="part" class="section" tabindex="-1">
     <h3>

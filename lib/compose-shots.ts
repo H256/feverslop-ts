@@ -525,8 +525,17 @@ export function buildShotTexts({
             players.length > 1 && shot.focus.length > 1
                 ? ` Who is who in this shot: ${players.map(s => `${s.label} is ${s.name}, ${s.stationary ? `the band's only player of the ${bare(s.prop!)}, only ever at it` : `who plays the ${bare(s.prop!)} and no other instrument`}`).join('; ')}.`
                 : ''
+        // a guitar or bass in a medium or close shot (#1411): the video model strikes in even strokes, never in the song's rhythm
+        // (triplets, a gallop) - unless the project or this shot says "shown", the striking hand is out of the frame
+        const strummers =
+            shot.plan?.strikingHand === 'hidden' && (shot.plan.size === 'medium' || shot.plan.size === 'close')
+                ? players.filter(s => s.propStem === 'guitar' || s.propStem === 'bass')
+                : []
+        const strikeClause = strummers.length
+            ? ` ${joinAnd(strummers.map(s => s.label))} ${strummers.length > 1 ? 'are' : 'is'} seen from the chest up: the hand that strikes the strings stays below the frame, the fretting hand and the neck may be in view; the head, shoulders and upper body move with the drum beat, the head nodding on it.`
+            : ''
         const inFrame = shot.focus.length
-            ? `${viewClause}${framedList ? ` In frame: ${framedList}.${restClause}` : restClause.replace(' in it as well:', ' in it:')}${identityClause}${stageClause}${behind}${propPictureClause}${holdClause}`
+            ? `${viewClause}${framedList ? ` In frame: ${framedList}.${restClause}` : restClause.replace(' in it as well:', ' in it:')}${identityClause}${strikeClause}${stageClause}${behind}${propPictureClause}${holdClause}`
             : `${viewClause}${holdClause}`
 
         if (performing) {
