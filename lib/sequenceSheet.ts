@@ -189,6 +189,38 @@ export function selectFrameIndices(beatTimes: number[], totalFrames: number): nu
     })
 }
 
+/** A frame starts a new view from this ffmpeg scene score on - PRISM sheet spikes (#1400): cuts 0.31-0.69, largest jump inside a view 0.17; 364 project location clips: few clear cuts score 0.2-0.25. */
+const SHEET_CUT_SCORE = 0.2
+/** Two cuts closer than this are one cut smeared over a few frames; a view this short has no settled frame. */
+const MIN_VIEW_FRAMES = 6
+
+/**
+ * One frame per view, picked 65% into the views as the video really cuts them: PRISM moves the cuts of a sheet by up to 1.5 s
+ * (#1400 hall: asked 1.71 / 3.46 s, cut 3.17 / 4.42 s), so the planned times picked the first view twice and lost the reverse
+ * angle. The `views - 1` strongest cuts (scores: sceneScores) mark the views. With fewer cuts than that the frames stay on the
+ * planned beats; `problem` says what is off either way, for the caller to report.
+ */
+export function cutFrameIndices(scores: number[], beatTimes: number[], totalFrames: number): {frames: number[]; cuts: number[]; problem?: string} {
+    const views = beatTimes.length
+    const found: number[] = []
+    // a jump in the first or last few frames is a glitch, not a view: no settled frame to take from it
+    const ranked = scores
+        .map((score, frame) => ({score, frame}))
+        .filter(c => c.frame >= MIN_VIEW_FRAMES && c.frame <= totalFrames - MIN_VIEW_FRAMES && c.score >= SHEET_CUT_SCORE)
+    for (const {frame} of ranked.sort((a, b) => b.score - a.score)) if (found.every(f => Math.abs(f - frame) >= MIN_VIEW_FRAMES)) found.push(frame)
+    if (found.length < views - 1)
+        return {
+            frames: selectFrameIndices(beatTimes, totalFrames),
+            cuts: found.sort((a, b) => a - b),
+            problem: `${found.length + 1} of ${views} views found - frames taken at the planned beats`,
+        }
+    const cuts = found.slice(0, views - 1).sort((a, b) => a - b)
+    const starts = [0, ...cuts]
+    const frames = starts.map((start, i) => Math.round(start + ((starts[i + 1] ?? totalFrames) - start) * 0.65))
+    if (found.length === views - 1) return {frames, cuts}
+    return {frames, cuts, problem: `${found.length + 1} views for ${views} planned - the ${views - 1} strongest cuts kept`}
+}
+
 /** Grid layout for a reference sheet - character panels are portrait, location panels landscape. */
 export function sheetLayout(kind: 'character' | 'location'): {columns: number; panel: {width: number; height: number}} {
     return kind === 'character' ? {columns: 2, panel: {width: 288, height: 512}} : {columns: 3, panel: {width: 512, height: 288}}

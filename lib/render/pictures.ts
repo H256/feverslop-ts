@@ -8,8 +8,10 @@ import {freshness, incompleteClip, recordedFingerprint} from '../provenance.ts'
 import {pictureSpec, type RenderSpec, specId} from '../render-spec.ts'
 import {fileFingerprint} from '../provenance.ts'
 import {archiveFiles, versionStamp} from '../archive.ts'
+import {sceneScores} from '../interpolate.ts'
 import {
     composeSheet,
+    cutFrameIndices,
     lookSheetFrames,
     selectFrameIndices,
     sequenceSheetDir,
@@ -247,7 +249,10 @@ export async function renderSequenceSheet(r: Renderer, picture: PictureJob) {
         log.warn(
             `${videoFile} has ${rendered.frames} frames, ${sequenceFrames} were requested - the sheet frames are picked from the ${rendered.frames} it has`,
         )
-    const frameIndices = look ? lookSheetFrames(beatTimes, rendered.frames) : selectFrameIndices(beatTimes, rendered.frames)
+    // a place's views are taken where the video really cuts - PRISM moves the cuts by up to 1.5 s (#1400)
+    const cut = !look && picture.kind === 'location' ? cutFrameIndices(await sceneScores(videoTarget), beatTimes, rendered.frames) : undefined
+    if (cut?.problem) log.warn(`${videoFile}: ${cut.problem} (cuts at frames ${cut.cuts.join(', ') || 'none'}) - check the views in ${picture.file}`)
+    const frameIndices = look ? lookSheetFrames(beatTimes, rendered.frames) : (cut?.frames ?? selectFrameIndices(beatTimes, rendered.frames))
     const framePaths = await Promise.all(
         frameIndices.map(async (frameIndex, i) => {
             const framePath = join(r.projectDir, sheetFrame(dir, i))
@@ -270,6 +275,7 @@ export async function renderSequenceSheet(r: Renderer, picture: PictureJob) {
                 workflow: r.config.sequenceWorkflow,
                 frames: sequenceFrames,
                 beatTimes,
+                ...(cut ? {cuts: cut.cuts, frameIndices: cut.frames, ...(cut.problem ? {problem: cut.problem} : {})} : {}),
                 prompt: sequencePrompt,
                 fingerprint: sheetFingerprint,
             },
