@@ -125,36 +125,22 @@ The ids and the times are the ones of your project: `bun run direction <id>` lis
 
 ### Band beats and story beats
 
-A band on screen all through a song is monotonous, and every shot of it shows the video model's playing. So the story planner decides per beat whether the band plays on screen (`"performance": true`: the chorus, an instrumental part, the intro and the ending) or the story goes on (`false`: a verse, the bridge - nobody plays an instrument on screen, the singer may still be in it). A story beat gets no instrument for its shots, whatever the stems hold. The shot planning counts the share of shots with the band and warns above half. A project planned before this has no word on it and plays as before.
+A band on screen all through a song is monotonous, and every shot of it shows the video model's playing. So when the shots are planned, one call reads the parts of the song and says for each whether the band performs on screen there (as a rule the choruses, instrumental parts, intro and ending) or the story goes on (the verses, the bridge). Each shot follows the part of the song its clip lies in: in a story part nobody plays an instrument on screen, whatever the stems hold; the singer may still be in it. The answer is kept as `bandParts` in project.json, `--redo=bandParts` asks again. The shot planning warns when somebody plays in more than half of the shots. A project planned before this keeps its shots until they are planned again.
 
-Your own choice wins over the planner's and stays through a new plan of the beats (`beat-choices.json`):
+Your own choice for a whole beat wins over the part of the song (`beat-choices.json`):
 
 ```powershell
-# Every beat: band or story, and how many band beats there are.
+# The parts of the song with band or story, and every beat.
 bun run beat-choice demo
 
-# A verse beat becomes a story beat; --performance=default leaves it to the planner again.
+# A beat becomes a story beat; --performance=band shows the band in all of it, --performance=default goes by the part again.
 bun run beat-choice demo beat-05 --performance=story
 
 # The shots of that beat follow when it is planned again.
 bun index.ts demo --redo=shotMoments --beats=beat-05
 ```
 
-In the workspace the beat lane of the timeline shows a story beat in italics, with band or story in its tooltip. With clips marked, the panel says in how many of their beats the band plays and offers **Band beats**, **Story beats** and **As planned**; **Plan again** then plans their shots for it.
-
-### The striking hand of guitar and bass
-
-The video model moves a picking or strumming hand only up and down, whatever the song plays (triplets, a gallop). So in medium and close shots the striking hand of a guitar or bass player is out of the frame by default: the player is seen from the chest up, the fretting hand and the neck may be in view, and head and shoulders move with the drum beat. Wide shots are not touched. Where a full pose matters more than the rhythm of the hand, show it again, for the project (`strikingHand` in the config, `hidden` or `shown`) or per shot:
-
-```powershell
-# Show the striking hand in one shot; --striking-hand=default goes back to the project setting.
-bun run shot-choice demo beat-14:shot1 --striking-hand=shown
-
-# List the shots with their own choice.
-bun run shot-choice demo
-```
-
-In the workspace the shot panel has a **Striking hand** select (project / hidden / shown) for every shot with a guitar or bass player. A change marks the clip as stale; render it again to see it.
+In the workspace the beat lane of the timeline shows a beat of your choice as a story beat in italics, with band or story in its tooltip. With clips marked, the panel offers **Band beats**, **Story beats** and **As the song says**; **Plan again** then plans their shots for it.
 
 ## Scope and precedence
 

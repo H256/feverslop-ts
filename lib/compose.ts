@@ -263,7 +263,7 @@ export function shotsOfClips(input: CutsInput): Map<string, {clip: string; shots
  * planner is told the times of the cuts that are made, not of the ones before. The words are all of the clip's (compose keeps those of
  * the singers on screen) - the same cuts wherever a singer of the clip is on screen, which is what a performed clip is.
  */
-function shotWindowsPerBeat(input: CutsInput & Partial<Pick<Input, 'singing'>>): Record<string, {start: number; end: number}[]> {
+function shotWindowsPerBeat(input: CutsInput & Partial<Pick<Input, 'singing'>>): Record<string, {start: number; end: number; section: string}[]> {
     const {cuts: planned, fixed} = cutsOfClips(input)
     const cuts = new Map(
         input.slots.map(slot => {
@@ -273,11 +273,13 @@ function shotWindowsPerBeat(input: CutsInput & Partial<Pick<Input, 'singing'>>):
             return [slot.id, avoidWords(at, words, 120 / input.music.bpm, slot.end - slot.start, fixed.get(slot.id))] as const
         }),
     )
-    const windows: Record<string, {start: number; end: number}[]> = {}
+    const windows: Record<string, {start: number; end: number; section: string}[]> = {}
     input.slots.forEach((slot, i) => {
         const beatId = input.mapping[i]!.beatId
         const at = cuts.get(slot.id)!
-        ;(windows[beatId] ??= []).push(...at.map((t, j) => ({start: round(slot.start + t), end: round(slot.start + (at[j + 1] ?? slot.end - slot.start))})))
+        ;(windows[beatId] ??= []).push(
+            ...at.map((t, j) => ({start: round(slot.start + t), end: round(slot.start + (at[j + 1] ?? slot.end - slot.start)), section: slot.section})),
+        )
     })
     return windows
 }
@@ -294,7 +296,7 @@ const QUIET_DB = -15
 export type StemPower = {power: number[]; hopSec: number; loudDb: number}
 
 export function propActivityPerBeat(
-    input: CutsInput & Partial<Pick<Input, 'singing'>>,
+    input: CutsInput & Partial<Pick<Input, 'singing'>> & {bandParts?: Record<string, boolean>},
     activity: PropActivity,
     stems?: Record<string, StemPower>,
 ): Record<string, ShotProps> {
@@ -304,15 +306,17 @@ export function propActivityPerBeat(
     const playerStems = new Set<string>(propped.map(c => c.propStem))
     const result: Record<string, ShotProps> = {}
     for (const beat of beats) {
-        // a story beat (#1414): nobody plays in it, whatever the stems hold
-        const onScreen = beat.performance === false ? [] : propped.filter(c => beat.characterIds.includes(c.id))
-        if (!onScreen.length) continue
         const beatWindows = windows[beat.id] ?? []
+        // a band video (#1414): the band plays on screen in the parts of the song it performs in, the story goes on in the others -
+        // the user's choice for the beat over it (beat-choices.json)
+        const shown = beatWindows.map(w => (beat.performance !== undefined ? beat.performance : input.bandParts?.[w.section] !== false))
+        const onScreen = shown.some(Boolean) ? propped.filter(c => beat.characterIds.includes(c.id)) : []
+        if (!onScreen.length) continue
         result[beat.id] = onScreen.map(c => {
             const stem = stems?.[c.propStem]
             const own = (w: {start: number; end: number}) => (stem ? howStemPlays(stem.power, stem.hopSec, stem.loudDb, w.start, w.end) : undefined)
             // the stem itself has the last word: still in the shot is not heard, whatever the bar average of the activity says
-            const activePerShot = beatWindows.map(w => isActive(w, activity[c.propStem]!) && own(w)?.articulation !== 'still')
+            const activePerShot = beatWindows.map((w, j) => shown[j]! && isActive(w, activity[c.propStem]!) && own(w)?.articulation !== 'still')
             const heardPerShot = beatWindows.map((w, j) =>
                 activePerShot[j]
                     ? activeSpans(w, activity[c.propStem]!)?.map(s => ({start: round(s.start - w.start), end: round(s.end - w.start)}))

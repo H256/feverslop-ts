@@ -1,5 +1,6 @@
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import type {ShotProps} from './shot-plan.ts'
 import type {StoryBeat} from './project.ts'
 
 // The user's own choice per beat over what the story planner decided (#1414): whether the band plays on screen in it. A file of its
@@ -34,12 +35,13 @@ export function writeBeatChoice(dir: string, beatId: string, performance: boolea
 export const withBeatChoices = (beats: StoryBeat[], choices: BeatChoices): StoryBeat[] =>
     beats.map(b => (choices[b.id]?.performance === undefined ? b : {...b, performance: choices[b.id]!.performance}))
 
-/** The share of shots with the band on screen, of the beats with players - undefined when no beat has a band. */
-export function bandShare(beats: StoryBeat[], shotCounts: Record<string, number>, hasBand: (b: StoryBeat) => boolean) {
-    const band = beats.filter(hasBand)
-    if (!band.length) return undefined
-    const shots = (b: StoryBeat) => shotCounts[b.id] ?? 1
-    const total = beats.reduce((n, b) => n + shots(b), 0)
-    const on = band.filter(b => b.performance !== false).reduce((n, b) => n + shots(b), 0)
-    return total ? on / total : undefined
+/** The share of shots in which somebody plays on screen (#1414) - undefined without a band. */
+export function bandShare(beatProps: Record<string, ShotProps> | undefined, shotCounts: Record<string, number>) {
+    if (!beatProps || !Object.keys(beatProps).length) return undefined
+    const total = Object.values(shotCounts).reduce((n, c) => n + c, 0)
+    const playing = Object.values(beatProps).reduce(
+        (n, props) => n + (props[0]?.activePerShot.filter((_, j) => props.some(p => p.activePerShot[j])).length ?? 0),
+        0,
+    )
+    return total ? playing / total : undefined
 }

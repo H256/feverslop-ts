@@ -54,7 +54,10 @@ export const commandHelp: Record<string, Help> = {
                 'lookBrief, characterLooks, characterDescriptions, characterLookVariants, characterDescriptionVariants, locationLooks, locationDescriptions, locationAnchors, locationLayouts',
             ],
             ['Cut', 'timeline, mapping'],
-            ['Shot planning', 'blocking (floor plan per beat), shotMoments (the shots, keeps the blocking), shotViews'],
+            [
+                'Shot planning',
+                'bandParts (where the band plays on screen), blocking (floor plan per beat), shotMoments (the shots, keeps the blocking), shotViews',
+            ],
             ['wan2gp', 'wan2gpPrompts (a short prompt per clip, only with renderEngine wan2gp)'],
         ],
         notes: [

@@ -179,7 +179,7 @@ The **Render** tab also has **Pin** and, folded under **Model prompt**, the text
    - A click on a **beat** marks its clips, `Ctrl`+click adds them.
    - A click on a **section** marks the clips in it, `Shift`+click the clips of every section of that name (all choruses), `Ctrl`+click adds them or takes them out.
 2. Above the lanes appear **Render marked**, **Preview marked** and **Clear**. With two or more clips marked, the shot panel shows what they share and what can be done with all of them: **Set the shot size**, **Set the camera**, **People…**, **Plan again**, **Render marked**, **Preview marked**, **Pin**.
-   For a music video the panel also says in how many of the marked beats the band plays on screen: **Band beats** and **Story beats** decide it for them, **As planned** gives it back to the story planner. **Plan again** makes their shots follow (see [Band beats and story beats](direction.md#band-beats-and-story-beats)).
+   For a music video the panel also offers **Band beats** and **Story beats** for the marked beats, over what the part of the song says; **As the song says** takes the choice back. **Plan again** makes their shots follow (see [Band beats and story beats](direction.md#band-beats-and-story-beats)).
 3. While the run goes on, every clip on the timeline shows whether it waits, renders, is done or failed.
 
 When the marked clips belong to beats, two more buttons come - both the language model only, nothing is rendered:

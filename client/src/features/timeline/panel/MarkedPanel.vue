@@ -56,7 +56,6 @@ const pin = toasts.guard(async () => {
 const beats = computed(() => (project.value.beats ?? []).filter(b => b.clips.some(id => marked.has(id))).map(b => b.id))
 // whether the band plays on screen in the marked beats (#1414): written as a choice, the shots follow when the beats are planned again
 const markedBeats = computed(() => (project.value.beats ?? []).filter(b => beats.value.includes(b.id)))
-const bandBeats = computed(() => markedBeats.value.filter(b => b.performance !== false).length)
 const setPerformance = toasts.guard(async (performance: boolean | null) => {
   for (const id of beats.value) await api.beatChoice(id, performance)
   await reload()
@@ -89,7 +88,8 @@ const setPerformance = toasts.guard(async (performance: boolean | null) => {
       </div>
       <template v-if="project.kind === 'music' && markedBeats.length">
         <p class="muted">
-          Band on screen in {{ bandBeats }} of {{ plural(markedBeats.length, 'beat') }}. A change takes effect when the beats are planned again.
+          Band on screen: by the part of the song{{ markedBeats.some(b => b.chosen) ? `, your choice in ${markedBeats.filter(b => b.chosen).length}` : '' }}. A
+          change takes effect when the beats are planned again.
         </p>
         <div class="btn-row">
           <button class="btn mini" :disabled="busy" title="The band plays on screen in these beats" @click="setPerformance(true)">Band beats</button>
@@ -100,7 +100,7 @@ const setPerformance = toasts.guard(async (performance: boolean | null) => {
             v-if="markedBeats.some(b => b.chosen)"
             class="btn mini"
             :disabled="busy"
-            title="The story planner decides again"
+            title="The part of the song decides again"
             @click="setPerformance(null)"
           >
             As planned

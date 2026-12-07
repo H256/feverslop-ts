@@ -104,7 +104,7 @@ const commands: Record<string, CommandSpec> = {
     },
     'beat-choice': {
         args: '<project-id> [<beat-id>] [--performance=band|story|default]',
-        description: 'Whether the band plays on screen in a beat of a music video, over what the story planner decided.',
+        description: 'Whether the band plays on screen in a beat of a music video, over what the part of the song says.',
     },
     'shot-choice': {
         args: '<project-id> [<beat-id>:shot<n>] [--striking-hand=hidden|shown|default]',

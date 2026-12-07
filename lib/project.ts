@@ -90,8 +90,8 @@ export type StoryBeat = {
     entrance?: boolean
     // the texts name every character as {Name} (lib/refs.ts); a beat from before that has plain names
     tokens?: boolean
-    // a band video (#1414): false - a story beat, nobody plays an instrument on screen; true or missing (a beat from before, a video
-    // without a band) - the instruments heard are played as before. beat-choices.json overrides it per beat
+    // never planned, only the user's choice (beat-choices.json, #1414): false - nobody plays on screen in the beat, true - the band
+    // plays wherever heard; missing - as the part of the song of each shot says (Project.bandParts)
     performance?: boolean
 }
 
@@ -245,6 +245,8 @@ export type Project = {
     beats?: StoryBeat[]
     timeline?: Timeline
     mapping?: Assignment[]
+    // a band video (#1414): per part of the song (MusicSection.label), whether the band plays on screen there - else the story goes on
+    bandParts?: Record<string, boolean>
     propActivity?: PropActivity
     // the activity the shots and the clips are cut and planned by (shotActivityOf): measured as the shots were planned - the step
     // propActivity also shapes the story beats, and redoing it for a better measure made the beats again (#1115)
@@ -291,6 +293,7 @@ const dependsOn: Record<StepName, StepName[]> = {
     beats: ['story', 'cast', 'singing', 'music', 'lyricsTiming', 'propActivity'],
     timeline: ['music', 'lyricsTiming'],
     mapping: ['beats', 'timeline'],
+    bandParts: ['timeline', 'cast'],
     // the bar length (music.bpm) is the window the activity is averaged over
     propActivity: ['stems', 'instrumentStems', 'cast', 'music'],
     shotActivity: ['stems', 'instrumentStems', 'cast', 'music'],
@@ -304,6 +307,7 @@ const dependsOn: Record<StepName, StepName[]> = {
         'mapping',
         'propActivity',
         'shotActivity',
+        'bandParts',
         'singing',
         'characterDescriptions',
         'locationDescriptions',

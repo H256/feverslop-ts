@@ -26,10 +26,15 @@ describe('beat choices (#1414)', () => {
         writeFileSync(join(dir, BEAT_CHOICES_FILE), JSON.stringify({'beat-01': {performance: 'no'}, x: {performance: true}, 'beat-02': {performance: false}}))
         expect(readBeatChoices(dir)).toEqual({'beat-02': {performance: false}})
     })
-    test('the band share counts the shots of beats with players that are not story beats', () => {
-        const hasBand = (b: StoryBeat) => b.characterIds.includes('gtr')
-        const beats = [beat('beat-01', true), beat('beat-02', false), beat('beat-03', undefined), beat('beat-04', undefined, ['lead'])]
-        expect(bandShare(beats, {'beat-01': 2, 'beat-02': 2, 'beat-03': 2, 'beat-04': 4}, hasBand)).toBe(0.4)
-        expect(bandShare([beat('beat-01', true, ['lead'])], {}, hasBand)).toBeUndefined()
+    test('the band share counts the shots in which somebody plays', () => {
+        const props = {
+            'beat-01': [
+                {characterId: 'gtr', prop: 'guitar', activePerShot: [true, false]},
+                {characterId: 'bass', prop: 'bass', activePerShot: [false, true]},
+            ],
+            'beat-02': [{characterId: 'gtr', prop: 'guitar', activePerShot: [false, false]}],
+        }
+        expect(bandShare(props, {'beat-01': 2, 'beat-02': 2, 'beat-03': 4})).toBe(0.25)
+        expect(bandShare(undefined, {'beat-01': 2})).toBeUndefined()
     })
 })
