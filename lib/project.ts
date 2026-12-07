@@ -90,6 +90,9 @@ export type StoryBeat = {
     entrance?: boolean
     // the texts name every character as {Name} (lib/refs.ts); a beat from before that has plain names
     tokens?: boolean
+    // a band video (#1414): false - a story beat, nobody plays an instrument on screen; true or missing (a beat from before, a video
+    // without a band) - the instruments heard are played as before. beat-choices.json overrides it per beat
+    performance?: boolean
 }
 
 // One shot as the planner staged it (step 11b): the action, who is in the picture and where/how each of them is. Names are

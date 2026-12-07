@@ -17,6 +17,7 @@ import {buildRequests} from './lib/pipeline/requests.ts'
 import {planWan2gpPrompts} from './lib/pipeline/wan2gp-prompts.ts'
 import {hearSong} from './lib/pipeline/song.ts'
 import {planBeats, planMembers} from './lib/pipeline/beats.ts'
+import {readBeatChoices, withBeatChoices} from './lib/beat-choices.ts'
 import {planLook} from './lib/pipeline/look.ts'
 import {planShots} from './lib/pipeline/plan-shots.ts'
 import {chooseSingers} from './lib/pipeline/singers-choice.ts'
@@ -578,7 +579,7 @@ if (singing) {
 stopAfter(until, 'cast', project.file, `bun index.ts ${projectId}`)
 
 // the beats of the story along the song, the members of a group, the clips of the song (lib/pipeline/beats.ts)
-const {beats, timeline} = await planBeats({
+const {beats: plannedBeats, timeline} = await planBeats({
     project,
     config,
     args,
@@ -592,6 +593,8 @@ const {beats, timeline} = await planBeats({
     storyBase,
     cast,
 })
+// the user's own choice of the beats with the band on screen (bun run beat-choice, #1414) over the planner's
+const beats = withBeatChoices(plannedBeats, readBeatChoices(project.dir))
 
 // only the characters and places the beats use get a look, a description, a layout and a picture - the story invents more (#1286);
 // a singer is on screen while singing, also where a beat forgot them

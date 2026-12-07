@@ -89,3 +89,11 @@ describe('the windows the planner is told (#982)', () => {
         expect(moved!.heardPerShot![1]).toEqual([{start: 0, end: 1.4}])
     })
 })
+
+// #1414: a story beat - the band is not on screen playing, whatever the stems hold
+describe('a story beat', () => {
+    test('has no players, so no shot of it plays an instrument', () => {
+        expect(propActivityPerBeat({...base, beats: [{...beat, performance: false}]}, propActivity).b1).toBeUndefined()
+        expect(propActivityPerBeat({...base, beats: [{...beat, performance: true}]}, propActivity).b1).toHaveLength(1)
+    })
+})

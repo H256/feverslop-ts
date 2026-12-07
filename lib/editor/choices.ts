@@ -3,6 +3,7 @@ import {dirname, join, relative} from 'node:path'
 import {writeJsonFile} from '../json-file.ts'
 import {clipVersions, pictureVersions, restoreClipVersion, restorePictureVersion} from '../archive.ts'
 import {withProjectLock} from '../lock.ts'
+import {writeBeatChoice} from '../beat-choices.ts'
 import {clipRequestFile} from '../previous-output.ts'
 import {readPictureJobs} from '../render-state.ts'
 import {type EditorOverride, type EditorTarget, overrideFile} from './project.ts'
@@ -87,4 +88,11 @@ export async function writeClipTransition(target: EditorTarget, clipId: string, 
     if (target.kind !== 'music') throw new Error('transitions are for music videos so far')
     if (!CLIP_ID.test(clipId) || !existsSync(clipRequestFile(target.dir, clipId))) throw new Error(`no clip ${clipId}`)
     await withProjectLock(target.dir, target.id, () => writeTransition(target.dir, clipId, transition))
+}
+
+/** Whether the band plays on screen in a beat (#1414, bun run beat-choice): true, false, or the story planner's word again (null). */
+export async function writeBeatChoiceOf(target: EditorTarget, beatId: string, performance: boolean | null) {
+    if (target.kind !== 'music') throw new Error('band beats are for music videos')
+    if (performance !== null && typeof performance !== 'boolean') throw new Error('performance is true, false or null')
+    await withProjectLock(target.dir, target.id, () => writeBeatChoice(target.dir, beatId, performance ?? undefined))
 }

@@ -1,3 +1,4 @@
+import {type BeatChoices, readBeatChoices} from '../beat-choices.ts'
 import {deliveredPlans} from '../delivery.ts'
 import {clipVersions} from '../archive.ts'
 import {offStyle} from '../style-check.ts'
@@ -330,7 +331,7 @@ function songFileOf(dir: string, song: string | undefined) {
 }
 
 /** The beats along the timeline (#761): the runs of clips of one beat, its summary, whether its shots are planned. */
-function beatsOf(clips: EditorClip[], requests: ClipRequest[], data: Project, plain: (text: string) => string): EditorBeat[] {
+function beatsOf(clips: EditorClip[], requests: ClipRequest[], data: Project, plain: (text: string) => string, choices: BeatChoices = {}): EditorBeat[] {
     const beats: EditorBeat[] = []
     clips.forEach((clip, i) => {
         const id = requests[i]!.beatId
@@ -349,6 +350,11 @@ function beatsOf(clips: EditorClip[], requests: ClipRequest[], data: Project, pl
             planned: data.shotMoments?.[id] !== undefined,
             clips: [clip.id],
             characters: beat?.characterIds ?? [],
+            ...(choices[id]?.performance !== undefined
+                ? {performance: choices[id].performance, chosen: true}
+                : beat?.performance !== undefined
+                  ? {performance: beat.performance}
+                  : {}),
         })
     })
     return beats
@@ -452,7 +458,7 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
         // with "songAudio": false the final video has the clips' own sound, and so has this
         ...(config.songAudio ? {song: songFileOf(dir, timeline.song)} : {}),
         groups: groupsOf(clips, group => group),
-        beats: beatsOf(clips, requests, data, plain),
+        beats: beatsOf(clips, requests, data, plain, readBeatChoices(dir)),
         clips: withNext(clips),
         pictures: picturesOf(dir, await readPictureJobs(join(dir, 'output', 'assets.json'))),
         final: finalOf(dir, id, requests),
