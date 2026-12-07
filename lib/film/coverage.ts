@@ -142,6 +142,8 @@ export function toCoverage(
     if (!Array.isArray(raw?.shots) || !raw.shots.length) throw new CoverageProblem(['there are no shots'])
     const dialogue = dialogueOf(scene)
     const problems: string[] = []
+    // a look the character does not have: asked again once, then the character keeps the normal look
+    const unknownLooks: string[] = []
     const used: number[] = []
 
     const shots = raw.shots.map((shot, i): Shot => {
@@ -170,7 +172,7 @@ export function toCoverage(
                 const wanted = text(which).toLowerCase()
                 const state = character?.states?.find(s => s.id === wanted || s.name.toLowerCase() === wanted)
                 if (!wanted || wanted === 'normal') continue
-                if (!character || !state) problems.push(`shot ${i + 1}: "${who}" has no look "${text(which)}"`)
+                if (!character || !state) unknownLooks.push(`shot ${i + 1}: "${who}" has no look "${text(which)}" - use one of their looks or none`)
                 // a look the script has not given yet (it begins in a later scene) is not used: the character has the normal look
                 else if (ids.includes(character.id) && !(sceneNumber !== undefined && state.from && sceneNumber < state.from)) states[character.id] = state.id
             }
@@ -229,7 +231,7 @@ export function toCoverage(
     if (problems.length) throw new CoverageProblem(problems)
     // a scene that is only a place is one shot, without people
     const {shots: unique, notes} = collapseEmptyScene(shots, scene, raw.people === false ? false : raw.people === true ? true : undefined)
-    const soft = softProblems(unique, scene, raw.fast === true)
+    const soft = [...unknownLooks, ...softProblems(unique, scene, raw.fast === true)]
     // a character the script has not brought in yet (named neither in this scene nor in one before) is not in the picture: asked again once, then left out
     if (introduced) {
         unique.forEach((shot, i) => {
