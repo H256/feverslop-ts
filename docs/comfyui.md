@@ -346,12 +346,32 @@ hero image:
    character - front, face, left/right profile, rear, an expression change; 5 for a location - front, right, rear,
    left, wide establishing), saved as `assets/sequence/<kind>s/<id>/sequence.mp4`.
 3. One frame per view is sampled from that video (`assets/sequence/<kind>s/<id>/frames/`) and composited into the
-   final multi-angle reference sheet - the file every clip's `<Picture N>` actually resolves to.
+   final multi-angle reference sheet - the file every clip's `<Picture N>` actually resolves to. A location's frames
+   are taken between the cuts the video really has (the video model moves them by up to 1.5 s); when it finds fewer
+   cuts than views, the frames stay at the planned times and the render warns. The sheet's sidecar records `cuts`,
+   `frameIndices` and the `problem`.
 
 This gives a video model more to draw a shot's framing from than one static establishing shot, and - for a group
 character (see [README → Group characters](../README.md#group-characters)) - each member gets its own such sheet.
 Set `"sequenceSheets": false` to fall back to the old single-picture render (cheaper, one render per character/
 location instead of two).
+
+#### A location guided by a previs clip (experimental)
+
+A location can be rendered from a previs clip of its views - a graybox render of the place from the cameras you want,
+for example. Put two files next to its sheet:
+
+```
+projects/<project-id>/assets/sequence/locations/<location-id>/guide.mp4    the previs clip, one hard cut per view
+projects/<project-id>/assets/sequence/locations/<location-id>/guide.json   {"beatTimes": [0, 1.71, 3.46], "views": ["what view 1 shows", ...]}
+```
+
+`beatTimes` are the seconds the views start at, the first at 0; `views` describe each view, as many as `beatTimes`.
+The sheet is then rendered as Ref2V: the anchor as reference picture, the clip as reference video, and a prompt that
+takes each shot's camera, layout and occlusion from the clip and the look from the anchor. Only a Ref2V checkpoint
+takes this (`h3-sequence-to-sheet-prism`, the default) and only on ComfyUI. Adding, changing or removing the guide makes
+the sheet stale. The guided prompt takes no project style line yet. Every location without a `guide.mp4` is rendered as
+before. See issue #1400 for what the guide improved and where it leaked into the look.
 
 #### Using your own anchor image
 
@@ -555,6 +575,7 @@ projects/<project-id>/
       anchor.png                 the hero image the turnaround video was made from
       sequence.mp4                the turnaround video
       frames/frame_00.png, …      one sampled frame per beat, composited into characters/<id>.png
+      guide.mp4, guide.json       a location only, optional: a previs clip the sheet is rendered from (experimental)
     sequence/locations/<id>/   same, for a location
     clips/slot-001_ff.png      the clip's first frame in the final video
     clips/slot-001_lf.png      the clip's last frame in the final video (frame frames-1, not the file's last)

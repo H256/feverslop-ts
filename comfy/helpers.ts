@@ -156,6 +156,9 @@ export function startImages(wf: WorkflowBuilder, opts: Pick<VideoWorkflowOptions
 export type SequenceWorkflowOptions = {
     prompt: string
     startFrame: string // ComfyUI input name of the anchor/hero image (first_frame)
+    // ComfyUI input name of a previs clip of the views (#1400, experimental): the sheet is then rendered as Ref2V, the anchor as
+    // ref_image_0 and this clip as ref_video_0 - only a Ref2V checkpoint takes it (h3-sequence-to-sheet-prism)
+    guideVideo?: string
     frames: number
     orientation: Orientation // characters portrait, locations landscape
     resolution: Resolution

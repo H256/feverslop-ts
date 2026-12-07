@@ -1,4 +1,7 @@
 import {describe, expect, test} from 'bun:test'
+import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {
     characterLookSequencePrompt,
     characterSequencePrompt,
@@ -6,7 +9,9 @@ import {
     EXPRESSIONS,
     expressionFor,
     expressionOf,
+    guidedLocationSequencePrompt,
     locationSequencePrompt,
+    readSheetGuide,
     selectFrameIndices,
 } from './sequenceSheet.ts'
 
@@ -71,5 +76,35 @@ describe('the frames of a location sheet come from its real cuts (#1400)', () =>
         const r = cutFrameIndices(clip({30: 0.3, 63: 0.55, 101: 0.62}), planned, 124)
         expect(r.cuts).toEqual([63, 101])
         expect(r.problem).toBe('4 views for 3 planned - the 2 strongest cuts kept')
+    })
+})
+
+describe('a location sheet guided by a previs clip (#1400)', () => {
+    const hall = {
+        beatTimes: [0, 1.71, 3.46],
+        views: ['From the south looking north to the throne', 'From the throne end looking south.', 'High oblique from the west.'],
+    }
+    test('the prompt binds the anchor and the clip and gives every view its own timed shot', () => {
+        const {prompt, beatTimes} = guidedLocationSequencePrompt('A marble hall.', 124, hall)
+        expect(beatTimes).toEqual(hall.beatTimes)
+        expect(prompt).toStartWith('subject_definitions:\n<Subject 1> is the place of <Picture 1>: A marble hall.')
+        expect(prompt).toContain('<Video 1> is a 3-shot graybox previs of the same location.')
+        expect(prompt).toContain('3 still camera setups, 2 clean hard cuts')
+        expect(prompt).toContain(
+            '[Shot 1] 00:00.000–00:01.710. From the south looking north to the throne.\n[Shot 2] 00:01.710–00:03.460. Hard cut. From the throne end looking south.\n',
+        )
+        expect(prompt).toContain('[Shot 3] 00:03.460–00:05.167. Hard cut. High oblique from the west.')
+    })
+    test('read from guide.mp4 and guide.json in the sheet folder; none there, none used', () => {
+        const project = mkdtempSync(join(tmpdir(), 'guide-'))
+        const sheet = 'assets/sequence/locations/hall'
+        mkdirSync(join(project, sheet), {recursive: true})
+        expect(readSheetGuide(project, sheet)).toBeUndefined()
+        writeFileSync(join(project, sheet, 'guide.mp4'), '')
+        expect(() => readSheetGuide(project, sheet)).toThrow('needs assets/sequence/locations/hall/guide.json')
+        writeFileSync(join(project, sheet, 'guide.json'), JSON.stringify({beatTimes: [0, 2], views: ['one']}))
+        expect(() => readSheetGuide(project, sheet)).toThrow('as many views as beatTimes')
+        writeFileSync(join(project, sheet, 'guide.json'), JSON.stringify(hall))
+        expect(readSheetGuide(project, sheet)).toEqual({file: `${sheet}/guide.mp4`, ...hall})
     })
 })

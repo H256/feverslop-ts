@@ -10,15 +10,17 @@ import {type RenderConfig, workflowPath} from './config.ts'
 import {type ClipRequest, CONTEXT_SETTLE} from './compose.ts'
 import type {AudioPrints, LipsyncClip} from './lipsync.ts'
 import {type RetakeAsk, type RetakePlan} from './retake.ts'
-import {isOwnFile, isUserFile, readSidecar, recordedEditedPrompt, recordedPrompt} from './provenance.ts'
+import {fileFingerprint, isOwnFile, isUserFile, readSidecar, recordedEditedPrompt, recordedPrompt} from './provenance.ts'
 import {anchorSpec, clipSpec, lookAnchorSpec, pictureSpec, type RenderSpec, sequenceSpec, specId} from './render-spec.ts'
 import {archiveFiles, pictureFiles, versionStamp} from './archive.ts'
 import {
     characterLookSequencePrompt,
     characterSequencePrompt,
     expressionOf,
+    guidedLocationSequencePrompt,
     locationSequencePrompt,
     LOOK_SEQUENCE_FRAMES,
+    readSheetGuide,
     SEQUENCE_FRAMES,
     sequenceSheetDir,
     sheetAnchor,
@@ -146,23 +148,30 @@ export function sheetPlan(picture: PictureJob, projectDir: string, config: Sheet
         typeof kept?.prompt === 'string' && Array.isArray(kept.beatTimes) && kept.beatTimes.length > 0 && kept.beatTimes.every(Number.isFinite)
             ? {prompt: kept.prompt, beatTimes: kept.beatTimes as number[]}
             : undefined
+    // a place with a previs clip next to its sheet is rendered guided by it (#1400, experimental) - its views win over a kept recipe
+    const guide = picture.kind === 'location' ? readSheetGuide(projectDir, dir) : undefined
     const {prompt, beatTimes} = look
         ? characterLookSequencePrompt(look.change, LOOK_SEQUENCE_FRAMES, expression)
-        : (savedRecipe ??
-          (picture.kind === 'character'
-              ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression, picture.hands)
-              : locationSequencePrompt(picture.description, SEQUENCE_FRAMES, picture.views)))
+        : guide
+          ? guidedLocationSequencePrompt(picture.description, SEQUENCE_FRAMES, guide)
+          : (savedRecipe ??
+            (picture.kind === 'character'
+                ? characterSequencePrompt(picture.description, SEQUENCE_FRAMES, expression, picture.hands)
+                : locationSequencePrompt(picture.description, SEQUENCE_FRAMES, picture.views)))
     const sheetStyle = anchorInfo?.sheetStyle ?? (typeof anchorInfo?.restyledIn === 'string' ? anchorInfo.restyledIn.split(/(?<=[.!?])\s/, 1)[0] : undefined)
+    // shortcut: a guided sheet takes no style line - its prompt is the spike's structured layout, which a leading sentence would break;
+    // a styled (non-photographic) place with a guide needs the style inside subject_definitions once that is tried
     const sequencePrompt =
-        typeof sheetStyle === 'string' && sheetStyle.trim()
+        !guide && typeof sheetStyle === 'string' && sheetStyle.trim()
             ? `Visual style throughout: ${sheetStyle.trim()} Keep the start frame's rendering medium, outlines, colours and shading in every view. Use the description for the subject's visible features. ${prompt}`
             : prompt
     const anchor = look
         ? lookAnchorSpec(picture.id, baseAnchorTarget!, look.change)
         : anchorSpec(picture, config, anchorIsUsers || savedRecipe ? anchorTarget : undefined)
     const anchorFingerprint = specId(anchor)
-    const sequence = sequenceSpec('sequence', picture.id, anchor, sequencePrompt, config.sequenceWorkflow)
-    const sheetFingerprint = specId(sequenceSpec('sheet', picture.id, anchor, sequencePrompt, config.sequenceWorkflow))
+    const guidePrint = guide && fileFingerprint(join(projectDir, guide.file))
+    const sequence = sequenceSpec('sequence', picture.id, anchor, sequencePrompt, config.sequenceWorkflow, guidePrint)
+    const sheetFingerprint = specId(sequenceSpec('sheet', picture.id, anchor, sequencePrompt, config.sequenceWorkflow, guidePrint))
     return {
         dir,
         anchorFile,
@@ -180,6 +189,7 @@ export function sheetPlan(picture: PictureJob, projectDir: string, config: Sheet
         anchorFingerprint,
         sequence,
         sheetFingerprint,
+        guideFile: guide?.file,
     }
 }
 

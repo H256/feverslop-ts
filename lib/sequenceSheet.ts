@@ -5,8 +5,8 @@ import {produceMedia} from './media-file.ts'
 // into one multi-angle reference sheet - the file every clip actually references (see lib/render.ts
 // renderSequenceSheet). Ported from the predecessor project's fever-slop sequence-to-sheet pipeline, rebuilt on
 // ffmpeg instead of OpenCV/Pillow to stay within this project's stack.
-import {mkdirSync} from 'node:fs'
-import {dirname} from 'node:path'
+import {existsSync, mkdirSync, readFileSync} from 'node:fs'
+import {dirname, join} from 'node:path'
 import {formatTimestamp, FPS} from './frames.ts'
 import {captureProcess, SHORT_PROCESS_TIMEOUT_MS} from './process.ts'
 
@@ -137,6 +137,10 @@ export const sequenceSheetDir = (kind: string, id: string) => `assets/sequence/$
 export const sheetAnchor = (sheet: string) => `${sheet}/${SHEET_ANCHOR}`
 export const sheetVideo = (sheet: string) => `${sheet}/${SHEET_VIDEO}`
 export const sheetFrames = (sheet: string) => `${sheet}/${SHEET_FRAMES}`
+// A previs clip of a place's views and what each shows (#1400, experimental): put next to the sheet by hand or a blocking tool, it
+// turns that one location's sheet into a Ref2V render guided by the clip. Without it the sheet is made as before.
+export const SHEET_GUIDE = 'guide.mp4'
+export const sheetGuide = (sheet: string) => `${sheet}/${SHEET_GUIDE}`
 /** A frame of a sheet, counted from 0. */
 export const sheetFrame = (sheet: string, frame: number) => `${sheetFrames(sheet)}/frame_${String(frame).padStart(2, '0')}.png`
 /** The further views of a place, rendered one by one (bun run add-view). */
@@ -174,6 +178,67 @@ export function locationSequencePrompt(description: string, frames = SEQUENCE_FR
     // camera move around the place instead of separate shots
     const prompt = `Five distinct locked-off tripod views of the same empty location joined by hard cuts, with no camera movement inside any shot: ${description}. [Shot 1] A level, static front view of the location, matching the first frame. [Shot 2] At ${formatTimestamp(beatTimes[1]!)}, the shot cuts to a new locked-off camera position at the right side of the location, looking at it from the right, a completely different viewpoint. [Shot 3] At ${formatTimestamp(beatTimes[2]!)}, the shot cuts to a new locked-off camera position behind the location, looking back across it from the rear. [Shot 4] At ${formatTimestamp(beatTimes[3]!)}, the shot cuts to a new locked-off camera position at the left side of the location, looking at it from the left. [Shot 5] At ${formatTimestamp(beatTimes[4]!)}, the shot cuts to a wide establishing view showing the whole location from a distance. The camera never pans, tilts, dollies, orbits, zooms or drifts within a shot; each view is a still tripod frame and the change between views happens only at the cut. Architecture, materials, props, lighting, time of day and layout remain identical across every shot. Every fixture of the first frame - each light source, door, window, piece of furniture and prop - keeps its number, its place and its look in every view that shows it: no lamp, light or object is added, doubled or dropped from one view to the next. No people, text, watermark or unrelated structures.`
     return {prompt, beatTimes}
+}
+
+/** The views of a guide clip: when each starts (seconds, the first at 0) and what it shows - in guide.json next to guide.mp4. */
+export type SheetGuide = {beatTimes: number[]; views: string[]}
+
+/**
+ * The guide of a sheet folder in a project, if it has one: guide.mp4 with its guide.json. A guide.json that does not say its views is
+ * an error, not a silent fallback - the prompt has to describe what the clip shows.
+ */
+export function readSheetGuide(projectDir: string, sheet: string): (SheetGuide & {file: string}) | undefined {
+    const file = sheetGuide(sheet)
+    if (!existsSync(join(projectDir, file))) return undefined
+    const describe = file.replace(/\.mp4$/, '.json')
+    const path = join(projectDir, describe)
+    if (!existsSync(path)) throw new Error(`${file} needs ${describe}: {"beatTimes": [0, ...], "views": ["what view 1 shows", ...]}`)
+    const guide = JSON.parse(readFileSync(path, 'utf8')) as Partial<SheetGuide>
+    const {beatTimes, views} = guide
+    if (
+        !Array.isArray(beatTimes) ||
+        !Array.isArray(views) ||
+        beatTimes.length < 2 ||
+        beatTimes.length !== views.length ||
+        beatTimes[0] !== 0 ||
+        !beatTimes.every((t, i) => Number.isFinite(t) && (i === 0 || t > beatTimes[i - 1]!)) ||
+        !views.every(v => typeof v === 'string' && v.trim())
+    )
+        throw new Error(`${describe}: needs as many views as beatTimes (2 or more), the times rising from 0 and every view described`)
+    return {file, beatTimes, views}
+}
+
+/**
+ * The prompt of a location sheet guided by a previs clip, in the layout the #1400 hall spike rendered with: the place and its
+ * look from <Picture 1> (the anchor), each shot's camera, layout and occlusion from <Video 1> (the guide), one line per view.
+ */
+export function guidedLocationSequencePrompt(description: string, frames: number, guide: SheetGuide): {prompt: string; beatTimes: number[]} {
+    const n = guide.views.length
+    const end = (i: number) => guide.beatTimes[i + 1] ?? frames / FPS
+    const shots = guide.views.map(
+        (view, i) =>
+            `[Shot ${i + 1}] ${formatTimestamp(guide.beatTimes[i]!)}–${formatTimestamp(end(i))}. ${i ? 'Hard cut. ' : ''}${view.trim().replace(/([^.!?])$/, '$1.')}`,
+    )
+    const prompt = `subject_definitions:
+<Subject 1> is the place of <Picture 1>: ${description.trim()} <Picture 1> defines its photographic appearance and material palette.
+<Video 1> is a ${n}-shot graybox previs of the same location. Follow the composition, camera direction, spatial relations and occlusion from its corresponding shot. Use the finished materials and lighting of <Picture 1> throughout.
+
+summary:
+An empty location survey with ${n} locked photographic views of one coherent place. ${n} still camera setups, ${n - 1} clean hard cuts, no people, no overlay, no grid.
+
+retention_analysis:
+<Subject 1> (all shots): fully_preserved - maintain the identity, dimensions and landmark positions of one continuous place.
+<Video 1> (camera coverage): attribute_transfer - reuse its ${n} camera setups, cuts, relative scale, visibility and layout.
+
+detailed_description:
+${shots.join('\n')}
+
+overall_soundscape:
+Silence.
+
+non_diegetic_music:
+None.`
+    return {prompt, beatTimes: guide.beatTimes}
 }
 
 /**

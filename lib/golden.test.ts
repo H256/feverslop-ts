@@ -691,6 +691,34 @@ describe.skipIf(!ffmpegAvailable)('rendering and joining, with ffmpeg', () => {
         }
     }, 60_000)
 
+    test('a place with a guide clip next to its sheet is rendered as Ref2V, the clip uploaded with the anchor (#1400)', async () => {
+        const dir = folder('sheets-guided')
+        const sheet = 'assets/sequence/locations/hall'
+        mkdirSync(join(dir, sheet), {recursive: true})
+        await testClip(join(dir, sheet, 'guide.mp4'), 124, {width: 320, height: 192}, 24, false)
+        const views = {beatTimes: [0, 1.71, 3.46], views: ['From the south to the throne.', 'From the throne to the exit.', 'High oblique from the west.']}
+        writeFileSync(join(dir, sheet, 'guide.json'), JSON.stringify(views))
+        const Music = recording(Renderer)
+        using music = new Music('golden', dir, {...pinned, seed: 42, sequenceWorkflow: 'h3-sequence-to-sheet-prism'}, servers)
+        await music.renderSequenceSheet({
+            kind: 'location',
+            id: 'hall',
+            name: 'hall',
+            file: 'assets/locations/hall.png',
+            prompt: 'the picture of hall',
+            description: 'A marble hall.',
+        })
+        const sequence = music.jobs.find(j => j.target.endsWith('sequence.mp4'))!
+        expect(Object.values(sequence.workflow).map(n => n.class_type)).toContain('MiniMaxH3ReferenceToVideo')
+        expect((sequence.uploads as {to: string}[]).map(u => u.to)).toContainEqual(
+            expect.stringMatching(/\/golden\/assets\/sequence\/locations\/hall\/guide\.mp4$/),
+        )
+        const recorded = JSON.parse(readFileSync(join(dir, 'assets/locations/hall.png.json'), 'utf8'))
+        expect(recorded).toMatchObject({guide: `${sheet}/guide.mp4`, beatTimes: views.beatTimes})
+        expect(recorded.prompt).toContain('[Shot 3] 00:03.460–00:05.167. Hard cut. High oblique from the west.')
+        expect(recorded.frameIndices).toHaveLength(3)
+    }, 60_000)
+
     test('a sheet made again for its own prompt keeps its anchor - a changed anchor is drawn again', async () => {
         const hall = (extra: object = {}) => ({
             kind: 'location' as const,

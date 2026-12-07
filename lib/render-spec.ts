@@ -54,10 +54,18 @@ export const lookAnchorSpec = (id: string, baseAnchor: string, change: string): 
 })
 
 /** The turnaround video and the sheet made of it: the anchor, the prompt of the sequence and its workflow. */
-export const sequenceSpec = (kind: 'sequence' | 'sheet', id: string, anchor: RenderSpec, sequencePrompt: string, sequenceWorkflow: string): RenderSpec => ({
+// guide: the fingerprint of a location's previs clip (#1400) - only there when it has one, so every other sheet keeps its fingerprint
+export const sequenceSpec = (
+    kind: 'sequence' | 'sheet',
+    id: string,
+    anchor: RenderSpec,
+    sequencePrompt: string,
+    sequenceWorkflow: string,
+    guide?: string,
+): RenderSpec => ({
     kind,
     id,
-    parts: [specId(anchor), sequencePrompt, sequenceWorkflow],
+    parts: [specId(anchor), sequencePrompt, sequenceWorkflow, ...(guide ? [guide] : [])],
 })
 
 export const songSpec = (brief: {style: string; lyrics: string}, config: {songWorkflow: string; songDuration: number}): RenderSpec => ({

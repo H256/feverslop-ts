@@ -3,6 +3,7 @@
 // of a character, different views of a place - later sampled into frames and composited into a multi-angle sheet.
 // The model and its sampling are a recipe: the FL2VA model with its 8-step turbo LoRA (h3-sequence-to-sheet), or a
 // distilled checkpoint that needs no LoRA (h3-sequence-to-sheet-prism).
+import type {NodeRef} from '@saintno/comfyui-sdk'
 import {afterCleanup, dyn, FPS, resolution, type SequenceWorkflowOptions, widget, withInputs, WorkflowBuilder, type WorkflowResult} from './helpers.ts'
 
 export type SheetRecipe = {
@@ -36,6 +37,28 @@ export const PRISM_SHEET: SheetRecipe = {
     steps: 4,
 }
 
+// The anchor as a reference picture and the previs clip as a reference video (#1400 location-sheet spike): the model takes the
+// composition, camera and occlusion of each shot from the clip and the look from the picture - not the anchor as its first frame.
+function guidedReferences(
+    wf: WorkflowBuilder,
+    common: Omit<Parameters<WorkflowBuilder['MiniMaxH3ImageToVideo']>[0], 'first_frame'>,
+    anchor: NodeRef<'IMAGE'>,
+    guideVideo: string,
+) {
+    const references = wf.MiniMaxH3ReferenceToVideo({...common, ref_image_size: 'match'})
+    const guide = wf.VHS_LoadVideo({
+        video: dyn(guideVideo),
+        force_rate: 0,
+        custom_width: 0,
+        custom_height: 0,
+        frame_load_cap: 0,
+        skip_first_frames: 0,
+        select_every_nth: 1,
+    }).IMAGE
+    withInputs(wf, references, {'ref_images.ref_image_0': anchor, 'ref_videos.ref_video_0': guide})
+    return references
+}
+
 export function sequenceSheetWorkflow(opts: SequenceWorkflowOptions, recipe: SheetRecipe): WorkflowResult {
     const wf = new WorkflowBuilder()
 
@@ -52,15 +75,12 @@ export function sequenceSheetWorkflow(opts: SequenceWorkflowOptions, recipe: She
     const length = wf.PrimitiveInt({value: opts.frames})
     const startFrame = wf.LoadImage({image: dyn(opts.startFrame)})
 
-    const i2v = wf.MiniMaxH3ImageToVideo({
-        prompt: opts.prompt,
-        width: size.width,
-        height: size.height,
-        length: widget(length.INT),
-        first_frame: startFrame.IMAGE,
-        clip: clip.CLIP,
-        vae: videoVae.VAE,
-    })
+    if (opts.guideVideo && recipe.lora)
+        throw new Error(`A sheet with a guide clip renders as Ref2V - ${recipe.unet} is a first-frame model; use h3-sequence-to-sheet-prism`)
+    const common = {prompt: opts.prompt, width: size.width, height: size.height, length: widget(length.INT), clip: clip.CLIP, vae: videoVae.VAE}
+    const i2v = opts.guideVideo
+        ? guidedReferences(wf, common, startFrame.IMAGE, opts.guideVideo)
+        : wf.MiniMaxH3ImageToVideo({...common, first_frame: startFrame.IMAGE})
 
     // int8 attention through comfy-kitchen: ~25% faster sampling on the Radeon. Only the guider gets it - the scheduler just needs the sigma schedule
     const attention = wf.ModelAttentionBackend({model, attention: 'comfy kitchen attention'})

@@ -148,6 +148,7 @@ export async function renderSequenceSheet(r: Renderer, picture: PictureJob) {
         anchorFingerprint,
         sequence,
         sheetFingerprint,
+        guideFile,
     } = sheetPlan(picture, r.projectDir, r.config)
     if (existsSync(target)) {
         const frameFiles = existsSync(join(r.projectDir, sheetFrames(dir)))
@@ -212,6 +213,10 @@ export async function renderSequenceSheet(r: Renderer, picture: PictureJob) {
     }
 
     if (!existsSync(videoTarget)) {
+        if (guideFile && r.config.renderEngine === 'wan2gp')
+            throw new Error(
+                `${guideFile}: a guided location sheet renders through ComfyUI (Ref2V) - wan2gp has no guide input. Move the guide away or render on ComfyUI`,
+            )
         const {seed} = await r.render(
             {label: `${picture.kind} ${picture.id} sequence`, spec: sequence, kind: 'picture', workflow: r.config.sequenceWorkflow},
             videoTarget,
@@ -222,13 +227,16 @@ export async function renderSequenceSheet(r: Renderer, picture: PictureJob) {
                 const result = sequenceWorkflow({
                     prompt: sequencePrompt,
                     startFrame: `${r.remoteDir}/${baseAnchorFile ?? anchorFile}`,
+                    ...(guideFile ? {guideVideo: `${r.remoteDir}/${guideFile}`} : {}),
                     frames: sequenceFrames,
                     orientation: picture.kind === 'character' ? 'portrait' : 'landscape',
                     resolution: -1,
                     seed,
                     filenamePrefix: `${r.remoteDir}/${dir}/sequence`,
                 })
-                return {result, uploads: [{from: baseAnchorTarget ?? anchorTarget, to: `${r.remoteDir}/${baseAnchorFile ?? anchorFile}`}], meta: {seed}}
+                const anchorUpload = {from: baseAnchorTarget ?? anchorTarget, to: `${r.remoteDir}/${baseAnchorFile ?? anchorFile}`}
+                const guideUpload = guideFile ? [{from: join(r.projectDir, guideFile), to: `${r.remoteDir}/${guideFile}`}] : []
+                return {result, uploads: [anchorUpload, ...guideUpload], meta: {seed}}
             },
             r.config.renderEngine === 'wan2gp'
                 ? async () => wan2gpSequence(r, picture.kind, sequencePrompt, baseAnchorTarget ?? anchorTarget, sequenceFrames)
@@ -236,7 +244,18 @@ export async function renderSequenceSheet(r: Renderer, picture: PictureJob) {
         )
         await Bun.write(
             `${videoTarget}.json`,
-            JSON.stringify({workflow: r.config.sequenceWorkflow, seed, frames: sequenceFrames, beatTimes, prompt: sequencePrompt}, null, 2),
+            JSON.stringify(
+                {
+                    workflow: r.config.sequenceWorkflow,
+                    seed,
+                    frames: sequenceFrames,
+                    beatTimes,
+                    prompt: sequencePrompt,
+                    ...(guideFile ? {guide: guideFile} : {}),
+                },
+                null,
+                2,
+            ),
         )
     }
 
@@ -276,6 +295,7 @@ export async function renderSequenceSheet(r: Renderer, picture: PictureJob) {
                 frames: sequenceFrames,
                 beatTimes,
                 ...(cut ? {cuts: cut.cuts, frameIndices: cut.frames, ...(cut.problem ? {problem: cut.problem} : {})} : {}),
+                ...(guideFile ? {guide: guideFile} : {}),
                 prompt: sequencePrompt,
                 fingerprint: sheetFingerprint,
             },
