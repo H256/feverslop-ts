@@ -156,6 +156,9 @@ describe('the set in a clip', () => {
             "Who is who in this shot: <Subject 2> is Vex, the band's only player of the coral drum kit, only ever at it; <Subject 3> is Kael, who plays the black guitar and no other instrument.",
         )
         expect(buildClipRequests(input(['kael']))[0]!.prompt).not.toContain('Who is who')
+        // a prop written with its article: "the a black guitar" read wrong (zz-1411-silicon)
+        const withArticle = {...input(['vex', 'kael']), characters: band.map(c => (c.id === 'kael' ? {...c, prop: 'a black guitar'} : c))}
+        expect(buildClipRequests(withArticle)[0]!.prompt).toContain('Kael, who plays the black guitar and no other instrument')
     })
 
     // tides-261115, slot-040: "The audience, in the frame" - the crowd stood on the stage between the band
