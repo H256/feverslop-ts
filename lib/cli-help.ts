@@ -48,7 +48,7 @@ export const commandHelp: Record<string, Help> = {
         options: optionRows(planCommand),
         steps: [
             ['Song', 'songStyle, music, stems, instrumentStems, transcript, lyricsTiming, propActivity, shotActivity'],
-            ['Story', 'story, summary, cast, props (propPictures), singing, beats'],
+            ['Story', 'story, summary, cast, props (propPictures), playingForms (band players), singing, beats'],
             [
                 'Look',
                 'lookBrief, characterLooks, characterDescriptions, characterLookVariants, characterDescriptionVariants, locationLooks, locationDescriptions, locationAnchors, locationLayouts',

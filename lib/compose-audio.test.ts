@@ -24,7 +24,7 @@ describe('audio tracks of a band', () => {
         {id: 'bss', name: 'Bss', role: 'bassist', prop: 'bass', propStem: 'bass'},
         {id: 'drm', name: 'Drm', role: 'drummer', prop: 'drum kit', propStem: 'drums'},
     ]
-    const clip = (ids: string[], sung: boolean, shot: ShotPlan = {action: 'They play.', characters: ids}) =>
+    const clip = (ids: string[], sung: boolean, shot: ShotPlan = {action: 'They play.', characters: ids}, characters: Character[] = band) =>
         buildClipRequests({
             slots: [
                 {
@@ -41,7 +41,7 @@ describe('audio tracks of a band', () => {
             ],
             mapping: [{slotId: 'slot-001', beatId: 'b1'}],
             beats: [{...beat, characterIds: ids}],
-            characters: band,
+            characters,
             locations: [{id: 'clearing', name: 'Stage'}],
             characterDescriptions: {},
             locationDescriptions: {},
@@ -122,6 +122,28 @@ describe('audio tracks of a band', () => {
         })
         expect(c.prompt).toContain('<Subject 2>, Gtr, plays the guitar through the whole shot: strums hard downstrokes, the fretting hand gripping a chord.')
         expect(c.prompt).toContain('<Subject 3>, Drm, is actively using the drum kit right now.')
+    })
+    test('a player heard all through the shot plays in their own calm form, in time with the track of their instrument (#1409)', () => {
+        const withForms = band.map(c => (c.id === 'drm' ? {...c, playingForm: 'a tight groove, the right stick on the hi-hat, the left on the snare'} : c))
+        const c = clip(
+            ['gtr', 'drm'],
+            false,
+            {
+                action: 'They play.',
+                characters: ['gtr', 'drm'],
+                people: {
+                    gtr: {state: 'at the front', motion: 'nods', playing: true, plays: 'strums hard downstrokes.'},
+                    drm: {state: 'behind the kit', motion: 'sways', playing: true, plays: 'a storm of hits, arms a blur.'},
+                },
+            },
+            withForms,
+        )
+        expect(c.prompt).toContain(
+            'Drm, plays the drum kit through the whole shot: a tight groove, the right stick on the hi-hat, the left on the snare, in time with the drums in <Audio 2>.',
+        )
+        expect(c.prompt).not.toContain('a storm of hits')
+        // without a form of their own the plan's words stay
+        expect(c.prompt).toContain('Gtr, plays the guitar through the whole shot: strums hard downstrokes.')
     })
     test('an instrument heard for part of the shot plays only then - in the clip’s own time, held still after', () => {
         expect(activeSpans({start: 0, end: 4}, [{start: 0, end: 1.3}])).toEqual([{start: 0, end: 1.3}])

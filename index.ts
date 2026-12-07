@@ -45,6 +45,7 @@ import {loadSettings} from './lib/settings.ts'
 import {listProjects, projectExists, validProjectId} from './lib/project-setup.ts'
 import * as clack from '@clack/prompts'
 import {pictureProp, propMissing} from './lib/prop-check.ts'
+import {askPlayingForms, playersOf} from './lib/playing-forms.ts'
 import {continuityImpact, lostStems, prepareContinuityReplan, projectInputs, songFileOf, readInputFile} from './lib/inputs.ts'
 import {reviewed} from './lib/review.ts'
 import {stopAfter} from './lib/stages.ts'
@@ -496,6 +497,19 @@ const props =
 for (const [owner, prop] of Object.entries(props))
     log.step(prop.id, styles.muted(`${prop.description} - of ${cast.characters.find(c => c.id === owner)?.name ?? owner}`))
 
+////////// HOW THE PLAYERS PLAY - one calm form per player of an instrument, asked once (lib/playing-forms.ts, #1409)
+const players = playersOf(cast.characters)
+const playingForms = players.length
+    ? await project.step('playingForms', '5e · WRITING HOW THE PLAYERS PLAY', async () =>
+          askPlayingForms(players, {
+              bpm: music.bpm,
+              musicStyle: project.data.songStyle ?? (await readInput('music-style.txt')),
+              look: await readInput('style.txt'),
+          }),
+      )
+    : {}
+for (const [id, form] of Object.entries(playingForms)) log.step(cast.characters.find(c => c.id === id)?.name ?? id, styles.muted(form))
+
 ////////// DETECTING INSTRUMENT ACTIVITY - band scenes only: needs stems and at least one character with a propStem
 const neededStems = [...new Set(cast.characters.map(c => c.propStem).filter((s): s is PropStem => Boolean(s)))]
 const neededInstrumentStems = neededStems.filter((s): s is 'guitar' | 'piano' => s === 'guitar' || s === 'piano')
@@ -749,7 +763,8 @@ const {clips, outputDir, pictures} = await buildRequests({
     lyricsTiming,
     propActivity: shotActivity,
     singing,
-    cast,
+    // the players' forms go into the clips only - the cast step's own answer stays as it is
+    cast: {...cast, characters: cast.characters.map(c => (playingForms[c.id] ? {...c, playingForm: playingForms[c.id]} : c))},
     lookBrief,
     characterDescriptions,
     locationDescriptions,

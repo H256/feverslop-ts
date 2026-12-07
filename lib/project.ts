@@ -34,6 +34,8 @@ export type Character = {
     isGroup?: boolean
     alike?: boolean
     hands?: string
+    // how they play their instrument wherever it is heard all through a shot (step playingForms, #1409) - merged in for the clips, not stored in the cast
+    playingForm?: string
 }
 /** What a character holds and plays things with, as a plural noun: "hands" unless the cast says otherwise (a creature, a donut). */
 export const handsOf = (c: {hands?: string}) => c.hands?.trim() || 'hands'
@@ -218,6 +220,8 @@ export type Project = {
     cast?: {characters: Character[]; locations: Location[]}
     // config.propPictures: the prop of each character who has one, as a thing of its own with a picture (lib/props.ts) - by character id
     props?: Record<string, Prop>
+    // each player's calm way of playing their instrument, written once (lib/playing-forms.ts, #1409) - by character id
+    playingForms?: Record<string, string>
     singing?: Singing
     lookBrief?: string
     characterLooks?: Record<string, string>
@@ -271,6 +275,7 @@ const dependsOn: Record<StepName, StepName[]> = {
     summary: ['story'],
     cast: ['story'],
     props: ['cast'],
+    playingForms: ['cast'],
     singing: ['cast', 'summary'],
     lookBrief: ['summary'],
     characterLooks: ['cast', 'lookBrief'],

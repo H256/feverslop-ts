@@ -13,7 +13,7 @@ export const MUSIC_ROUTE_SONG_STEPS = {
 export const PLAN_STAGE_STEPS: Record<ProjectKind, Record<PlanStage, string[]>> = {
     music: {
         story: ['story', 'summary'],
-        cast: ['cast', 'props', 'singing'],
+        cast: ['cast', 'props', 'playingForms', 'singing'],
         // the beats come before the looks: only who and what they show gets a look and a picture
         look: [
             'beats',

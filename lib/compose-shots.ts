@@ -278,11 +278,15 @@ interface ShotTextContext extends Pick<Input, 'clipPrompt' | 'locationAnchors' |
     placeSet: LocationSet | undefined
     framePicture: string | undefined
     vocalsTrack: ClipAudio['vocalsTrack']
+    tracks: ClipAudio['tracks']
     duration: number
     clipTime: (t: number) => string
     clipSubjects: ClipSubjects
     clipShots: ClipShots
 }
+
+/** An instrument's layer as the clip names what is heard of it in a track. */
+const STEM_WORD: Record<PropStem, string> = {drums: 'drums', bass: 'bass', guitar: 'guitar', piano: 'piano', other: 'music'}
 
 export function buildShotTexts({
     slot,
@@ -290,6 +294,7 @@ export function buildShotTexts({
     placeSet,
     framePicture,
     vocalsTrack,
+    tracks,
     duration,
     clipTime,
     clipSubjects,
@@ -348,10 +353,17 @@ export function buildShotTexts({
                         : spans.length > 1
                           ? ` - in between and outside these times the ${s.prop} is held still`
                           : ` - ${spans[0]!.start > start + 0.05 ? 'before and ' : ''}after that the ${s.prop} is held still`
+                    // heard all through the shot: the player's own calm form (step playingForms, #1409) wins over the plan's words, which
+                    // raced the hands; the track that carries the instrument is named, the code knows its label
+                    const track = tracks.find(t => t.stem === s.propStem || t.parts?.some(p => p.stem === s.propStem))
+                    const form =
+                        !spans && s.playingForm ? `${s.playingForm}${track ? `, in time with the ${STEM_WORD[s.propStem!]} in ${track.label}` : ''}` : undefined
                     return [
-                        plays
-                            ? `${named(s)} plays the ${s.prop} ${when}: ${labels.replace(plays, planTokens)}${still}.`
-                            : `${named(s)} ${spans ? `plays the ${s.prop} ${when}${still}` : `is actively using the ${s.prop} right now`}.`,
+                        form
+                            ? `${named(s)} plays the ${s.prop} ${when}: ${form}.`
+                            : plays
+                              ? `${named(s)} plays the ${s.prop} ${when}: ${labels.replace(plays, planTokens)}${still}.`
+                              : `${named(s)} ${spans ? `plays the ${s.prop} ${when}${still}` : `is actively using the ${s.prop} right now`}.`,
                     ]
                 }
                 if (moment.includes(s.label)) return []
