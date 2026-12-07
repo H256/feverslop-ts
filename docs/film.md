@@ -59,7 +59,7 @@ Emil, the old stage manager (seventies, grey cardigan, a ring of keys), lets her
 backstage corridor and talk: she was so nervous that night she threw up behind the curtain.
 ```
 
-A screenplay in Fountain (title page, sluglines, cues in capitals, parentheticals - the second one after a line is the script's own translation):
+A screenplay in Fountain (title page, sluglines, cues in capitals, parentheticals - the second one after a line is the script's own translation). What its lines must say so the film shows it - events with their cause, dialogue in its own letters - is in [screenplay-guide.md](screenplay-guide.md); give that page to an LLM that writes or edits one:
 
 ```
 # input/screenplay.txt
