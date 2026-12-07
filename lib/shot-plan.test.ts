@@ -202,6 +202,17 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         const right = readBeatPlan({shots: [shot('picks a fast run, the fretting hand sliding up the neck.'), shot('no')]}, beat, cast, 2, undefined, props)!
         expect(right.plan.shots[0]!.people!.anna!.plays).toBe('picks a fast run, the fretting hand sliding up the neck')
     })
+    // #1414: the story planner wrote a musician playing alone into a story beat - the shot keeps the text, not the playing
+    test('in a story beat nobody plays, whatever the planner wrote', () => {
+        const shot = {
+            action: 'Anna',
+            characters: ['Anna'],
+            people: {Anna: {state: 'on the steps', motion: 'plucks the strings', playing: 'plucks the strings'}},
+        }
+        const r = readBeatPlan({shots: [shot]}, {...beat, performance: false}, cast, 1)!
+        expect(r.plan.shots[0]!.people!.anna!.playing).toBeUndefined()
+        expect(r.plan.shots[0]!.people!.anna!.plays).toBeUndefined()
+    })
     test('a framing that cannot hold its people is asked again - close two, medium three, wide any', () => {
         const shot = (size: string, n: number) => ({
             action: 'They play',

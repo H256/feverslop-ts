@@ -333,7 +333,8 @@ export function readBeatPlan(
                     ...(yes(p.singing) ? {singing: true} : {}),
                     // the planner's own word in a field of its own ("face: seen|hidden"), never read out of "frame"
                     ...(text(p.face).toLowerCase().startsWith('hidden') ? {faceHidden: true} : {}),
-                    ...playingOf(p.playing),
+                    // a story beat (#1414): nobody plays on screen - the planner's word on it is not taken
+                    ...(beat.performance === false ? {} : playingOf(p.playing)),
                 }
             }
         }
