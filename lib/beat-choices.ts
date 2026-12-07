@@ -31,9 +31,9 @@ export function writeBeatChoice(dir: string, beatId: string, performance: boolea
     writeFileSync(join(dir, BEAT_CHOICES_FILE), JSON.stringify(choices, null, 2) + '\n')
 }
 
-/** The beats with the user's choices over the planner's. */
+/** The beats with the user's choices - only those: a word of the planner on it (an answer of an earlier prompt) is not taken. */
 export const withBeatChoices = (beats: StoryBeat[], choices: BeatChoices): StoryBeat[] =>
-    beats.map(b => (choices[b.id]?.performance === undefined ? b : {...b, performance: choices[b.id]!.performance}))
+    beats.map(({performance: _, ...b}) => (choices[b.id]?.performance === undefined ? b : {...b, performance: choices[b.id]!.performance}))
 
 /** The share of shots in which somebody plays on screen (#1414) - undefined without a band. */
 export function bandShare(beatProps: Record<string, ShotProps> | undefined, shotCounts: Record<string, number>) {

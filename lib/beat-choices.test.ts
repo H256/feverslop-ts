@@ -16,7 +16,7 @@ describe('beat choices (#1414)', () => {
         writeBeatChoice(dir, 'beat-03', true)
         expect(readBeatChoices(dir)).toEqual({'beat-02': {performance: false}, 'beat-03': {performance: true}})
         const beats = withBeatChoices([beat('beat-01', true), beat('beat-02', true), beat('beat-03', false)], readBeatChoices(dir))
-        expect(beats.map(b => b.performance)).toEqual([true, false, true])
+        expect(beats.map(b => b.performance)).toEqual([undefined, false, true])
         writeBeatChoice(dir, 'beat-02', undefined)
         expect(readBeatChoices(dir)).toEqual({'beat-03': {performance: true}})
         expect(() => writeBeatChoice(dir, 'beat-02:shot1', true)).toThrow()

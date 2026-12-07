@@ -539,7 +539,7 @@ export async function planShots(run: ShotRun) {
                           cast.characters,
                           shotCounts[beat.id] ?? 1,
                           beatSinging[beat.id],
-                          beatProps?.[beat.id],
+                          beatProps ? (beatProps[beat.id] ?? []) : undefined,
                           planContext.clipOpens?.[beat.id],
                       )
                       // a repaired answer: only its new shots are checked again - the others passed these checks unchanged (#1257)
