@@ -116,3 +116,8 @@ describe('applyAnnotations', () => {
         expect(applyAnnotations(parsed, 'nope')).toEqual(parsed)
     })
 })
+
+test('a numbered scene heading with a full stop is still a scene heading', () => {
+    const parsed = parseFountain('2. INT. GRABEN — MORGENGRAUEN.\n\nDie drei klettern die Leitern hoch.\n\n215. Kerbe bricht ab.\n\nWILLI\nLos.\n')!
+    expect(parsed.scenes.map(s => [s.setting, s.location, s.time])).toEqual([['INT', 'GRABEN', 'MORGENGRAUEN']])
+})
