@@ -517,8 +517,14 @@ export function buildShotTexts({
                       .filter(s => !onlyInRest(s))
                       .map(at)
                       .join('; ')
+        // who is who, once per shot with more than one player (#1411): by the label alone the model put the drummer at the bass
+        const players = shot.focus.filter(s => s.kind === 'character' && s.prop && !s.isGroup)
+        const identityClause =
+            players.length > 1 && shot.focus.length > 1
+                ? ` Who is who in this shot: ${players.map(s => `${s.label} is ${s.name}, ${s.stationary ? `the band's only player of the ${s.prop}, only ever at it` : `who plays the ${s.prop} and no other instrument`}`).join('; ')}.`
+                : ''
         const inFrame = shot.focus.length
-            ? `${viewClause}${framedList ? ` In frame: ${framedList}.${restClause}` : restClause.replace(' in it as well:', ' in it:')}${stageClause}${behind}${propPictureClause}${holdClause}`
+            ? `${viewClause}${framedList ? ` In frame: ${framedList}.${restClause}` : restClause.replace(' in it as well:', ' in it:')}${identityClause}${stageClause}${behind}${propPictureClause}${holdClause}`
             : `${viewClause}${holdClause}`
 
         if (performing) {

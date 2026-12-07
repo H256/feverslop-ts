@@ -149,6 +149,15 @@ describe('the set in a clip', () => {
         expect(prompt).not.toContain(': Left')
     })
 
+    // #1411: by the label alone the drummer was drawn at the bass - a shot with two players says who is who
+    test('a shot with two players says who is who; with one player it does not', () => {
+        const prompt = buildClipRequests(input(['vex', 'kael']))[0]!.prompt
+        expect(prompt).toContain(
+            "Who is who in this shot: <Subject 2> is Vex, the band's only player of the coral drum kit, only ever at it; <Subject 3> is Kael, who plays the black guitar and no other instrument.",
+        )
+        expect(buildClipRequests(input(['kael']))[0]!.prompt).not.toContain('Who is who')
+    })
+
     // tides-261115, slot-040: "The audience, in the frame" - the crowd stood on the stage between the band
     test('somebody in a shot without an entry of their own is in their fixed place', () => {
         const prompt = buildClipRequests(input(['vex', 'kael', 'crowd']))[0]!.prompt
