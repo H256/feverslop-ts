@@ -1,4 +1,5 @@
 import {bandShare} from '../beat-choices.ts'
+import {bandPartsPrompt, readBandParts} from '../band-parts.ts'
 import {applyDelivery, chosenDelivery, measure, proposeDelivery, readDelivery, writeDelivery} from '../delivery.ts'
 import {beatSpots, editedShots} from '../delivery-plan.ts'
 import {breakCuts, clipCuts, countShotsPerBeat, propActivityPerBeat, shotsOfClips, singingPerBeat} from '../compose.ts'
@@ -39,6 +40,7 @@ type ShotRun = {
     music: MusicMap
     timeline: Timeline
     lyricsTiming: LyricsTiming | undefined
+    lyrics: string
     propActivity: Partial<Record<PropStem, {start: number; end: number}[]>> | undefined
     singing: Singing | undefined
     beats: StoryBeat[]
@@ -61,6 +63,7 @@ export async function planShots(run: ShotRun) {
         music,
         timeline,
         lyricsTiming,
+        lyrics,
         propActivity,
         singing,
         beats,
@@ -255,11 +258,25 @@ export async function planShots(run: ShotRun) {
             propActivity && cast.characters.some(c => c.propStem)
                 ? await playerStemPowers(project.dir, {...project.data.stems, ...project.data.instrumentStems}, [...STEM_NAMES], music)
                 : undefined
-        const beatProps = propActivity ? propActivityPerBeat({...cutsInput, singing}, propActivity, stemPowers) : undefined
+        // where the band plays on screen (#1414): one call per song, read for each shot by the part its clip lies in
+        const bandParts =
+            propActivity && cast.characters.some(c => c.propStem)
+                ? await project.step('bandParts', '11 · WHERE THE BAND PLAYS ON SCREEN', async () => {
+                      const parts = readBandParts(await askJson(bandPartsPrompt(timeline.sections, lyrics)), timeline.sections)
+                      log.step(
+                          'Band on screen',
+                          Object.entries(parts)
+                              .map(([part, band]) => `${part} ${band ? 'band' : 'story'}`)
+                              .join(', '),
+                      )
+                      return parts
+                  })
+                : undefined
+        const beatProps = propActivity ? propActivityPerBeat({...cutsInput, singing, bandParts}, propActivity, stemPowers) : undefined
         const beatSinging = singingPerBeat({...cutsInput, singing, lyricsTiming})
         const shotCounts = countShotsPerBeat(cutsInput)
         // a band on screen all through is monotonous (#1414): counted, never asked again - the user decides (bun run beat-choice)
-        const share = bandShare(beats, shotCounts, b => cast.characters.some(c => c.propStem && b.characterIds.includes(c.id)))
+        const share = bandShare(beatProps, shotCounts)
         if (share !== undefined && share > BAND_SHARE_WARN)
             log.warn(`the band plays on screen in ${Math.round(share * 100)} % of the shots - mark story beats with: bun run beat-choice ${project.id}`)
         // the first shot of each clip of a beat
@@ -522,7 +539,7 @@ export async function planShots(run: ShotRun) {
                           cast.characters,
                           shotCounts[beat.id] ?? 1,
                           beatSinging[beat.id],
-                          beatProps?.[beat.id],
+                          beatProps ? (beatProps[beat.id] ?? []) : undefined,
                           planContext.clipOpens?.[beat.id],
                       )
                       // a repaired answer: only its new shots are checked again - the others passed these checks unchanged (#1257)

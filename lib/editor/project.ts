@@ -351,11 +351,7 @@ function beatsOf(clips: EditorClip[], requests: ClipRequest[], data: Project, pl
             planned: data.shotMoments?.[id] !== undefined,
             clips: [clip.id],
             characters: beat?.characterIds ?? [],
-            ...(choices[id]?.performance !== undefined
-                ? {performance: choices[id].performance, chosen: true}
-                : beat?.performance !== undefined
-                  ? {performance: beat.performance}
-                  : {}),
+            ...(choices[id]?.performance !== undefined ? {performance: choices[id].performance, chosen: true} : {}),
         })
     })
     return beats

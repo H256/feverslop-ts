@@ -96,4 +96,9 @@ describe('a story beat', () => {
         expect(propActivityPerBeat({...base, beats: [{...beat, performance: false}]}, propActivity).b1).toBeUndefined()
         expect(propActivityPerBeat({...base, beats: [{...beat, performance: true}]}, propActivity).b1).toHaveLength(1)
     })
+    test('a part of the song without the band has no players, the beat chosen as a band beat has', () => {
+        expect(propActivityPerBeat({...base, bandParts: {Bridge: false}}, propActivity).b1).toBeUndefined()
+        expect(propActivityPerBeat({...base, bandParts: {Bridge: true}}, propActivity).b1![0]!.activePerShot).toEqual([true, false, true])
+        expect(propActivityPerBeat({...base, beats: [{...beat, performance: true}], bandParts: {Bridge: false}}, propActivity).b1).toHaveLength(1)
+    })
 })

@@ -899,11 +899,11 @@ What happens, only when at least one character has a `propStem` **and** the lyri
    staccato chord between rests - stay in their shot. The planner's shots are counted from the same cuts; a beat
    planned before keeps the cuts it was planned with until `--redo=shotMoments`.
 
-4. **Band beats and story beats** (`9`, #1414): the story planner marks each beat `"performance": true` (the band plays
-   on screen: chorus, instrumental, intro, ending) or `false` (a story beat: verse, bridge - nobody plays on screen).
-   A story beat has no players for steps 1-3, whatever its stems hold. The shot planning warns when the band plays in
-   more than half of the shots; `bun run beat-choice <id> <beat-id> --performance=band|story|default` overrides one beat
-   (`beat-choices.json`, see [docs/direction.md](docs/direction.md#band-beats-and-story-beats)).
+4. **Band parts** (`bandParts`, #1414): when the shots are planned, one call says for each part of the song whether
+   the band performs on screen there (choruses, instrumental, intro, ending) or the story goes on (verses, bridge).
+   A shot in a story part has no players for steps 2-3, whatever its stems hold. The shot planning warns when somebody
+   plays in more than half of the shots; `bun run beat-choice <id> <beat-id> --performance=band|story|default`
+   overrides a whole beat (`beat-choices.json`, see [docs/direction.md](docs/direction.md#band-beats-and-story-beats)).
 
 **Fixing a character's prop by hand.** If step 5 missed an instrument or bundled a costume detail into `prop` (e.g.
 a mask worn alongside a guitar), edit `cast.characters` in `project.json` directly, then:

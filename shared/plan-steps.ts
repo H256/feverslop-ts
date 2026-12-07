@@ -28,7 +28,7 @@ export const PLAN_STAGE_STEPS: Record<ProjectKind, Record<PlanStage, string[]>> 
             'locationAnchors',
             'locationLayouts',
         ],
-        plan: ['mapping', 'propActivity', 'shotActivity', 'blocking', 'shotMoments', 'shotViews', 'wan2gpPrompts'],
+        plan: ['mapping', 'propActivity', 'shotActivity', 'bandParts', 'blocking', 'shotMoments', 'shotViews', 'wan2gpPrompts'],
     },
     film: {
         story: ['brief', 'outline', 'screenplay', 'scriptNotes', 'scriptFixes'],

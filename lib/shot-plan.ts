@@ -140,7 +140,15 @@ function musicChecks(
         // a singer seen from behind is not turned to the lens: walking away with the others, turned round he walked backwards
         // (well-of-yout); compose has the line heard off screen instead of mouthed
         const instrument = props?.find(e => e.characterId === id)
-        if (!instrument) continue
+        if (!instrument) {
+            // measured, and the beat has no players: a story part of a band video (#1414) - nobody plays, whatever was written
+            if (props && characters.find(c => c.id === id)?.propStem && p.playing) {
+                delete p.playing
+                delete p.plays
+                notes.push(`shot ${j + 1}: ${name} plays in no shot of this beat - playing: no`)
+            }
+            continue
+        }
         const heard = instrument.activePerShot[j] === true
         const hands = handsOf(characters.find(c => c.id === id) ?? {})
         if (heard && (p.playing !== true || !p.plays)) {
@@ -335,8 +343,7 @@ export function readBeatPlan(
                     ...(yes(p.singing) ? {singing: true} : {}),
                     // the planner's own word in a field of its own ("face: seen|hidden"), never read out of "frame"
                     ...(text(p.face).toLowerCase().startsWith('hidden') ? {faceHidden: true} : {}),
-                    // a story beat (#1414): nobody plays on screen - the planner's word on it is not taken
-                    ...(beat.performance === false ? {} : playingOf(p.playing)),
+                    ...playingOf(p.playing),
                 }
             }
         }
