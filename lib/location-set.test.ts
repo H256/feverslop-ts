@@ -188,6 +188,61 @@ describe('the set in a clip', () => {
         expect(prompt).not.toMatch(/The audience, in the frame/)
     })
 
+    // #1421: "in their fixed place: Left; standing at the walkway" drew the person twice - a spot only for a player who plays, without
+    // the planner's place; who does not play goes where the planner put them
+    test('a player who plays is at their spot without another place; who does not play is where the planner put them', () => {
+        const staged = (playing: boolean) => ({
+            ...input(['kael']),
+            shotMoments: {
+                b1: {
+                    shots: [
+                        {
+                            action: 'The band plays.',
+                            characters: ['kael'],
+                            people: {kael: {state: 'standing at the left walkway', motion: 'nods', ...(playing ? {playing: true, plays: 'strums'} : {})}},
+                        },
+                    ],
+                },
+            },
+        })
+        const plays = buildClipRequests(staged(true))[0]!.prompt
+        expect(plays).toContain('in their fixed place: Left; ')
+        expect(plays).not.toContain('standing at the left walkway')
+        const still = buildClipRequests(staged(false))[0]!.prompt
+        expect(still).toContain('standing at the left walkway')
+        expect(still).not.toContain('in their fixed place: Left')
+    })
+
+    // #1421: "{Kael}'s black guitar rests against the bench" from an earlier beat drew a second guitar beside the one he played
+    test('a fact about the instrument of a player is no continuity of a later clip; other facts are', () => {
+        const before = {
+            ...beat,
+            id: 'b0',
+            order: 0,
+            tokens: true,
+            stateAfter: [
+                {fact: "{Kael}'s black guitar rests against the bench", place: false, about: "{Kael}'s black guitar"},
+                {fact: "{Kael}'s jacket is torn", place: false, about: "{Kael}'s jacket"},
+            ],
+        } as StoryBeat
+        const two = {
+            ...input(['kael']),
+            slots: [
+                {id: 'slot-001', index: 0, section: 'A', start: 0, end: 4, bars: 2, energy: 0.5, lyrics: []},
+                {id: 'slot-002', index: 1, section: 'A', start: 4, end: 8, bars: 2, energy: 0.5, lyrics: []},
+            ],
+            mapping: [
+                {slotId: 'slot-001', beatId: 'b0'},
+                {slotId: 'slot-002', beatId: 'b1'},
+            ],
+            beats: [before, {...beat, tokens: true}],
+            music: {bpm: 120, durationSec: 8, downbeats: [0, 2, 4, 6], barEnergy: [0.5, 0.5, 0.5, 0.5], sections: []},
+        }
+        const prompt = buildClipRequests(two)[1]!.prompt
+        expect(prompt).toContain('jacket is torn')
+        expect(prompt).not.toContain('rests against the bench')
+    })
+
     test('a clip without them says nothing of the set', () => {
         expect(buildClipRequests(input(['kael']))[0]!.prompt).not.toContain('Fixed places')
     })

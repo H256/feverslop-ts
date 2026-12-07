@@ -457,11 +457,13 @@ export function buildShotTexts({
                 return `${who}, nearest to the camera, their backs to it, facing the band${spot ? ` - in their fixed place: ${spot}` : ''}`
             if (!p)
                 return `${who}, ${spot ? `${s.stationary ? `at the ${s.stationary}, ${playedFrom}` : 'in their fixed place'}: ${spot}` : 'in the frame'}${face}`
-            // experimental (#1250): a player or singer with a spot on the stage stands there - the code says it, no check asks
-            const ownSpot = !s.stationary && !s.isGroup ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
+            // experimental (#1250): a player who plays in the shot stands at their spot on the stage - the code says it, no check
+            // asks; the planner's state then goes, it may name another place: "in their fixed place: at the dais, centre; standing at
+            // the left walkway" drew the singer twice (#1421). Who does not play goes where the planner put them
+            const ownSpot = !s.stationary && !s.isGroup && p.playing ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
             return `${who}, ${ownSpot ? `in their fixed place: ${ownSpot}; ` : ''}${
                 // compact: the movement is told by the shot's action - told again here, the two differed in detail (#824)
-                [p.state, far ? undefined : p.frame, clipPrompt === 'compact' && shot.plan.action ? undefined : p.motion]
+                [ownSpot ? undefined : p.state, far ? undefined : p.frame, clipPrompt === 'compact' && shot.plan.action ? undefined : p.motion]
                     .filter(Boolean)
                     .map(t => labels.replace(t!, planTokens))
                     .join('; ') || 'in the frame'
