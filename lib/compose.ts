@@ -124,6 +124,9 @@ export type Input = {
     shotViews?: Record<string, number[]>
     // config.clipPrompt: "compact" tells every movement once and writes the shot sentence in its natural order (#824)
     clipPrompt?: 'full' | 'compact'
+    // config.strikingHand and the user's choice per shot id (shot-choices.json, #1411)
+    strikingHand?: 'hidden' | 'shown'
+    shotChoices?: Record<string, {strikingHand?: 'hidden' | 'shown'}>
     // config.propPictures: the prop of each character who has one, with a picture of its own (step props, lib/props.ts) - by character id
     props?: Record<string, Prop>
 }
@@ -433,7 +436,10 @@ export function buildClipRequests(input: Input): ClipRequest[] {
         scene.forEach((slot, k) => {
             const opensScene = k === 0
             const shotCount = cutsOf.get(slot.id)!.length
-            const flatSlice = flat?.slice(shotCursor, shotCursor + shotCount)
+            const first = shotCursor
+            const flatSlice = flat
+                ?.slice(shotCursor, shotCursor + shotCount)
+                .map((s, n) => ({...s, strikingHand: input.shotChoices?.[`${beat.id}:shot${first + n + 1}`]?.strikingHand ?? input.strikingHand ?? 'hidden'}))
             const view =
                 typeof input.locationView === 'number'
                     ? input.locationView

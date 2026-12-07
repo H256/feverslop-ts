@@ -142,6 +142,20 @@ bun index.ts demo --redo=shotMoments --beats=beat-05
 
 In the workspace the beat lane of the timeline shows a story beat in italics, with band or story in its tooltip. With clips marked, the panel says in how many of their beats the band plays and offers **Band beats**, **Story beats** and **As planned**; **Plan again** then plans their shots for it.
 
+### The striking hand of guitar and bass
+
+The video model moves a picking or strumming hand only up and down, whatever the song plays (triplets, a gallop). So in medium and close shots the striking hand of a guitar or bass player is out of the frame by default: the player is seen from the chest up, the fretting hand and the neck may be in view, and head and shoulders move with the drum beat. Wide shots are not touched. Where a full pose matters more than the rhythm of the hand, show it again, for the project (`strikingHand` in the config, `hidden` or `shown`) or per shot:
+
+```powershell
+# Show the striking hand in one shot; --striking-hand=default goes back to the project setting.
+bun run shot-choice demo beat-14:shot1 --striking-hand=shown
+
+# List the shots with their own choice.
+bun run shot-choice demo
+```
+
+In the workspace the shot panel has a **Striking hand** select (project / hidden / shown) for every shot with a guitar or bass player. A change marks the clip as stale; render it again to see it.
+
 ## Scope and precedence
 
 Rules can apply to the project, a character, a beat (music), a scene (film), a song time range (music), or one shot. The command lists the actual shot and group IDs; use those rather than guessing an ordinal from a clip's label. A character filter can narrow another scope.

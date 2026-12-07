@@ -1199,6 +1199,15 @@ describe('shot planning prompt rules', () => {
         expect(instructions).toContain('an elevated view only for a camera that is high above')
         expect(instructions).not.toContain('never by that name')
     })
+    test('a shot can only give a character one of their own looks', async () => {
+        const {coveragePrompt} = await import('./prompts.ts')
+        const [a, b] = cast.characters
+        const characters = [{...a!, states: [{id: 'muddy', name: 'muddy', change: 'covered in mud', from: 1}]}, {...b!, states: []}]
+        const {schema} = coveragePrompt(screenplay.scenes[0]!, cast.locations[0]!, characters, 'en', 'Look.', undefined, 6, [], undefined, undefined, 1)
+        const states = (schema as any).properties.shots.items.properties.states
+        expect(states.additionalProperties).toBe(false)
+        expect(states.properties).toEqual({[a!.name]: {type: 'string', enum: ['normal', 'muddy']}})
+    })
     test('the instructions are the same for every scene - the scene and the problems are in the input', async () => {
         const {coveragePrompt} = await import('./prompts.ts')
         const first = coveragePrompt(screenplay.scenes[0]!, cast.locations[0]!, cast.characters, 'en', 'Look.', 20, 3)

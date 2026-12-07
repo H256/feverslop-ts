@@ -149,6 +149,36 @@ describe('the set in a clip', () => {
         expect(prompt).not.toContain(': Left')
     })
 
+    // #1411: by the label alone the drummer was drawn at the bass - a shot with two players says who is who
+    test('a shot with two players says who is who; with one player it does not', () => {
+        const prompt = buildClipRequests(input(['vex', 'kael']))[0]!.prompt
+        expect(prompt).toContain(
+            "Who is who in this shot: <Subject 2> is Vex, the band's only player of the coral drum kit, only ever at it; <Subject 3> is Kael, who plays the black guitar and no other instrument.",
+        )
+        expect(buildClipRequests(input(['kael']))[0]!.prompt).not.toContain('Who is who')
+        // a prop written with its article: "the a black guitar" read wrong (zz-1411-silicon)
+        const withArticle = {...input(['vex', 'kael']), characters: band.map(c => (c.id === 'kael' ? {...c, prop: 'a black guitar'} : c))}
+        expect(buildClipRequests(withArticle)[0]!.prompt).toContain('Kael, who plays the black guitar and no other instrument')
+    })
+
+    // #1411: H3 strikes in even strokes, never in the song's rhythm - a guitar in a medium shot keeps the striking hand out of the frame
+    test('the striking hand of a guitar in a medium shot: hidden by default, shown by the project or the shot', () => {
+        const medium = (strikingHand?: 'hidden' | 'shown', shotChoices?: Record<string, {strikingHand?: 'hidden' | 'shown'}>) => ({
+            ...input(['kael']),
+            shotMoments: {b1: {shots: [{action: 'The band plays.', characters: ['kael'], size: 'medium' as const}]}},
+            ...(strikingHand ? {strikingHand} : {}),
+            ...(shotChoices ? {shotChoices} : {}),
+        })
+        const hidden = 'is seen from the chest up: the hand that strikes the strings stays below the frame'
+        expect(buildClipRequests(medium())[0]!.prompt).toContain(hidden)
+        expect(buildClipRequests(medium('shown'))[0]!.prompt).not.toContain(hidden)
+        expect(buildClipRequests(medium('hidden', {'b1:shot1': {strikingHand: 'shown'}}))[0]!.prompt).not.toContain(hidden)
+        expect(buildClipRequests(medium('shown', {'b1:shot1': {strikingHand: 'hidden'}}))[0]!.prompt).toContain(hidden)
+        // a wide shot keeps the whole band, hands and all - and a drummer is no strummer
+        const wide = {...medium(), shotMoments: {b1: {shots: [{action: 'The band plays.', characters: ['kael', 'vex'], size: 'wide' as const}]}}}
+        expect(buildClipRequests(wide)[0]!.prompt).not.toContain(hidden)
+    })
+
     // tides-261115, slot-040: "The audience, in the frame" - the crowd stood on the stage between the band
     test('somebody in a shot without an entry of their own is in their fixed place', () => {
         const prompt = buildClipRequests(input(['vex', 'kael', 'crowd']))[0]!.prompt

@@ -4,6 +4,7 @@ import {writeJsonFile} from '../json-file.ts'
 import {clipVersions, pictureVersions, restoreClipVersion, restorePictureVersion} from '../archive.ts'
 import {withProjectLock} from '../lock.ts'
 import {writeBeatChoice} from '../beat-choices.ts'
+import {isStrikingHand, writeShotChoice} from '../shot-choices.ts'
 import {clipRequestFile} from '../previous-output.ts'
 import {readPictureJobs} from '../render-state.ts'
 import {type EditorOverride, type EditorTarget, overrideFile} from './project.ts'
@@ -81,6 +82,13 @@ export async function writeOverride(target: EditorTarget, clipId: string, overri
             writeFileSync(file, JSON.stringify(override, null, 2) + '\n')
         }
     })
+}
+
+/** A music-video shot's own choice (#1411, bun run shot-choice): the striking hand of a guitar or bass player, or the project's (null). */
+export async function writeShotChoiceOf(target: EditorTarget, shotId: string, choice: {strikingHand: 'hidden' | 'shown'} | null) {
+    if (target.kind !== 'music') throw new Error('a choice per shot is for music videos')
+    if (choice && !isStrikingHand(choice.strikingHand)) throw new Error('strikingHand is hidden or shown')
+    await withProjectLock(target.dir, target.id, () => writeShotChoice(target.dir, shotId, choice?.strikingHand))
 }
 
 /** How a music video's clip comes in at the export (#1195, bun run transition), or a cut again (null): only the next final video changes. */

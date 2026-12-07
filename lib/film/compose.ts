@@ -90,6 +90,12 @@ export function clipOverrides(dir: string): Record<string, ClipOverride> {
 // one distinct label per character sharing a shot, front-to-back then left-to-right - a repeated one would read as "the
 // same person" to the video model
 
+/** A prop is labelled only where its own one is meant ("the rifle", "his rifle", "<Subject 2>'s rifle"), never a kind of thing or sound ("a dry rifle crack" became "<Subject 7> crack"). */
+export function labelProp(text: string, name: string, label: string): string {
+    const own = new RegExp(`(?<=\\b(?:the|his|her|their|its|my|your|our)\\s+(?:[\\p{L}-]+\\s+){0,2}|'s\\s+(?:[\\p{L}-]+\\s+){0,2})${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'giu')
+    return text.replace(own, label)
+}
+
 export function buildFilmClipRequests(input: FilmInput): FilmClipRequest[] {
     return input.clips.map(clip => buildClip(clip, input))
 }
@@ -241,7 +247,7 @@ function buildClip(
     const speakerId = (key: string) => `(S${speakers.indexOf(key) + 1})`
 
     const names = (s: {name: string}) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(s.name)}(?![\\p{L}\\p{N}])`, 'gu')
-    const withLabels = (text: string) => [...castSubjects, ...propSubjects].reduce((t, s) => t.replace(names(s), s.label), text)
+    const withLabels = (text: string) => propSubjects.reduce((t, s) => labelProp(t, s.name, s.label), castSubjects.reduce((t, s) => t.replace(names(s), s.label), text))
 
     // "<Subject 2> (S1) says in ..." for someone with a picture in this clip, else the speaker is only a voice
     const who = (line: Spoken) => {

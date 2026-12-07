@@ -21,7 +21,7 @@ import {readFineWaveform} from '../waveform.ts'
 import {assetSources} from './asset-sources.ts'
 import {askLayers} from '../cast-stems.ts'
 import {writeBeatCast} from './beat-cast.ts'
-import {pickVersion, pinClip, writeBeatChoiceOf, writeClipTransition, writeOverride} from './choices.ts'
+import {pickVersion, pinClip, writeBeatChoiceOf, writeClipTransition, writeOverride, writeShotChoiceOf} from './choices.ts'
 import type {Transition} from '../transitions.ts'
 import {dryRun, replaceDryRun} from './dry-run.ts'
 import {json, mediaFile, readWaveform, runEvents, stripColors} from './http.ts'
@@ -589,6 +589,15 @@ export const PROJECT_ROUTES: readonly Route[] = [
         changes: [writeBeatChoiceOf],
         handle: async c => {
             await writeBeatChoiceOf(c.target, c.id, (await c.body<{performance: boolean} | null>())?.performance ?? null)
+            return json({written: true})
+        },
+    },
+    {
+        method: 'POST',
+        path: 'shot-choice/:id',
+        changes: [writeShotChoiceOf],
+        handle: async c => {
+            await writeShotChoiceOf(c.target, c.id, await c.body<{strikingHand: 'hidden' | 'shown'} | null>())
             return json({written: true})
         },
     },

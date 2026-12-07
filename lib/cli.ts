@@ -106,6 +106,10 @@ const commands: Record<string, CommandSpec> = {
         args: '<project-id> [<beat-id>] [--performance=band|story|default]',
         description: 'Whether the band plays on screen in a beat of a music video, over what the story planner decided.',
     },
+    'shot-choice': {
+        args: '<project-id> [<beat-id>:shot<n>] [--striking-hand=hidden|shown|default]',
+        description: 'The own choice of a music-video shot: whether a guitar or bass player shows the striking hand.',
+    },
     override: {
         args: '<film-id> <clip-id> [--view=<n>] [--order=<picture>,...] [--without=<picture>,...] [--clear]',
         description: 'The own view of its place and choice of references of a film clip, from the next plan run on.',
