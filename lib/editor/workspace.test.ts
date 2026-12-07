@@ -1177,3 +1177,10 @@ describe('a picture sent from the page', () => {
         expect((await send('ann', new File(['<svg/>'], 'a.png'))).error).toContain('not a picture')
     })
 })
+
+test('a LAN start answers its own network names and still refuses any other name', async () => {
+    expect((await editorHandler()(new Request('http://192.168.1.5/'))).status).toBe(403)
+    const lan = editorHandler(undefined, {hosts: new Set(['192.168.1.5'])})
+    expect((await lan(new Request('http://192.168.1.5/api/projects'))).status).not.toBe(403)
+    expect((await lan(new Request('http://evil.example/api/projects'))).status).toBe(403)
+})
