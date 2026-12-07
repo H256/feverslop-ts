@@ -350,8 +350,8 @@ export function buildShotTexts({
                           : ` - ${spans[0]!.start > start + 0.05 ? 'before and ' : ''}after that the ${s.prop} is held still`
                     return [
                         plays
-                            ? `${named(s)} plays the ${s.prop} ${when}: ${labels.replace(plays, planTokens)}${still}.`
-                            : `${named(s)} ${spans ? `plays the ${s.prop} ${when}${still}` : `is actively using the ${s.prop} right now`}.`,
+                            ? `${named(s)} plays ${the(s.prop!)} ${when}: ${labels.replace(plays, planTokens)}${still}.`
+                            : `${named(s)} ${spans ? `plays ${the(s.prop!)} ${when}${still}` : `is actively using ${the(s.prop!)} right now`}.`,
                     ]
                 }
                 if (moment.includes(s.label)) return []
