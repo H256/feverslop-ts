@@ -13,6 +13,7 @@ import {statsView} from './stats.ts'
 import {type EditorTarget, readListing} from './project.ts'
 import {RunControl} from './runs.ts'
 import {readServers} from './servers.ts'
+import {hostname, networkInterfaces} from 'node:os'
 import {clientStatic, requireClientBuild, type EditorOptions} from './static.ts'
 import {PROJECT_PAGES, type NewFilm, type NewProject, type SetupChange, type ModelAction} from '../../shared/workspace.ts'
 import {doctor} from '../doctor.ts'
@@ -108,6 +109,14 @@ export function fromThisPage(request: Request): boolean {
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
+/** The names this machine answers to in the network: its host name and its interface addresses. */
+export function lanHosts(): Set<string> {
+    const names = new Set([hostname().toLowerCase(), `${hostname().toLowerCase()}.local`])
+    for (const list of Object.values(networkInterfaces()))
+        for (const net of list ?? []) names.add(net.family === 'IPv6' ? `[${net.address.split('%')[0]}]` : net.address)
+    return names
+}
+
 function targetOf(kind: string, id: string): EditorTarget | undefined {
     if (!validProjectId(id) || (kind !== 'music' && kind !== 'film') || !KINDS[kind].exists(id)) return undefined
     return {id, kind, dir: KINDS[kind].dir(id)}
@@ -165,7 +174,7 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
     return async (request: Request): Promise<Response> => {
         const url = new URL(request.url)
         // a page of another site cannot read these through a name it points at this machine
-        if (!LOCAL_HOSTS.has(url.hostname)) return new Response('Forbidden', {status: 403})
+        if (!LOCAL_HOSTS.has(url.hostname) && !options.hosts?.has(url.hostname)) return new Response('Forbidden', {status: 403})
         const post = request.method === 'POST'
         if (!post && request.method !== 'GET' && request.method !== 'HEAD') return new Response('Not allowed', {status: 405})
         if (post && !fromThisPage(request)) return new Response('Forbidden', {status: 403})
@@ -310,16 +319,16 @@ export function editorHandler(runs = new RunControl(), options: EditorOptions = 
     }
 }
 
-/** Serves on the first free port from `port` on, on this machine only. */
-export function startEditor(port: number) {
+/** Serves on the first free port from `port` on; on this machine only unless `host` is given (e.g. 0.0.0.0 for the LAN). */
+export function startEditor(port: number, host = '127.0.0.1') {
     requireClientBuild()
     const runs = new RunControl()
-    const fetch = editorHandler(runs)
+    const fetch = editorHandler(runs, LOCAL_HOSTS.has(host) ? {} : {hosts: new Set([...lanHosts(), host.toLowerCase()])})
     // what waits in a queue - also left by an editor before this one - is started as its project is free (#837)
     runs.watchQueues(allTargets)
     for (let attempt = 0; ; attempt++) {
         try {
-            return Bun.serve({hostname: '127.0.0.1', port: port + attempt, idleTimeout: 0, maxRequestBodySize: SONG_MAX_BYTES + 1024 * 1024, fetch})
+            return Bun.serve({hostname: host, port: port + attempt, idleTimeout: 0, maxRequestBodySize: SONG_MAX_BYTES + 1024 * 1024, fetch})
         } catch (e) {
             if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE' || attempt >= 20) throw e
         }

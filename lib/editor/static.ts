@@ -2,7 +2,8 @@ import {existsSync, realpathSync, statSync} from 'node:fs'
 import {extname, isAbsolute, join, relative, resolve, sep} from 'node:path'
 
 export const CLIENT_PUBLIC = join(import.meta.dir, 'public')
-export type EditorOptions = {publicDir?: string}
+/** hosts: the names a request may address besides this machine's loopback ones (a LAN start) */
+export type EditorOptions = {publicDir?: string; hosts?: ReadonlySet<string>}
 
 const MIME: Record<string, string> = {
     '.html': 'text/html; charset=utf-8',

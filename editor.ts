@@ -2,7 +2,7 @@ import {cli} from './lib/cli.ts'
 import {extraArgument} from './lib/command-schema.ts'
 // The workspace: a page over all projects and films - the whole video on one timeline, every clip playable in place with its prompt,
 // shots and references next to it, renders started and followed from there, the library and the casting. See issue #152.
-// usage: bun editor.ts [project-id] [--film] [--port=4173]   (no id: the start page. --film: a film in films/)
+// usage: bun editor.ts [project-id] [--film] [--port=4173] [--host=0.0.0.0]   (no id: the start page. --film: a film in films/)
 import {parseArgs} from 'node:util'
 import {startEditor} from './lib/editor/server.ts'
 import {listProjects, projectExists} from './lib/project-setup.ts'
@@ -13,13 +13,13 @@ import {buildClient, clientBuildState} from './lib/editor/client-build.ts'
 import {CLIENT_PUBLIC} from './lib/editor/static.ts'
 cli('editor')
 
-const usage = 'usage: bun editor.ts [project-id] [--film] [--port=4173]'
+const usage = 'usage: bun editor.ts [project-id] [--film] [--port=4173] [--host=0.0.0.0]'
 const {values: args, positionals} = (() => {
     try {
         return parseArgs({
             args: Bun.argv.slice(2),
             allowPositionals: true,
-            options: {film: {type: 'boolean', default: false}, port: {type: 'string', default: '4173'}},
+            options: {film: {type: 'boolean', default: false}, port: {type: 'string', default: '4173'}, host: {type: 'string', default: '127.0.0.1'}},
         })
     } catch (e) {
         return log.usageError(e instanceof Error ? e.message : String(e), usage)
@@ -48,9 +48,10 @@ if (client === 'missing' || client === 'stale') {
     }
 }
 
-const server = startEditor(port)
+const server = startEditor(port, args.host)
 const path = id ? `p/${args.film ? 'film' : 'music'}/${id}/` : ''
 log.step('Open', styles.name(`http://127.0.0.1:${server.port}/${path}`))
+if (args.host !== '127.0.0.1') log.warn(`Listening on ${args.host}: anyone in the network can open the workspace - there is no login`)
 log.step('Stop', styles.muted('Ctrl+C'))
 // the routes call the same functions the commands call (LLM questions, cast, ...): their progress lines are not the server's to print - runs started from the page have their own log; warnings and errors still show
 beQuiet()
