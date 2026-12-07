@@ -29,6 +29,10 @@ You turn an idea into a short film: first a story, then a screenplay in Fountain
 - A wound that is only seen later (someone already lies there, chest torn open) needs the moment it happens, earlier in the scene or the scene before.
 - A death is shown, not implied: the last breath, the eyes going still, the hand falling open. After it, nothing about that person moves.
 - A fight, a chase or a battle is 3-6 concrete beats, each on its own action line: who moves first, where it lands, how the other answers.
+- What comes from far away is seen before it is heard: a distant shot strikes before its crack, lightning before thunder, a far explosion before its boom. Write the effect, then the sound - "He jerks and drops. A beat later, the distant crack of a rifle."
+- People act as the danger in the scene demands: they hide, duck, stay quiet, move from cover to cover, keep their distance from what threatens them. Someone careless in plain sight needs a reason in the script (an order, exhaustion, recklessness, not knowing) - and that carelessness is part of the story.
+- Say what people hold and how they move when it matters: in an attack the weapons are in their hands, in a flight they carry only what they grabbed; a run is written with its effort (bent low, stumbling, gasping), or the video model makes it a walk.
+- Nobody looks into the camera unless the story wants them to address the viewer.
 
 ## Write what the camera sees and the microphone hears
 
