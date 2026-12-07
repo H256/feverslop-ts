@@ -202,9 +202,9 @@ describe('a piece of a fight clip names only the people it has pictures for', ()
     test('a clip nobody sings in opens on its first shot, not on a summary that has them sing', () => {
         const clip = buildClipRequests({...input(false), singing: {singers: ['greta'], lines: []}})[0]!
         expect(clip.prompt).not.toContain('Seven hammers')
-        expect(clip.prompt).toContain(
-            '2-second music-video clip set in <Subject 1> with <Subject 2> and <Subject 3>: <Subject 2> drives her hammer into the <Subject 3>.',
-        )
+        // the shot says the action, the summary points to it - said in both, a second place in it drew a person twice (slot-033)
+        expect(clip.prompt).toContain('2-second music-video clip set in <Subject 1> with <Subject 2> and <Subject 3>: What happens is told shot by shot below.')
+        expect(clip.prompt.split('<Subject 2> drives her hammer into the <Subject 3>.')).toHaveLength(2)
         // the orcs sing nothing either: in a song with a singer, nobody in frame opens the mouth while nobody sings
         expect(clip.prompt).toContain('<Subject 2> (Greta) and <Subject 3> (Orcs) keep their lips together and still, silent.')
         expect(clip.prompt).not.toContain('eyes and brows')
@@ -398,9 +398,11 @@ describe('{Name} tokens', () => {
         }
         expect(buildClipRequests(people)[0]!.prompt).toContain('<Subject 2>, Shaman, kneels at the drum')
         expect(buildClipRequests({...people, clipPrompt: 'compact'})[0]!.prompt).toContain('<Subject 2>, kneels at the drum')
-        // the summary: the first shot's action - the beat's own words name {Runa}, who is in no shot and has no picture
-        expect(buildClipRequests(people)[0]!.prompt).toMatch(/clip set in <Subject 1> with <Subject 2>: <Subject 2> drums\./)
-        expect(buildClipRequests({...people, clipPrompt: 'compact'})[0]!.prompt).toMatch(/clip set in <Subject 1> with <Subject 2>: <Subject 2> drums\./)
+        // the summary points to the shots - the beat's own words name {Runa}, who is in no shot and has no picture
+        for (const prompt of [buildClipRequests(people)[0]!.prompt, buildClipRequests({...people, clipPrompt: 'compact'})[0]!.prompt]) {
+            expect(prompt).toContain('clip set in <Subject 1> with <Subject 2>: What happens is told shot by shot below.')
+            expect(prompt).not.toContain('Runa')
+        }
     })
     test('a token that is nobody of the cast is left as its word, without braces', () => {
         const clip = buildClipRequests(input('{Shaman} nods to {the stranger}.'))[0]!

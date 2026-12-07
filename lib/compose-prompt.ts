@@ -102,9 +102,11 @@ export function buildPromptText({
     const silentOpening = opensScene && !vocals.length && castSubjects.some(s => singing?.singers.includes(s.id))
     // compact (#824): the summary is the first shot's action - the beat's summary told the same in other words, and differed
     // a beat summary naming people the clip has no picture for is not its opening either: the first shot's action is
+    // the first shot's action is [Shot 1] word for word: said here again, a second place in it drew the person twice (slot-033,
+    // "her palm on the crystal at the left rack" and "her still form at the centre") - the summary points to the shots instead
     const sceneClause =
         (slot.micro || silentOpening || clipPrompt === 'compact' || !labels.onlyCast(beat.summary, beatTokens)) && flatShotMoments?.[0]?.action
-            ? labels.replace(flatShotMoments[0].action, planTokens)
+            ? 'What happens is told shot by shot below.'
             : opensScene
               ? labels.replace(beat.summary, beatTokens)
               : !startsFrom
