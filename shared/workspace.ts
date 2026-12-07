@@ -221,6 +221,8 @@ export type EditorShot = {
     people: EditorPerson[]
     directionId?: string
     cast?: EditorCast[]
+    // a shot with a guitar or bass player (#1411): the shot's own choice, if any, and what the project's config says
+    strikingHand?: {choice?: 'hidden' | 'shown'; project: 'hidden' | 'shown'}
 }
 // a sung or spoken line: seconds from the clip's start
 export type EditorLine = {at: number; end?: number; text: string; who: string; line?: number}

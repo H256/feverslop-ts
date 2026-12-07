@@ -221,8 +221,8 @@ function crowdedShot(
 /**
  * Experimental (#1250): who is in shot j of a beat and how big the shot is, from the song alone - the model writes what they
  * do. A shot that opens a clip is wide with everyone heard (the clip starts on the place); a part one player leads with
- * nobody singing is a close shot of that player; otherwise close, medium and wide take turns, the singers first and the
- * players heard in it after them, turned by the shot's number so not always the same player is in front. Undefined where
+ * nobody singing is a close shot of that player; otherwise close, medium and wide take turns, the singers first and one
+ * player heard in it after them (#1411), turned by the shot's number so not always the same player is in front. Undefined where
  * nobody sings or plays, and in a video without players (a story video): the model's own choice.
  * shortcut: a fixed close / medium / wide turn - upgrade to the song's loudness (quiet holds close, loud goes wide) if the cuts feel mechanical
  */
@@ -237,7 +237,9 @@ export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, op
     // others out (herz-aus-blut: the doctor in 27 shots instead of 53) - there the model chooses
     if (!props?.length || (!sing.length && !players.length)) return undefined
     // a clip opens on the place: wide or medium, never closer (the planner's opensClip rule) - medium, or nearly every shot was wide
-    if (opens.includes(j + 1)) return j % 2 ? {size: 'wide', ids: band} : {size: 'medium', ids: [...sing, ...turned].slice(0, SHOT_ROOM.medium!)}
+    // a medium shot is about one player (#1411): with all of them sharp, everyone played at once and off the beat
+    const focus = [...sing, ...turned.slice(0, 1)].slice(0, SHOT_ROOM.medium!)
+    if (opens.includes(j + 1)) return j % 2 ? {size: 'wide', ids: band} : {size: 'medium', ids: focus}
     const lead = heard.find(p => p.howPerShot?.[j]?.leads)
     if (lead && !sing.length) return {size: 'close', ids: [lead.characterId]}
     const turn = j % 3
@@ -246,7 +248,7 @@ export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, op
         // every other close turn of one person is an extreme close-up - without it they were gone (14 of 118 shots on main, 1 here)
         return {size: close.length === 1 && j % 6 === 0 ? 'extreme' : 'close', ids: close}
     }
-    if (turn === 1) return {size: 'medium', ids: [...sing, ...turned].slice(0, SHOT_ROOM.medium!)}
+    if (turn === 1) return {size: 'medium', ids: focus}
     return {size: 'wide', ids: band}
 }
 

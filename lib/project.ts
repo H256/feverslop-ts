@@ -109,6 +109,8 @@ export type ShotPlan = {
     people?: Record<string, {state?: string; frame?: string; motion?: string; singing?: boolean; playing?: boolean; plays?: string; faceHidden?: boolean}>
     rest?: string // what everyone in the shot who has no entry of their own does at the same time, each in their own way
     hands?: string // id of the player the shot is about: their hands on the instrument, both hands and the instrument in the frame, the face out of it
+    // never stored by the planner: config.strikingHand or the shot's own choice (shot-choices.json), laid on at compose time (#1411)
+    strikingHand?: 'hidden' | 'shown'
 }
 // A beat's shots: the fixed layout of the place, where everybody is when the beat is over (the next beat starts from it)
 // tokens: the texts name every character as {Name} (lib/refs.ts); a plan from before that has plain names

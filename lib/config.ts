@@ -103,6 +103,10 @@ export type PlanConfig = {
     // ("A medium shot of <Subject 2> in <Subject 1>, three-quarter angle from behind"). A switch to render the two against each
     // other: it changes every clip prompt, so the rendered clips turn stale
     clipPrompt: 'full' | 'compact'
+    // a guitar or bass player in a medium or close shot (#1411): "hidden" = seen from the chest up, the striking hand out of the
+    // frame - the video model moves it in even strokes, never in the song's rhythm (triplets, a gallop); "shown" = the whole pose.
+    // Each shot can differ: bun run shot-choice
+    strikingHand: 'hidden' | 'shown'
     // a character's prop (a guitar, a drum kit) gets a picture of its own, laid into every clip its owner is in, so it stays the same
     // thing from shot to shot (#944). Off by default: three more reference pictures took about twice the render time in the A/B
     propPictures: boolean
@@ -168,6 +172,7 @@ export const defaults: Omit<ProjectConfig, 'alignLyrics'> = {
     continuity: 'never',
     locationView: 'auto',
     clipPrompt: 'full',
+    strikingHand: 'hidden',
     propPictures: false,
     look: '',
     delivery: '',
@@ -376,6 +381,8 @@ export async function loadProjectConfig(projectDir: string): Promise<ProjectConf
         fail(`locationView must be -1 (the whole sheet), the number of a view, 0 to 4, or "auto", got ${JSON.stringify(config.locationView)}`)
     if (config.clipPrompt !== 'full' && config.clipPrompt !== 'compact')
         fail(`clipPrompt must be "full" or "compact", got ${JSON.stringify(config.clipPrompt)}`)
+    if (config.strikingHand !== 'hidden' && config.strikingHand !== 'shown')
+        fail(`strikingHand must be "hidden" or "shown", got ${JSON.stringify(config.strikingHand)}`)
     if (typeof config.propPictures !== 'boolean') fail(`propPictures must be true or false, got ${JSON.stringify(config.propPictures)}`)
     if (!['auto', 'always', 'never'].includes(config.continuity))
         fail(`continuity must be "auto", "always" or "never", got ${JSON.stringify(config.continuity)}`)

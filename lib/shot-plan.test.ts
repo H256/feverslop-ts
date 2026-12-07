@@ -233,11 +233,14 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
     test('shotCast: a clip opener is medium or wide, a solo is a close shot, else close, medium and wide take turns', () => {
         const props = ['bea', 'cora', 'dina'].map(id => ({characterId: id, prop: 'drum', activePerShot: [true, true, true, true]}))
         const singers = {singerIds: ['anna'], singingPerShot: [true, true, true, true]}
-        expect(shotCast(0, singers, props, [1])).toEqual({size: 'medium', ids: ['anna', 'bea', 'cora']})
+        expect(shotCast(0, singers, props, [1])).toEqual({size: 'medium', ids: ['anna', 'bea']})
         expect(shotCast(1, singers, props, [2])).toEqual({size: 'wide', ids: ['anna', 'bea', 'cora', 'dina']})
         expect(shotCast(0, singers, props)).toEqual({size: 'extreme', ids: ['anna']})
         expect(shotCast(3, singers, props)).toEqual({size: 'close', ids: ['anna']})
         expect(shotCast(1, singers, props)!.size).toBe('medium')
+        // a medium shot is about one player (#1411), the singer and one of the band - turned by the shot's number
+        expect(shotCast(1, singers, props)!.ids).toEqual(['anna', 'cora'])
+        expect(shotCast(1, undefined, props)!.ids).toEqual(['cora'])
         expect(shotCast(2, singers, props)).toEqual({size: 'wide', ids: ['anna', 'bea', 'cora', 'dina']})
         const solo = [{characterId: 'bea', prop: 'guitar', activePerShot: [true], howPerShot: [{articulation: 'sustained' as const, leads: true}]}]
         expect(shotCast(0, undefined, solo)).toEqual({size: 'close', ids: ['bea']})
