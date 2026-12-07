@@ -15,7 +15,7 @@ export type ImportedElement =
 export type ImportedScene = {setting: 'INT' | 'EXT' | 'INT/EXT'; location: string; time: string; shot?: string; elements: ImportedElement[]}
 export type ImportedScreenplay = {title?: string; language?: string; scenes: ImportedScene[]}
 
-const SLUGLINE = /^(?:(INT\.?\s*\/\s*EXT|INT\/EXT|I\s*\/\s*E|INT|EXT|EST)(?:\.\s*|\s+))(.+)$/i
+const SLUGLINE = /^(?:\d+[A-Z]?[.)]?\s+)?(?:(INT\.?\s*\/\s*EXT|INT\/EXT|I\s*\/\s*E|INT|EXT|EST)(?:\.\s*|\s+))(.+)$/i
 const hasLower = (value: string) => value !== value.toLocaleUpperCase()
 const hasLetter = (value: string) => /\p{L}/u.test(value)
 
@@ -35,6 +35,7 @@ function slugline(line: string): Omit<ImportedScene, 'elements'> | undefined {
             ? rest
                   .slice(dash)
                   .replace(/^\s*[-–—]\s*/, '')
+                  .replace(/\.$/, '')
                   .trim()
             : ''
     if (!location) return undefined
