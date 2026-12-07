@@ -498,6 +498,13 @@ export function buildClipRequests(input: Input): ClipRequest[] {
     // of a beat from before that (a plain string) is taken as before: what happened at the clip's own location and what
     // the beat right before it left behind. The most recent few. What a mirror shows is not filtered here by words: the
     // beats prompt and filmableRules already say that a mirror shows the plain reflection of the room and is never a fact of it
+    function instrumentFact(s: {about?: string; ids: string[]}) {
+        const about = s.about?.toLowerCase()
+        return (
+            about !== undefined &&
+            characters.some(c => c.propStem && c.prop && s.ids.includes(c.id) && about.includes(c.prop.replace(/^(a|an|the)\s+/i, '').toLowerCase()))
+        )
+    }
     function continuityFor(beat: StoryBeat, shown: string[]) {
         const previous = beats[beats.findIndex(b => b.id === beat.id) - 1]
         return [
@@ -510,6 +517,9 @@ export function buildClipRequests(input: Input): ClipRequest[] {
                               ? s.locationId === beat.locationId
                               : s.ids.some(id => shown.includes(id)),
                     )
+                    // the instrument of a player is the song's to show in every shot, never an earlier scene's: "{Vane}'s bass
+                    // rests against the bench" drew a second bass beside the one he played (#1421)
+                    .filter(s => !instrumentFact(s))
                     .map(s => s.fact),
             ),
         ].slice(-MAX_CONTINUITY_FACTS)
