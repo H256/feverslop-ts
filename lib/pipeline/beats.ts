@@ -136,7 +136,8 @@ export async function planBeats(run: BeatsRun) {
                         continuous: beat.continuous === true,
                         entrance: beat.entrance === true,
                         // only a band video is asked; anything but a boolean is dropped
-                        performance: typeof beat.performance === 'boolean' ? beat.performance : undefined,
+                        // never the planner's: a band or story beat is the user's choice only (beat-choices.json, #1414)
+                        performance: undefined,
                         // each fact with whether it is one of the place and the earlier facts it ends; a plain string (the model
                         // forgot the object) is read as written. A fact without words is kept when it ends earlier ones.
                         stateAfter: (Array.isArray(beat.stateAfter) ? beat.stateAfter : []).map(parseFact).filter(f => f.fact.trim() || f.ends?.length),
@@ -173,7 +174,7 @@ export async function planBeats(run: BeatsRun) {
         beats => {
             for (const beat of beats) {
                 log.line(
-                    `   ${styles.name(beat.id)} ${styles.muted(`${beat.kind.padEnd(9)} ${energyBar(beat.intensity)} @${beat.locationId}${beat.performance === false ? ' story' : beat.performance ? ' band' : ''}${beat.lyricAnchor ? ` ♪${beat.lyricAnchor}` : ''}`)}`,
+                    `   ${styles.name(beat.id)} ${styles.muted(`${beat.kind.padEnd(9)} ${energyBar(beat.intensity)} @${beat.locationId}${beat.lyricAnchor ? ` ♪${beat.lyricAnchor}` : ''}`)}`,
                 )
                 log.line(`      ${beat.summary}`)
                 for (const moment of beat.moments) log.line(styles.muted(`        · ${moment}`))
