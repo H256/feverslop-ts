@@ -134,6 +134,7 @@ watch(
           <ShotPanel
             v-if="tab === 'shot'"
             :clip="clip"
+            :current="shot"
             :director="director"
             :references="list"
             :reference-of="referenceOf"

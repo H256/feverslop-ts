@@ -102,6 +102,10 @@ const commands: Record<string, CommandSpec> = {
         args: '<project-id> <clip-id|picture-id> [--film] [--pick=<version> | --pin | --unpin]',
         description: 'List the older versions of a clip or picture, or make one the current version again.',
     },
+    'shot-choice': {
+        args: '<project-id> [<beat-id>:shot<n>] [--striking-hand=hidden|shown|default]',
+        description: 'The own choice of a music-video shot: whether a guitar or bass player shows the striking hand.',
+    },
     override: {
         args: '<film-id> <clip-id> [--view=<n>] [--order=<picture>,...] [--without=<picture>,...] [--clear]',
         description: 'The own view of its place and choice of references of a film clip, from the next plan run on.',

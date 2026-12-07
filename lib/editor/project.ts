@@ -1,3 +1,4 @@
+import {readShotChoices} from '../shot-choices.ts'
 import {deliveredPlans} from '../delivery.ts'
 import {clipVersions} from '../archive.ts'
 import {offStyle} from '../style-check.ts'
@@ -374,6 +375,9 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
     const characters = data.cast?.characters ?? []
     const plain = (text: string) => plainText(text, characters)
     const nameOf = (characterId: string) => characters.find(c => c.id === characterId)?.name ?? characterId
+    // who plays a guitar or bass: a shot with one of them has the striking-hand choice (#1411)
+    const strummers = new Set(characters.filter(c => c.propStem === 'guitar' || c.propStem === 'bass').map(c => c.id))
+    const shotChoices = readShotChoices(dir)
     // the clips of a beat follow each other: the shots of its clips before this one come first
     const shotsDone = new Map<string, number>()
     const run = lastRunOf(dir)
@@ -407,6 +411,14 @@ async function musicProject({id, dir}: EditorTarget): Promise<EditorProject> {
                     camera: planned?.camera ?? shot.camera,
                     subjects: shot.subjects,
                     ...(planned ? {directionId: `${clip.beatId}:shot${offset + n + 1}`} : {}),
+                    ...(planned?.characters?.some(id => strummers.has(id))
+                        ? {
+                              strikingHand: {
+                                  choice: shotChoices[`${clip.beatId}:shot${offset + n + 1}`]?.strikingHand,
+                                  project: config.strikingHand,
+                              },
+                          }
+                        : {}),
                     action: planned?.action && plain(planned.action),
                     people: Object.entries(planned?.people ?? {}).map(([person, p]) => ({
                         name: nameOf(person),
