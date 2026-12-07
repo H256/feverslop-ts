@@ -304,7 +304,8 @@ export function propActivityPerBeat(
     const playerStems = new Set<string>(propped.map(c => c.propStem))
     const result: Record<string, ShotProps> = {}
     for (const beat of beats) {
-        const onScreen = propped.filter(c => beat.characterIds.includes(c.id))
+        // a story beat (#1414): nobody plays in it, whatever the stems hold
+        const onScreen = beat.performance === false ? [] : propped.filter(c => beat.characterIds.includes(c.id))
         if (!onScreen.length) continue
         const beatWindows = windows[beat.id] ?? []
         result[beat.id] = onScreen.map(c => {

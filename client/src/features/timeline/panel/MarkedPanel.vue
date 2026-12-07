@@ -54,6 +54,13 @@ const pin = toasts.guard(async () => {
   await reload()
 })
 const beats = computed(() => (project.value.beats ?? []).filter(b => b.clips.some(id => marked.has(id))).map(b => b.id))
+// whether the band plays on screen in the marked beats (#1414): written as a choice, the shots follow when the beats are planned again
+const markedBeats = computed(() => (project.value.beats ?? []).filter(b => beats.value.includes(b.id)))
+const bandBeats = computed(() => markedBeats.value.filter(b => b.performance !== false).length)
+const setPerformance = toasts.guard(async (performance: boolean | null) => {
+  for (const id of beats.value) await api.beatChoice(id, performance)
+  await reload()
+})
 </script>
 
 <template>
@@ -80,6 +87,26 @@ const beats = computed(() => (project.value.beats ?? []).filter(b => b.clips.som
         <button v-if="project.kind === 'music'" class="btn" :disabled="busy || !beats.length" @click="actions.bringPeople([...marked])">People…</button>
         <button class="btn" :disabled="busy || !beats.length" @click="actions.replanBeats(beats)">Plan again</button>
       </div>
+      <template v-if="project.kind === 'music' && markedBeats.length">
+        <p class="muted">
+          Band on screen in {{ bandBeats }} of {{ plural(markedBeats.length, 'beat') }}. A change takes effect when the beats are planned again.
+        </p>
+        <div class="btn-row">
+          <button class="btn mini" :disabled="busy" title="The band plays on screen in these beats" @click="setPerformance(true)">Band beats</button>
+          <button class="btn mini" :disabled="busy" title="The story goes on in these beats, nobody plays on screen" @click="setPerformance(false)">
+            Story beats
+          </button>
+          <button
+            v-if="markedBeats.some(b => b.chosen)"
+            class="btn mini"
+            :disabled="busy"
+            title="The story planner decides again"
+            @click="setPerformance(null)"
+          >
+            As planned
+          </button>
+        </div>
+      </template>
     </div>
     <div class="section">
       <h3>Render</h3>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, onMounted, onScopeDispose, ref, watch, watchEffect} from 'vue'
-import type {EditorClip} from '../../../../shared/workspace'
+import type {EditorBeat, EditorClip} from '../../../../shared/workspace'
 import {usePointerDrag} from '../../composables/usePointerDrag'
 import {clamp, plural} from '../../lib/format'
 import {hueAt} from '../../lib/terms'
@@ -185,8 +185,8 @@ const sectionMarked = (group: Group) => {
   const ids = clipsOf([group])
   return ids.length > 0 && ids.every(id => marked.has(id))
 }
-const beatTitle = (beat: {id: string; label: string; planned: boolean; clips: string[]}) =>
-  `${beat.id}${beat.label ? `: ${beat.label}` : ''}\n${beat.planned ? '' : 'No shot plan yet: the next plan run plans it.\n'}${plural(beat.clips.length, 'clip')} - click: mark them · Ctrl+click: add or take them out`
+const beatTitle = (beat: EditorBeat) =>
+  `${beat.id}${beat.label ? `: ${beat.label}` : ''}\n${beat.performance === false ? `Story beat: the band does not play on screen${beat.chosen ? ' (your choice)' : ''}.\n` : beat.performance ? `The band plays on screen${beat.chosen ? ' (your choice)' : ''}.\n` : ''}${beat.planned ? '' : 'No shot plan yet: the next plan run plans it.\n'}${plural(beat.clips.length, 'clip')} - click: mark them · Ctrl+click: add or take them out`
 
 // how tall the clips are: dragged at the top edge of the timeline, kept per viewer
 const HEIGHT_KEY = 'timeline.clipHeight'
@@ -306,7 +306,7 @@ const hidePeek = () => {
             <button
               v-for="beat in beats"
               :key="beat.id"
-              :class="['beat', {unplanned: !beat.planned, marked: beat.clips.every(id => marked.has(id))}]"
+              :class="['beat', {unplanned: !beat.planned, story: beat.performance === false, marked: beat.clips.every(id => marked.has(id))}]"
               :title="beatTitle(beat)"
               :style="{'--s': beat.start, '--d': beat.end - beat.start}"
               @pointerdown.stop

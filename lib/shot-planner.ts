@@ -681,7 +681,12 @@ Every character in "summary", "moments" and the facts of "stateAfter" is written
 - "kind": "establish" (introduces a place or character), "build" (tension rises), "hit" (a big moment for a musical accent), or "release" (tension falls).
 - "continuous": true only if the beat is ONE unbroken take that runs through all its video clips without a cut - the camera and the action simply go on from clip to clip (a long walk through a room, a slow reveal, one action that takes many seconds). Use it sparingly: false (also when omitted) for a beat that is better cut together from several shots and angles.
 - "stateAfter": short facts about real, physical things that are true after this beat and must stay visible later (never a figurative one like "the name is dull", and never what a mirror or reflection shows), each as {"fact": "...", "kind": "...", "about": "...", "ends": [...]}, every character as {Name}. "kind" says what the fact is about: "place" for a feature of the place itself, which stays there (the gate is broken open, the fire has burned down) - also when a character had to do with it; "on them" for what is on a character - their body, their clothes, what they carry - which goes with them to every place ({"fact": "{Thorin Oakenshield}'s hammer is broken", "kind": "on them", "about": "{Thorin Oakenshield}'s hammer", "ends": []}) - what they wear or carry, never how they hold it or where their hands are; "where" for where somebody is, stands or has been; "doing" for what somebody does or did, a pose, a look, how they hold, play or use something; "sound" for a sound or the music and what it does. Only "place" and "on them" go on to the later clips: where everyone is and what they do is decided anew in every beat, in its moments - "{Name} has been walking in the corridor" is not true in the next place, and "{Name} holds the sword lowered" would freeze them in every later shot. A fact about what a character wears names only what the story changes on it ("{Name}'s cloak is torn", "{Name}'s armor has turned white"), never its colors, material or look before - those are drawn from the picture. A fact says what is there, never what somebody does not do ("the faded marks on the wall are untouched", not "{Name} does not touch the marks").${players ? ` A fact is never about sound or the music, nor about what the music does (a floor vibrating to the drums, how someone plays or holds an instrument): the song decides that anew in every shot.` : ''} A fact that undoes or replaces a fact of an earlier beat names that one in "ends", quoted exactly as written there: {"fact": "{Thorin Oakenshield}'s hammer is whole again", "kind": "on them", "about": "{Thorin Oakenshield}'s hammer", "ends": ["{Thorin Oakenshield}'s hammer is broken"]} - when the thing is simply back as it was, "fact" is "" and only "ends" says what is over. "ends" is [] for a fact that undoes nothing. "about" names the one thing the fact describes - "the gate", "{Thorin Oakenshield}'s hammer" - in the same words in every beat that says something new of it: a later fact about it replaces the earlier one. Empty array if nothing changes.
-- "entrance": true only if the summary has somebody arrive, appear or emerge during the beat (the beat's first clip then shows the place before them); false when everybody who is in the beat is already there when it starts.
+${
+    players
+        ? `- "performance": true where the band is on screen playing - the chorus, an instrumental part or solo, the intro and the ending; false for a story beat - a verse or the bridge, where the story goes on and nobody plays an instrument on screen (the singer may still be in it, as one of the story's people). A band on screen all through the video is monotonous: about half of the beats or fewer are performance beats, and two story beats in a row are fine. The square-bracket lines of the lyrics ([Chorus], [Verse 2], [Guitar Solo]) and the music of the stretches tell where the parts are.
+`
+        : ''
+}- "entrance": true only if the summary has somebody arrive, appear or emerge during the beat (the beat's first clip then shows the place before them); false when everybody who is in the beat is already there when it starts.
 - "groupSize": only for a group character below marked "isGroup" that is in this beat's "characterIds" - {"<that character's id>": <count>}, roughly how many distinct individuals of that group are visible together on screen during this beat (1 if only one of them is ever shown at a time here, more for a crowd/pack/band moment). Omit entirely if no group character is in this beat.
 Whenever a beat brings the characters face to face with an antagonist, monster, spirit or other hostile presence, make it a real dramatic encounter, not a tableau: show fear (flinching, turning a shoulder to it, shielding one another), active defense or combat (striking, blocking, being struck), or flight (breaking away, running, dragging a companion clear). Characters should not simply stand and stare at the threat. In combat, name the actual weapon each side is using in every strike (matching their "prop" where they have one) - don't let a sword turn into a hammer or an axe from one moment to the next.
 ${performance}Answer only with JSON: {"beats": [...]}
@@ -706,7 +711,19 @@ ${story}`,
                     items: {
                         type: 'object',
                         additionalProperties: false,
-                        required: ['summary', 'moments', 'locationId', 'characterIds', 'intensity', 'weight', 'kind', 'continuous', 'stateAfter', 'entrance'],
+                        required: [
+                            'summary',
+                            'moments',
+                            'locationId',
+                            'characterIds',
+                            'intensity',
+                            'weight',
+                            'kind',
+                            'continuous',
+                            'stateAfter',
+                            'entrance',
+                            ...(players ? ['performance'] : []),
+                        ],
                         properties: {
                             summary: {type: 'string'},
                             moments: {type: 'array', minItems: 1, items: {type: 'string'}},
@@ -732,6 +749,7 @@ ${story}`,
                                 },
                             },
                             entrance: {type: 'boolean'},
+                            ...(players ? {performance: {type: 'boolean'}} : {}),
                             ...(characters.some(c => c.isGroup) ? {groupSize: {type: 'object', additionalProperties: {type: 'integer'}}} : {}),
                         },
                     },

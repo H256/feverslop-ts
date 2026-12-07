@@ -348,6 +348,16 @@ describe('the music of a beat in the planner prompt', () => {
 describe('musicStretches - the music along the way for the beats', () => {
     // 60 s at 120 bpm: a bar every 2 s, quiet first half, loud second half
     const music = {durationSec: 60, downbeats: Array.from({length: 30}, (_, i) => i * 2), barEnergy: Array.from({length: 30}, (_, i) => (i < 15 ? 0.2 : 0.8))}
+    // #1414: only a band video is asked whether the band plays on screen in a beat
+    test('the beats of a band video say whether the band plays on screen', () => {
+        const args = {durationSec: 60, beatCount: 3, locations: [{id: 'hall', name: 'Hall'}], lyrics: '', story: 'x', performance: ''}
+        const band = beatsPrompt({...args, characters: [{id: 'gtr', name: 'Gtr', role: 'guitarist', prop: 'a guitar', propStem: 'guitar'}]})
+        expect(band.input).toContain('- "performance": true where the band is on screen playing')
+        expect(JSON.stringify(band.schema)).toContain('"performance"')
+        const story = beatsPrompt({...args, characters: [{id: 'ann', name: 'Ann', role: 'hero'}]})
+        expect(story.input).not.toContain('"performance"')
+        expect(JSON.stringify(story.schema)).not.toContain('"performance"')
+    })
     test('one line per stretch with its time and mean loudness', () => {
         expect(musicStretches(music, 2)).toEqual(['0:00-0:30 loudness 0.20', '0:30-1:00 loudness 0.80'])
     })

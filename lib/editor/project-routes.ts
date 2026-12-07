@@ -21,7 +21,7 @@ import {readFineWaveform} from '../waveform.ts'
 import {assetSources} from './asset-sources.ts'
 import {askLayers} from '../cast-stems.ts'
 import {writeBeatCast} from './beat-cast.ts'
-import {pickVersion, pinClip, writeClipTransition, writeOverride, writeShotChoiceOf} from './choices.ts'
+import {pickVersion, pinClip, writeBeatChoiceOf, writeClipTransition, writeOverride, writeShotChoiceOf} from './choices.ts'
 import type {Transition} from '../transitions.ts'
 import {dryRun, replaceDryRun} from './dry-run.ts'
 import {json, mediaFile, readWaveform, runEvents, stripColors} from './http.ts'
@@ -579,6 +579,16 @@ export const PROJECT_ROUTES: readonly Route[] = [
         changes: [writeOverride],
         handle: async c => {
             await writeOverride(c.target, c.id, await c.body<EditorOverride | null>())
+            return json({written: true})
+        },
+    },
+    // whether the band plays on screen in a beat (#1414): bun run beat-choice's file, null the planner's word again
+    {
+        method: 'POST',
+        path: 'beat-choice/:id',
+        changes: [writeBeatChoiceOf],
+        handle: async c => {
+            await writeBeatChoiceOf(c.target, c.id, (await c.body<{performance: boolean} | null>())?.performance ?? null)
             return json({written: true})
         },
     },

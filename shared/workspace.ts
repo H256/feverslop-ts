@@ -295,7 +295,19 @@ export type BeatCastResult = {
     rules?: number
 }
 // a beat of a music video along the timeline (#761): planned - its shots have a plan; without one the next plan run plans them
-export type EditorBeat = {id: string; label: string; start: number; end: number; planned: boolean; clips: string[]; characters: string[]}
+export type EditorBeat = {
+    id: string
+    label: string
+    start: number
+    end: number
+    planned: boolean
+    clips: string[]
+    characters: string[]
+    /** a band video (#1414): false a story beat, nobody plays on screen; true the band plays; missing - not decided (an older plan) */
+    performance?: boolean
+    /** the performance is the user's choice (bun run beat-choice), not the planner's */
+    chosen?: boolean
+}
 export type EditorFinal = {
     file: string
     v: number

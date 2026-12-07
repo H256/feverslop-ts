@@ -168,6 +168,7 @@ export function projectApi(root: string) {
     refineTiming: (language: RefinementLanguage, passage?: ConfirmedPassage) =>
       post<TimingRefinement>('timing-refine', {language, ...(passage ? {passage} : {})}),
     applyTimingRefinement: (id: string, lines?: number[]) => post<AppliedRefinement>('timing-refine-apply', {id, ...(lines ? {lines} : {})}),
+    beatChoice: (beat: string, performance: boolean | null) => post<{written: true}>(`beat-choice/${id(beat)}`, performance === null ? null : {performance}),
     shotChoice: (shot: string, choice: {strikingHand: 'hidden' | 'shown'} | null) => post<{written: true}>(`shot-choice/${id(shot)}`, choice),
     override: (clip: string, override: EditorOverride | null) => post<{written: true}>(`override/${id(clip)}`, override),
     transition: (clip: string, transition: EditorClip['transition'] | null) => post<{written: true}>(`transition/${id(clip)}`, transition ?? null),

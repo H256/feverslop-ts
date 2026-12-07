@@ -229,6 +229,10 @@
   outline: 1px dashed var(--stale);
   outline-offset: -2px;
 }
+.beat.story {
+  font-style: italic;
+  background: color-mix(in oklab, var(--raised) 50%, transparent);
+}
 .beat.marked {
   background: color-mix(in oklab, var(--accent) 30%, var(--raised));
   color: var(--text);

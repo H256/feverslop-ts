@@ -1,3 +1,4 @@
+import {bandShare} from '../beat-choices.ts'
 import {applyDelivery, chosenDelivery, measure, proposeDelivery, readDelivery, writeDelivery} from '../delivery.ts'
 import {beatSpots, editedShots} from '../delivery-plan.ts'
 import {breakCuts, clipCuts, countShotsPerBeat, propActivityPerBeat, shotsOfClips, singingPerBeat} from '../compose.ts'
@@ -47,6 +48,9 @@ type ShotRun = {
     locationLayouts: Record<string, LocationLayout>
     lookBrief: string
 }
+
+/** Above this share of shots with the band playing on screen, the shot planning warns (#1414). */
+export const BAND_SHARE_WARN = 0.5
 
 export async function planShots(run: ShotRun) {
     const {
@@ -254,6 +258,10 @@ export async function planShots(run: ShotRun) {
         const beatProps = propActivity ? propActivityPerBeat({...cutsInput, singing}, propActivity, stemPowers) : undefined
         const beatSinging = singingPerBeat({...cutsInput, singing, lyricsTiming})
         const shotCounts = countShotsPerBeat(cutsInput)
+        // a band on screen all through is monotonous (#1414): counted, never asked again - the user decides (bun run beat-choice)
+        const share = bandShare(beats, shotCounts, b => cast.characters.some(c => c.propStem && b.characterIds.includes(c.id)))
+        if (share !== undefined && share > BAND_SHARE_WARN)
+            log.warn(`the band plays on screen in ${Math.round(share * 100)} % of the shots - mark story beats with: bun run beat-choice ${project.id}`)
         // the first shot of each clip of a beat
         const clipOpens = Object.fromEntries([...shotsOfClips(cutsInput)].map(([beatId, clips]) => [beatId, clips.flatMap(c => c.shots.slice(0, 1))]))
         const planContext: PlanContext = {

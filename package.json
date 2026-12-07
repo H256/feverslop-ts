@@ -21,6 +21,7 @@
         "parts": "bun tools/parts.ts",
         "versions": "bun tools/versions.ts",
         "override": "bun tools/override.ts",
+        "beat-choice": "bun tools/beat-choice.ts",
         "shot-choice": "bun tools/shot-choice.ts",
         "wan2gp": "bun tools/wan2gp.ts",
         "transition": "bun tools/transition.ts",
