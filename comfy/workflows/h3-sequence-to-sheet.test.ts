@@ -27,8 +27,10 @@ test('a guided sheet (#1400) is Ref2V: the anchor as reference picture, the guid
     expect(node(g, 'MiniMaxH3ImageToVideo')).toBeUndefined()
     const [id, references] = node(g, 'MiniMaxH3ReferenceToVideo')!
     const [anchorId] = node(g, 'LoadImage')!
-    const [guideId, guide] = node(g, 'VHS_LoadVideo')!
-    expect(guide.inputs.video).toBe('hall/guide.mp4')
+    const [loadId, load] = node(g, 'LoadVideo')!
+    const [guideId, guide] = node(g, 'GetVideoComponents')!
+    expect(load.inputs.file).toBe('hall/guide.mp4')
+    expect(guide.inputs.video).toEqual([loadId, 0])
     expect(references.inputs['ref_images.ref_image_0']).toEqual([anchorId, 0])
     expect(references.inputs['ref_videos.ref_video_0']).toEqual([guideId, 0])
     expect(references.inputs.ref_image_size).toBe('match')

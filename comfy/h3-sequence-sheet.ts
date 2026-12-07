@@ -46,15 +46,9 @@ function guidedReferences(
     guideVideo: string,
 ) {
     const references = wf.MiniMaxH3ReferenceToVideo({...common, ref_image_size: 'match'})
-    const guide = wf.VHS_LoadVideo({
-        video: dyn(guideVideo),
-        force_rate: 0,
-        custom_width: 0,
-        custom_height: 0,
-        frame_load_cap: 0,
-        skip_first_frames: 0,
-        select_every_nth: 1,
-    }).IMAGE
+    // the core loader, as the hall spike rendered: VHS_LoadVideo turned the same untagged yuv420p clip into other RGB, and the same
+    // seed then drew other details (SSIM 0.62 to the spike; a rerun of the spike graph is bit-identical)
+    const guide = wf.GetVideoComponents({video: wf.LoadVideo({file: dyn(guideVideo)}).VIDEO}).images
     withInputs(wf, references, {'ref_images.ref_image_0': anchor, 'ref_videos.ref_video_0': guide})
     return references
 }
