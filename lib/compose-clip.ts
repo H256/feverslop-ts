@@ -135,6 +135,8 @@ export class ClipBuilder {
             clipShots,
             clipPrompt: input.clipPrompt,
             locationAnchors,
+            // the clip says the floor plan of its place: "Behind them" need not repeat it in every shot
+            withLayout: Boolean(staging && placeLayout && !slot.micro),
             language,
             singing,
             propActivity,
