@@ -118,6 +118,7 @@ export function buildSubjects({
             isGroup: c.isGroup,
             alike: c.alike,
             hands: handsOf(c),
+            playingForm: c.playingForm,
             // a prop that stands in a place (a drum kit) is not in the picture: the picture shows the player standing
             // with what they hold of it - a model given only that drew the player twice, at the kit and standing (#327)
             stationary: c.propCarried === false && c.prop ? c.prop : undefined,

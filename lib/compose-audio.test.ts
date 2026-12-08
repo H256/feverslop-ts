@@ -111,7 +111,9 @@ describe('audio tracks of a band', () => {
         const c = clip(['gtr', 'bss', 'drm'], false)
         expect(c.assets.audio.map(a => a.stem)).toEqual(['guitar', 'bass', 'drums'])
     })
-    test('a heard player always gets the playing sentence, with the hands the planner wrote, even when the moment names them', () => {
+    // heard all through a shot: the calm form of the stem, not the planner's words - "strums hard downstrokes" and "arms a blur"
+    // are fast hands the video model draws as flailing; the calm form won in blind tests on two songs
+    test('a player heard through the shot plays in the calm form of the instrument, even when the moment names them', () => {
         const c = clip(['gtr', 'drm'], false, {
             action: 'Gtr leans toward Drm, who presses her palms on the rails.',
             characters: ['gtr', 'drm'],
@@ -120,8 +122,9 @@ describe('audio tracks of a band', () => {
                 drm: {state: 'behind the kit', motion: 'sways', playing: true},
             },
         })
-        expect(c.prompt).toContain('<Subject 2>, Gtr, plays the guitar through the whole shot: strums hard downstrokes, the fretting hand gripping a chord.')
-        expect(c.prompt).toContain('<Subject 3>, Drm, is actively using the drum kit right now.')
+        expect(c.prompt).toContain('<Subject 2>, Gtr, plays the guitar through the whole shot: short down-strokes near the bridge, the fretting hand holding one position, the head nodding.')
+        expect(c.prompt).not.toContain('strums hard downstrokes')
+        expect(c.prompt).toContain('<Subject 3>, Drm, plays the drum kit through the whole shot: a steady groove, split by limb:')
     })
     test('an instrument heard for part of the shot plays only then - in the clip’s own time, held still after', () => {
         expect(activeSpans({start: 0, end: 4}, [{start: 0, end: 1.3}])).toEqual([{start: 0, end: 1.3}])
