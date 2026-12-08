@@ -444,6 +444,11 @@ function overlay(t: DirectionTarget, d: Data, s: State, issues?: EditIssue[]) {
     return withEdits(t, d, copy, s, issues)
 }
 export function readDirection(t: DirectionTarget): DirectionView {
+    // a project whose run has not written project.json yet has no shots to direct: what is saved, nothing planned (#1424)
+    if (!existsSync(join(t.dir, 'project.json'))) {
+        const s = state(t)
+        return {rules: s.rules, edits: s.edits ?? [], editIssues: [], shots: [], characters: [], groups: [], unresolved: [], inPlan: [], proposal: s.proposal, versions: s.versions, pending: false, restored: !!s.restored}
+    }
     const d = source(t),
         s = state(t)
     const cast = d.cast
