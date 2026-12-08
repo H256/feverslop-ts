@@ -278,6 +278,18 @@ export const idlePropPoses: Partial<Record<PropStem, Pose[]>> = {
         (prop, hands) => `keeps still at the ${prop}, ${hands} quiet on the keys`,
     ],
 }
+// How a player plays when the instrument is heard through the whole shot (#1250 comparison, form "F"): one calm, steady motion
+// split by what each hand (and foot) does. The planner's own words ran to "races the fretboard", "arms a blur above the kit" -
+// fast hands the video model draws as constant flailing; this calm form won against them in blind tests on two songs.
+// The cast's playingForm of a character comes first; a stem without one here keeps the planner's words.
+export const calmPlayingForms: Partial<Record<PropStem, (hands: string) => string>> = {
+    drums: () =>
+        'a steady groove, split by limb: the right stick in small strokes on the hi-hat, the left stick on the snare on every second beat, the right foot on the bass drum pedal; the arms stay low, only the head nods',
+    guitar: () => 'short down-strokes near the bridge, the fretting hand holding one position, the head nodding',
+    bass: () => 'steady two-finger plucks, the fretting hand moving little, the body rocking gently',
+    piano: hands => `steady chords, the ${hands} low over the keys, the wrists still, the shoulders swaying slightly`,
+}
+
 export const idlePropPosesDefault: Pose[] = [
     (prop, hands) => `rests the ${hands} flat on the body of the ${prop}, motionless`,
     (prop, hands) => `lets the ${prop} hang from its strap, the ${hands} resting still on its body`,
@@ -350,9 +362,11 @@ export function buildShotTexts({
             .filter(s => s.propStem && s.prop && propActivity[s.propStem]?.length)
             .flatMap(s => {
                 if (isActive({start, end}, propActivity[s.propStem!]!)) {
-                    const plays = people?.[s.id]?.plays?.replace(/[.\s]+$/, '')
                     // heard for part of the shot only: when, in the clip's own time, and held still before or after
                     const spans = activeSpans({start, end}, propActivity[s.propStem!]!)
+                    // heard all through: the calm form of the cast or of the stem; for single hits and parts the planner's words
+                    const calm = spans ? undefined : s.playingForm?.trim() || calmPlayingForms[s.propStem!]?.(s.hands)
+                    const plays = (calm ?? people?.[s.id]?.plays)?.replace(/[.\s]+$/, '')
                     const when = spans
                         ? spans.map(span => `from ${clipTime(span.start - slot.start)} to ${clipTime(span.end - slot.start)}`).join(' and ')
                         : 'through the whole shot'
@@ -363,7 +377,7 @@ export function buildShotTexts({
                           : ` - ${spans[0]!.start > start + 0.05 ? 'before and ' : ''}after that the ${s.prop} is held still`
                     return [
                         plays
-                            ? `${named(s)} plays ${the(s.prop!)} ${when}: ${labels.replace(plays, planTokens)}${still}.`
+                            ? `${named(s)} plays ${the(s.prop!)} ${when}: ${calm ? plays : labels.replace(plays, planTokens)}${still}.`
                             : `${named(s)} ${spans ? `plays ${the(s.prop!)} ${when}${still}` : `is actively using ${the(s.prop!)} right now`}.`,
                     ]
                 }
