@@ -22,6 +22,8 @@ export type PropStem = 'drums' | 'bass' | 'other' | 'guitar' | 'piano'
 // propCarried false: the prop stands in a place (propPlace, a location id) and is used there - the character picture shows only
 // what is held of it (propInHand, e.g. drumsticks), the place shows the object itself. Unset: the prop is carried
 // hands: what the character holds and plays things with, when it is not hands ("paws", "tentacles") - see handsOf
+// playingForm: how they play their instrument when it is heard through a shot - one calm, steady form, written once for the
+// character; without it the form of their stem (calmPlayingForms in lib/compose-shots.ts)
 export type Character = {
     id: string
     name: string
@@ -34,6 +36,7 @@ export type Character = {
     isGroup?: boolean
     alike?: boolean
     hands?: string
+    playingForm?: string
 }
 /** What a character holds and plays things with, as a plural noun: "hands" unless the cast says otherwise (a creature, a donut). */
 export const handsOf = (c: {hands?: string}) => c.hands?.trim() || 'hands'
