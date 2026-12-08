@@ -44,8 +44,9 @@ summary:
 [reference generation + audio reuse + audio reference] The target video is a 4-second music-video clip set in <Subject 1> with <Subject 2>: The <Subject 2> drums. <Subject 2> (S1) sings the lyrics on screen, lip-synced to the vocals of <Audio 1>. It is cut in 2 shots on the downbeats of the music.
 
 retention_analysis:
-<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved - the layout, materials, colors and lighting of the Clearing are retained.
-<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved - the facial identity, build, hair and costume of Shaman are retained; the plain grey studio backdrop and the sheet layout of its picture are discarded, but expression is free to follow the shot's action.
+<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved.
+<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved.
+Each person keeps facial identity, build, hair and costume, each object its shape, colors and material, the place its layout and lighting; the grey backdrops and sheet layouts of the pictures are discarded, and expression follows the action.
 <Audio 1>: partially_copy - its timbre and phrasing drive the lip movements of <Subject 2> (S1), confined to 00:02.800-00:04.000; elsewhere in the clip <Subject 2> (S1) keeps lips closed and still.
 
 detailed_description:
@@ -106,8 +107,9 @@ summary:
 [reference generation + audio reuse + audio reference] The target video is a 4-second music-video clip set in <Subject 1> with <Subject 2>: The scene goes on at the same time and place, after a cut: <Subject 2> is already present in <Subject 1> from the very first frame. <Subject 2> (S1) sings the lyrics on screen, lip-synced to the vocals of <Audio 1>. It is cut in 2 shots on the downbeats of the music.
 
 retention_analysis:
-<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved - the layout, materials, colors and lighting of the Clearing are retained.
-<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved - the facial identity, build, hair and costume of Shaman are retained; the plain grey studio backdrop and the sheet layout of its picture are discarded, but expression is free to follow the shot's action.
+<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved.
+<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved.
+Each person keeps facial identity, build, hair and costume, each object its shape, colors and material, the place its layout and lighting; the grey backdrops and sheet layouts of the pictures are discarded, and expression follows the action.
 <Audio 1>: partially_copy - its timbre and phrasing drive the lip movements of <Subject 2> (S1), confined to 00:04.000-00:06.100; elsewhere in the clip <Subject 2> (S1) keeps lips closed and still.
 
 detailed_description:

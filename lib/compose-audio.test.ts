@@ -225,7 +225,7 @@ describe('audio tracks of a band', () => {
         expect(c.prompt).toContain(
             'In the video <Subject 3> is only ever at the drum kit, where it stands, to play it - one person, never also a standing figure like the one in <Picture 3>.',
         )
-        expect(c.prompt).toContain('and so is its standing pose - Drm is only at the drum kit')
+        expect(c.prompt).toContain('fully_preserved - Drm is only at the drum kit.')
         // a carried instrument is in the picture as it is played: nothing of this
         expect(c.prompt.match(/is only ever at the/g)).toHaveLength(1)
     })

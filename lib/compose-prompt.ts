@@ -211,16 +211,8 @@ export function buildPromptText({
         `[reference generation${framePicture ? ' + keyframe completion' : ''} + audio reuse${performing ? ' + audio reference' : ''}] The target video is ${seconds.startsWith('8') || seconds.startsWith('11') ? 'an' : 'a'} ${seconds}-second music-video clip${locationSubject ? ` set in ${locationSubject.label}` : ''}${castSubjects.length ? ` with ${joinAnd(castSubjects.map(s => s.label))}` : ''}: ${sceneClauseFull}${vocalsTrack ? ` ${voices} ${singerSubjects.length > 1 ? 'sing' : 'sings'} the lyrics on screen, lip-synced to the vocals of ${vocalsTrack.label}.` : ''} It is cut in ${shots.length} shot${shots.length > 1 ? 's' : ''} on the downbeats of ${anchorTrack ? anchorTrack.label : 'the music'}.`,
         '',
         'retention_analysis:',
-        ...subjects.map(
-            s =>
-                `${s.label} (appears in ${appearsIn(s.label)}): fully_preserved - ${
-                    s.kind === 'location'
-                        ? `the layout, materials, colors and lighting of ${the(s.name)} are retained.`
-                        : s.kind === 'prop'
-                          ? `the shape, size, colors and material of ${the(s.name)} are retained; the plain grey backdrop of its picture is discarded - it is only where the shots put it, with ${s.owner}.`
-                          : `the facial identity, build, hair and costume of ${s.name} are retained; the plain grey studio backdrop and the sheet layout of its picture are discarded${s.stationary ? `, and so is its standing pose - ${s.name} is only at the ${s.stationary}` : ''}, but expression is free to follow the shot's action.`
-                }`,
-        ),
+        ...subjects.map(s => `${s.label} (appears in ${appearsIn(s.label)}): fully_preserved${s.kind !== 'location' && s.kind !== 'prop' && s.stationary ? ` - ${s.name} is only at the ${s.stationary}` : ''}.`),
+        'Each person keeps facial identity, build, hair and costume, each object its shape, colors and material, the place its layout and lighting; the grey backdrops and sheet layouts of the pictures are discarded, and expression follows the action.',
         ...(framePicture
             ? [
                   `${framePicture} ([Shot 1] first frame): fully_preserved - the composition, camera position, lighting and the positions of everyone in it are kept at the start; the action then goes on from it.`,
