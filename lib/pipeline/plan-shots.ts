@@ -139,6 +139,7 @@ export async function planShots(run: ShotRun) {
         music,
         propActivity,
         shotMoments: plannedBefore ?? project.data.shotMoments,
+        bandParts: project.data.bandParts,
         // the planner numbers the shots before any were merged
         unmerged: true,
     }
@@ -158,7 +159,7 @@ export async function planShots(run: ShotRun) {
                 delivery,
                 order: beats.map(b => b.id),
                 plans,
-                spots: beatSpots({slots: clipSlots, mapping, beats, characters: cast.characters, music, propActivity, shotMoments: project.data.shotMoments}),
+                spots: beatSpots({slots: clipSlots, mapping, beats, characters: cast.characters, music, propActivity, shotMoments: project.data.shotMoments, bandParts: project.data.bandParts}),
                 characters: cast.characters,
                 record,
                 mine: editedShots(project.data.shotMoments, plans),

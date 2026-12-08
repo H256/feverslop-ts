@@ -24,6 +24,7 @@ export function beatClips(data: Project, options: Partial<ProjectConfig> = {}): 
         characters: data.cast.characters,
         music: data.music,
         propActivity: shotActivityOf(data),
+        bandParts: data.bandParts,
         shotMoments: data.shotMoments,
     })
 }
@@ -53,6 +54,7 @@ export function musicShots(data: Project, options: Partial<ProjectConfig> = {}):
             lyricsTiming: data.lyricsTiming,
             shotMoments: data.shotMoments,
             propActivity: shotActivityOf(data),
+            bandParts: data.bandParts,
             stemsAvailable: !!data.stems,
             continuity: config.continuity,
             pinStartFrame: config.pinStartFrame || config.contextFrames > 0,
@@ -100,6 +102,7 @@ export const musicContext = (data: Project) => ({
     locationLooks: data.locationLooks,
     locationLayouts: data.locationLayouts,
     propActivity: shotActivityOf(data),
+    bandParts: data.bandParts,
     music: data.music,
     blocking: data.blocking,
     timeline: data.timeline,

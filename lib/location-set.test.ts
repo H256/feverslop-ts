@@ -213,6 +213,41 @@ describe('the set in a clip', () => {
         expect(still).not.toContain('in their fixed place: Left')
     })
 
+    // #1422 took the spot of a singer without an instrument: in a shot of the band playing she sings from her place on the stage again;
+    // where nobody plays (a story scene with singing) she is where the planner put her
+    test('a singer of a band shot is at her spot; without the band playing she is where the planner put her', () => {
+        const sung = (kaelPlays: boolean): Input => {
+            const base = input(['maren', 'kael'])
+            return {
+                ...base,
+                slots: [{...base.slots[0]!, vocals: [{line: 0, text: 'la la', start: 0.2, end: 3.5, words: []}]}],
+                singing: {singers: ['maren'], lines: [{line: 0, text: 'la la', singers: ['maren']}]},
+                characterDescriptions: {...base.characterDescriptions, maren: 'A singer.'},
+                locationLayouts: {hall: {...base.locationLayouts!.hall!, set: {...base.locationLayouts!.hall!.set!, spots: {...base.locationLayouts!.hall!.set!.spots, maren: 'Centre.'}}}},
+                shotMoments: {
+                    b1: {
+                        shots: [
+                            {
+                                action: 'The band plays.',
+                                characters: ['maren', 'kael'],
+                                people: {
+                                    maren: {state: 'standing by the door'},
+                                    kael: {state: 'by the wall', ...(kaelPlays ? {playing: true, plays: 'strums'} : {})},
+                                },
+                            },
+                        ],
+                    },
+                },
+            }
+        }
+        const band = buildClipRequests(sung(true))[0]!.prompt
+        expect(band).toContain('in their fixed place: Centre; ')
+        expect(band).not.toContain('standing by the door')
+        const story = buildClipRequests(sung(false))[0]!.prompt
+        expect(story).toContain('standing by the door')
+        expect(story).not.toContain('in their fixed place: Centre')
+    })
+
     // #1421: "{Kael}'s black guitar rests against the bench" from an earlier beat drew a second guitar beside the one he played
     test('a fact about the instrument of a player is no continuity of a later clip; other facts are', () => {
         const before = {
