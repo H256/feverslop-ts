@@ -246,6 +246,8 @@ export function buildShots({
             // brought in by the camera line alone (#1426)
             seen: [...seen.filter(id => !plan?.characters?.includes(id)), ...backing.map(s => s.id)],
             backing: backing.map(s => s.id),
+            // a shot of the band playing: a singer of it sings from her place on the stage too
+            band: bandShot,
             // whom the shot shows singing: a singer the plan shows from behind is in the picture, the line heard, not mouthed
             singers: singersInShot.filter(s => !plan?.people?.[s.id]?.faceHidden),
             moment,
@@ -471,8 +473,9 @@ export function buildShotTexts({
                 return `${who}, ${spot ? `${s.stationary ? `at the ${s.stationary}, ${playedFrom}` : 'in their fixed place'}: ${spot}` : 'in the frame'}${shot.backing.includes(s.id) ? ', small in the background, keeping the groove small' : ''}${face}`
             // experimental (#1250): a player who plays in the shot stands at their spot on the stage - the code says it, no check
             // asks; the planner's state then goes, it may name another place: "in their fixed place: at the dais, centre; standing at
-            // the left walkway" drew the singer twice (#1421). Who does not play goes where the planner put them
-            const ownSpot = !s.stationary && !s.isGroup && p.playing ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
+            // the left walkway" drew the singer twice (#1421). Who does not play goes where the planner put them - a singer of a band shot sings from her place
+            // on the stage too: without an instrument #1422 had taken it from her
+            const ownSpot = !s.stationary && !s.isGroup && (p.playing || (shot.band && shot.singers.includes(s))) ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
             return `${who}, ${ownSpot ? `in their fixed place: ${ownSpot}; ` : ''}${
                 // compact: the movement is told by the shot's action - told again here, the two differed in detail (#824)
                 [ownSpot ? undefined : p.state, far ? undefined : p.frame, clipPrompt === 'compact' && shot.plan.action ? undefined : p.motion]
