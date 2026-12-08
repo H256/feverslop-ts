@@ -312,6 +312,7 @@ interface ShotTextContext extends Pick<Input, 'clipPrompt' | 'locationAnchors' |
     withLayout?: boolean
     framePicture: string | undefined
     vocalsTrack: ClipAudio['vocalsTrack']
+    tracks?: ClipAudio['tracks']
     duration: number
     clipTime: (t: number) => string
     clipSubjects: ClipSubjects
@@ -325,6 +326,7 @@ export function buildShotTexts({
     withLayout,
     framePicture,
     vocalsTrack,
+    tracks,
     duration,
     clipTime,
     clipSubjects,
@@ -376,7 +378,9 @@ export function buildShotTexts({
                     const spans = activeSpans({start, end}, propActivity[s.propStem!]!)
                     // heard all through: the calm form of the cast or of the stem; for single hits and parts the planner's words
                     const calm = spans ? undefined : s.playingForm?.trim() || calmPlayingForms[s.propStem!]?.(s.hands)
-                    const plays = (calm ?? people?.[s.id]?.plays)?.replace(/[.\s]+$/, '')
+                    // the calm form keeps time with the player's own track: the steady motion is bound to what is heard
+                    const track = calm && tracks?.find(t => t.subjects.some(o => o.id === s.id))?.label
+                    const plays = (calm ? `${calm.replace(/[.\s]+$/, '')}${track ? `, in time with ${track}` : ''}` : people?.[s.id]?.plays)?.replace(/[.\s]+$/, '')
                     const when = spans
                         ? spans.map(span => `from ${clipTime(span.start - slot.start)} to ${clipTime(span.end - slot.start)}`).join(' and ')
                         : 'through the whole shot'

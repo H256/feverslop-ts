@@ -129,6 +129,7 @@ export class ClipBuilder {
             placeSet,
             framePicture,
             vocalsTrack,
+            tracks,
             duration,
             clipTime,
             clipSubjects,
