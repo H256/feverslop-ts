@@ -8,6 +8,8 @@ import {readTokens, tokenCharacter} from './refs.ts'
 // and asks again where the answer breaks a rule that can be counted.
 
 export const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// "the" before a name, unless it has an article already ("a black bass guitar")
+export const the = (name: string) => (/^(the|a|an)\s/i.test(name) ? name : `the ${name}`)
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const SIZES = ['wide', 'medium', 'close', 'extreme'] as const
 /**
@@ -154,7 +156,7 @@ function musicChecks(
         if (heard && (p.playing !== true || !p.plays)) {
             p.playing = true
             // shortcut: one steady phrase for every instrument - the planner's own words read better; upgrade if the clips look generic
-            p.plays ??= `the ${hands} play the ${instrument.prop} in one calm, steady motion`
+            p.plays ??= `the ${hands} play ${the(instrument.prop)} in one calm, steady motion`
             notes.push(`shot ${j + 1}: ${name}'s ${instrument.prop} is heard in it - playing set`)
         }
         if (!heard) {
@@ -162,7 +164,7 @@ function musicChecks(
             delete p.playing
             delete p.plays
             // a fixed pose instead of an invented action ("grips the rails" on an open stage) - the instrument held still
-            p.motion = `keeps the ${hands} resting still on the ${instrument.prop}`
+            p.motion = `keeps the ${hands} resting still on ${the(instrument.prop)}`
         }
     }
     return {problems, notes}

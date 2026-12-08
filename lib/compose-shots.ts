@@ -268,14 +268,14 @@ export function buildShots({
 type Pose = (prop: string, hands: string) => string
 export const idlePropPoses: Partial<Record<PropStem, Pose[]>> = {
     drums: [
-        (prop, hands) => `sits at the ${prop}, ${hands} resting on the heads, motionless`,
-        prop => `stands behind the ${prop}, sticks resting on it, still`,
-        (prop, hands) => `keeps still at the ${prop}, ${hands} quiet on the rims`,
+        (prop, hands) => `sits at ${the(prop)}, ${hands} resting on the heads, motionless`,
+        prop => `stands behind ${the(prop)}, sticks resting on it, still`,
+        (prop, hands) => `keeps still at ${the(prop)}, ${hands} quiet on the rims`,
     ],
     piano: [
-        (prop, hands) => `sits at the ${prop}, ${hands} resting on the keys, motionless`,
-        (prop, hands) => `stands beside the ${prop}, ${hands} resting on its edge, still`,
-        (prop, hands) => `keeps still at the ${prop}, ${hands} quiet on the keys`,
+        (prop, hands) => `sits at ${the(prop)}, ${hands} resting on the keys, motionless`,
+        (prop, hands) => `stands beside ${the(prop)}, ${hands} resting on its edge, still`,
+        (prop, hands) => `keeps still at ${the(prop)}, ${hands} quiet on the keys`,
     ],
 }
 // How a player plays when the instrument is heard through the whole shot (#1250 comparison, form "F"): one calm, steady motion
@@ -291,10 +291,10 @@ export const calmPlayingForms: Partial<Record<PropStem, (hands: string) => strin
 }
 
 export const idlePropPosesDefault: Pose[] = [
-    (prop, hands) => `rests the ${hands} flat on the body of the ${prop}, motionless`,
-    (prop, hands) => `lets the ${prop} hang from its strap, the ${hands} resting still on its body`,
-    (prop, hands) => `keeps the ${hands} resting quietly on the body of the ${prop}, unmoving`,
-    (prop, hands) => `holds the ${prop} against their side, the ${hands} resting still on its body`,
+    (prop, hands) => `rests the ${hands} flat on the body of ${the(prop)}, motionless`,
+    (prop, hands) => `lets ${the(prop)} hang from its strap, the ${hands} resting still on its body`,
+    (prop, hands) => `keeps the ${hands} resting quietly on the body of ${the(prop)}, unmoving`,
+    (prop, hands) => `holds ${the(prop)} against their side, the ${hands} resting still on its body`,
 ]
 
 interface ShotTextContext extends Pick<Input, 'clipPrompt' | 'locationAnchors' | 'language' | 'singing' | 'propActivity'> {
@@ -375,8 +375,8 @@ export function buildShotTexts({
                     const still = !spans
                         ? ''
                         : spans.length > 1
-                          ? ` - in between and outside these times the ${s.prop} is held still`
-                          : ` - ${spans[0]!.start > start + 0.05 ? 'before and ' : ''}after that the ${s.prop} is held still`
+                          ? ` - in between and outside these times ${the(s.prop!)} is held still`
+                          : ` - ${spans[0]!.start > start + 0.05 ? 'before and ' : ''}after that ${the(s.prop!)} is held still`
                     return [
                         plays
                             ? `${named(s)} plays ${the(s.prop!)} ${when}: ${calm ? plays : labels.replace(plays, planTokens)}${still}.`
@@ -393,7 +393,7 @@ export function buildShotTexts({
             .filter(s => s.propStem === 'piano' && s.prop)
             .map(
                 s =>
-                    `${named(s)} is seen from the side, in profile, the keys of the ${s.prop} in front of them running across the frame, the ${s.hands} on the keys from their own side.`,
+                    `${named(s)} is seen from the side, in profile, the keys of ${the(s.prop!)} in front of them running across the frame, the ${s.hands} on the keys from their own side.`,
             )
         const all = [...sides, ...notes]
         return all.length ? ` ${all.join(' ')}` : ''

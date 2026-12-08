@@ -1,3 +1,4 @@
+import {the} from './compose-text.ts'
 // A person whose hands do two things at once - the instrument in one hand, the other on a friend's shoulder - is drawn
 // twice by the video model, once for each (stille-im-spiegel 037: Julian at the piano with his hand on Elias' shoulder,
 // and Julian again at the side with his guitar), or with a third hand. The shot planner is told so (lib/shot-planner.ts,
@@ -47,7 +48,7 @@ ${JSON.stringify(cases.map(c => ({person: c.name, prop: c.prop, text: c.text})))
             ? [
                   {
                       shot: c.shot,
-                      message: `shot ${c.shot + 1}: ${c.name} holds the ${c.prop} in one hand while the other does something else ("${c.text}") - the video model draws ${c.name} twice: either both hands on the ${c.prop}, or the ${c.prop} hung on its strap, slung on the back or set down while the hands do the other thing`,
+                      message: `shot ${c.shot + 1}: ${c.name} holds ${the(c.prop)} in one hand while the other does something else ("${c.text}") - the video model draws ${c.name} twice: either both hands on ${the(c.prop)}, or ${the(c.prop)} hung on its strap, slung on the back or set down while the hands do the other thing`,
                   },
               ]
             : [],
