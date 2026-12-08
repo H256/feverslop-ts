@@ -183,7 +183,11 @@ export function buildShots({
         // staged by the planner: who is in the picture is its call - a singer it left out is heard off screen (a shot of the
         // band while she sings). Pulled in anyway, the singer stood "in the frame" without a place, and the video model
         // merged her into the one woman it had a place for: the singer holding the bassist's bass (tides-261115, slot-019/026)
-        const planned = plan?.characters?.map(id => castSubjects.find(s => s.id === id)).filter(s => s !== undefined)
+        // and whom its camera line or view sees: "the racks where Jesse stands deep in soft background" with Jesse not among its characters
+        // gave him no place and no instrument - the video model drew him with the bass of the shot (#1426, silicon slot-033)
+        // the view is written with plain names, the camera line in tokens
+        const seen = plan?.characters?.length ? [...idsIn(plan.camera ?? '', planTokens), ...idsIn(plan.view ?? '', false)] : []
+        const planned = [...new Set([...(plan?.characters ?? []), ...seen])].map(id => castSubjects.find(s => s.id === id)).filter(s => s !== undefined)
         // a shot of a player's hands on the instrument (plan.hands): that player alone - the face is out of the frame,
         // so the singer of the line is not pulled in
         const player = plan?.hands ? castSubjects.find(s => s.id === plan.hands && s.prop) : undefined
@@ -235,6 +239,8 @@ export function buildShots({
                 ...focus.flatMap(s => [s.label, ...s.companions, ...(s.propLabel ? [s.propLabel] : [])]),
             ],
             focus,
+            // brought in by the camera line alone (#1426)
+            seen: seen.filter(id => !plan?.characters?.includes(id)),
             // whom the shot shows singing: a singer the plan shows from behind is in the picture, the line heard, not mouthed
             singers: singersInShot.filter(s => !plan?.people?.[s.id]?.faceHidden),
             moment,
@@ -452,7 +458,8 @@ export function buildShotTexts({
             // somebody in the picture the planner gave no entry of their own: the shot's "rest" says what they do
             // A fixed place of theirs (#1119) is where they are: "The audience, in the frame" put the crowd on the stage between
             // the band in a wide shot of everyone (tides-261115, slot-040)
-            const spot = s.stationary || s.isGroup ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
+            // a player the camera line brought in (#1426) has no entry either: their spot on the stage, not "in the frame"
+            const spot = s.stationary || s.isGroup || shot.seen.includes(s.id) ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
             if (s === crowd && onStage.length)
                 return `${who}, nearest to the camera, their backs to it, facing the band${spot ? ` - in their fixed place: ${spot}` : ''}`
             if (!p)

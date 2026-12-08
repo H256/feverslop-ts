@@ -181,7 +181,7 @@ export class ClipBuilder {
             ...(startsFrom ? {startsFrom} : {}),
             ...(dropped.length ? {dropped} : {}),
             ...(droppedProps.length ? {droppedProps} : {}),
-            shots: shots.map(({focus, singers, moment, starting, continuing, ...shot}) => shot),
+            shots: shots.map(({focus, seen: _seen, singers, moment, starting, continuing, ...shot}) => shot),
             ...(performing
                 ? {
                       vocals: vocals.map(v => ({
