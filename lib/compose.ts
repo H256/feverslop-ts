@@ -83,6 +83,8 @@ export type ClipRequest = {
 }
 
 export type Input = {
+    // the parts of the song the band plays on screen in (step bandParts, #1414) - their band shots are short (#1429)
+    bandParts?: Record<string, boolean>
     slots: Slot[]
     mapping: Assignment[]
     beats: StoryBeat[]
@@ -167,7 +169,11 @@ function* scenesOf(slots: Slot[], mapping: Assignment[], beatById: Map<string, S
 }
 
 // unmerged: the cuts as the planner numbers its shots, before shots of the plan were merged into longer ones (lib/shot-merge.ts)
-type CutsInput = Pick<Input, 'slots' | 'mapping' | 'beats' | 'characters' | 'music' | 'propActivity' | 'shotMoments'> & {unmerged?: boolean}
+type CutsInput = Pick<Input, 'slots' | 'mapping' | 'beats' | 'characters' | 'music' | 'propActivity' | 'shotMoments'> & {
+    unmerged?: boolean
+    // the parts of the song the band plays on screen in (#1414): their band shots are short (#1429)
+    bandParts?: Record<string, boolean>
+}
 
 /**
  * The cuts of every clip in its own time, by slot id - before avoidWords moves them out of sung words: on the bars, and where the
@@ -184,7 +190,10 @@ export function breakCuts(input: CutsInput): Map<string, number[]> {
     return cutsOfClips(input).fixed
 }
 
-function cutsOfClips({slots, mapping, beats, characters, music, propActivity, shotMoments, unmerged}: CutsInput) {
+// a band shot runs about this long at most (#1429): one musical event, then a cut - a band in one shot over 9 s looked untimed
+const BAND_SHOT_SEC = 4
+
+function cutsOfClips({slots, mapping, beats, characters, music, propActivity, shotMoments, unmerged, bandParts}: CutsInput) {
     const beatById = new Map(beats.map(b => [b.id, b]))
     const out = new Map<string, number[]>()
     const fixed = new Map<string, number[]>()
@@ -194,11 +203,16 @@ function cutsOfClips({slots, mapping, beats, characters, music, propActivity, sh
             stems.map(stem => propActivity?.[stem] ?? []).filter(r => r.length),
             music.durationSec,
         )
-        const onBars = scene.map((slot, k) => barCuts(slot, shotCountFor(slot, beat, k === 0), music.downbeats))
+        // a clip in a part of the song with the band on screen, of a beat with players in it
+        const band = (slot: Slot) => stems.length > 0 && bandParts?.[slot.section] === true
+        const count = (slot: Slot, k: number) =>
+            Math.max(shotCountFor(slot, beat, k === 0), band(slot) && !slot.micro ? Math.min(slot.bars, Math.ceil((slot.end - slot.start) / BAND_SHOT_SEC)) : 0)
+        const onBars = scene.map((slot, k) => barCuts(slot, count(slot, k), music.downbeats))
         // a piece of a fight clip is one shot
-        const cutAt = scene.map((slot, k) => (slot.micro ? onBars[k]! : shotCuts(slot, shotCountFor(slot, beat, k === 0), music.downbeats, breaks)))
-        // no more shots than the beat has moments (#1290): the cuts that would repeat one are merged into longer shots
-        const withBreaks = beat.moments?.length
+        const cutAt = scene.map((slot, k) => (slot.micro ? onBars[k]! : shotCuts(slot, count(slot, k), music.downbeats, breaks)))
+        // no more shots than the beat has moments (#1290): the cuts that would repeat one are merged into longer shots - not for the
+        // band, whose shots are each one event of the music, not a moment of the story
+        const withBreaks = beat.moments?.length && !scene.some(band)
             ? mergeShots(
                   cutAt,
                   scene.map(slot => slot.end - slot.start),

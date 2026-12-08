@@ -97,6 +97,7 @@ function cutsOfClips(data: Project): Map<string, number[]> {
                 characters: data.cast.characters,
                 music,
                 propActivity: shotActivityOf(data),
+                bandParts: data.bandParts,
                 shotMoments: data.shotMoments,
             })
         } catch {

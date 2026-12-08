@@ -102,3 +102,20 @@ describe('a story beat', () => {
         expect(propActivityPerBeat({...base, beats: [{...beat, performance: true}], bandParts: {Bridge: false}}, propActivity).b1).toHaveLength(1)
     })
 })
+
+// #1429: in a part of the song with the band on screen a band shot runs about 4 s at most; elsewhere, and without players, the cuts stay
+describe('band shots in a band part', () => {
+    const long = [{id: 'slot-001', index: 0, section: 'Chorus', start: 0, end: 9.6, bars: 5, energy: 0.3, lyrics: []}]
+    const beats = [{...beat, moments: ['Gtr plays.']}]
+    const onBeat = {...base, slots: long, mapping: [{slotId: 'slot-001', beatId: 'b1'}], beats, music: {...music, downbeats: [0, 1.92, 3.84, 5.76, 7.68]}, propActivity: {guitar: [{start: 0, end: 20}]}}
+    test('are cut to about 4 s, whatever the moments of the beat', () => {
+        // one moment: merged into one shot (#1290) - a band shot is an event of the music, not a moment of the story
+        expect(clipCuts(onBeat).get('slot-001')).toHaveLength(1)
+        expect(clipCuts({...onBeat, bandParts: {Chorus: false}}).get('slot-001')).toHaveLength(1)
+        expect(clipCuts({...onBeat, bandParts: {Chorus: true}}).get('slot-001')).toHaveLength(3)
+    })
+    test('a beat without players keeps its cuts in a band part', () => {
+        const noBand = {...onBeat, characters: [band[0]!]}
+        expect(clipCuts({...noBand, bandParts: {Chorus: true}}).get('slot-001')).toEqual(clipCuts(noBand).get('slot-001')!)
+    })
+})

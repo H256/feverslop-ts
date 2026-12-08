@@ -537,3 +537,16 @@ describe('the rules a beat needs (#825)', () => {
         expect(planInstructionsFor(ALL_NEEDS)).toBe(planInstructions)
     })
 })
+
+// #1429: one player per band shot - who comes in, else who leads, else in turn
+describe('featuredPlayer', () => {
+    test('who comes in, else who leads, else in turn; nobody with fewer than two heard', async () => {
+        const {featuredPlayer} = await import('./shot-planner.ts')
+        const gtr = {characterId: 'gtr', activePerShot: [true, true, true]}
+        const drm = {characterId: 'drm', activePerShot: [false, true, true], howPerShot: [undefined, undefined, {leads: true}]}
+        expect(featuredPlayer([gtr, drm], 0)).toBeUndefined()
+        expect(featuredPlayer([gtr, drm], 1)).toBe('drm')
+        expect(featuredPlayer([gtr, {...drm, howPerShot: [undefined, undefined, undefined]}], 2)).toBe('gtr')
+        expect(featuredPlayer([{...gtr, howPerShot: [undefined, undefined, {leads: true}]}, {...drm, howPerShot: undefined}], 2)).toBe('gtr')
+    })
+})

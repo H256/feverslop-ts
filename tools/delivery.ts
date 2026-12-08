@@ -59,6 +59,7 @@ const predicted = (() => {
         characters: cast.characters,
         music,
         propActivity: shotActivityOf(data),
+        bandParts: data.bandParts,
         shotMoments: stored.shotMoments,
     })
     const result = applyRules(

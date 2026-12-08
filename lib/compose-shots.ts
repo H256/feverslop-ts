@@ -195,12 +195,16 @@ export function buildShots({
         // clip has (#1296: the villagers' woman as Narcissus' reflection)
         const placeOnly = !player && plan?.characters !== undefined && !plan.characters.length
         const singersInShot = player || placeOnly ? [] : planned?.length ? singersHeard.filter(s => planned.some(p => p.id === s.id)) : singersHeard
+        // a shot of the band playing shows the whole band of the clip (#1429): the others small at their places. A player only in the
+        // next shot faded in half-transparent at the edge of the running one, and the cut came late (silicon slot-033)
+        const bandShot = !player && planned.some(s => s.propStem && plan?.people?.[s.id]?.playing)
+        const backing = bandShot ? castSubjects.filter(s => s.propStem && !planned.includes(s)) : []
         const focus = player
             ? [player]
             : placeOnly
               ? []
               : planned?.length
-                ? planned
+                ? [...planned, ...backing]
                 : opensScene && j === 0
                   ? [...new Set([...singersInShot, ...castSubjects])]
                   : pickFocus(castSubjects, singersInShot, shotSequence.blockingCursor++, named)
@@ -240,7 +244,8 @@ export function buildShots({
             ],
             focus,
             // brought in by the camera line alone (#1426)
-            seen: seen.filter(id => !plan?.characters?.includes(id)),
+            seen: [...seen.filter(id => !plan?.characters?.includes(id)), ...backing.map(s => s.id)],
+            backing: backing.map(s => s.id),
             // whom the shot shows singing: a singer the plan shows from behind is in the picture, the line heard, not mouthed
             singers: singersInShot.filter(s => !plan?.people?.[s.id]?.faceHidden),
             moment,
@@ -463,7 +468,7 @@ export function buildShotTexts({
             if (s === crowd && onStage.length)
                 return `${who}, nearest to the camera, their backs to it, facing the band${spot ? ` - in their fixed place: ${spot}` : ''}`
             if (!p)
-                return `${who}, ${spot ? `${s.stationary ? `at the ${s.stationary}, ${playedFrom}` : 'in their fixed place'}: ${spot}` : 'in the frame'}${face}`
+                return `${who}, ${spot ? `${s.stationary ? `at the ${s.stationary}, ${playedFrom}` : 'in their fixed place'}: ${spot}` : 'in the frame'}${shot.backing.includes(s.id) ? ', small in the background, keeping the groove small' : ''}${face}`
             // experimental (#1250): a player who plays in the shot stands at their spot on the stage - the code says it, no check
             // asks; the planner's state then goes, it may name another place: "in their fixed place: at the dais, centre; standing at
             // the left walkway" drew the singer twice (#1421). Who does not play goes where the planner put them
@@ -514,7 +519,7 @@ export function buildShotTexts({
         // without an entry, a fixed place or a face to show, "in the frame" says nothing, and next to "is in it as well" it named
         // one person twice - the video model drew them twice (aus-draht-wird-haut, slot-023)
         const onlyInRest = (s: (typeof shot.focus)[number]) =>
-            unstaged.includes(s) && !s.companions.length && !shot.singers.includes(s) && !((s.stationary || s.isGroup) && placeSet?.spots[s.id])
+            unstaged.includes(s) && !s.companions.length && !shot.singers.includes(s) && !((s.stationary || s.isGroup || shot.seen.includes(s.id)) && placeSet?.spots[s.id])
         const framedList =
             crowd && onStage.length
                 ? [

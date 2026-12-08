@@ -151,6 +151,7 @@ export async function buildRequests(run: RequestsRun) {
         vocalPeaks,
         shotMoments: args['legacy-moments'] ? undefined : directedPlan.shotMoments,
         propActivity,
+        bandParts: project.data.bandParts,
         stemsAvailable: Boolean(stems),
         continuity: config.continuity,
         pinStartFrame: config.pinStartFrame || config.contextFrames > 0,
