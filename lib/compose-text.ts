@@ -1,4 +1,4 @@
-import {escapeRegExp} from './shot-plan.ts'
+import {escapeRegExp, the} from './shot-plan.ts'
 
 export const legacyNames = (c: {name: string; id: string}) => new RegExp(`\\b(?:${escapeRegExp(c.name)}|${escapeRegExp(c.id)})\\b`, 'gi')
 
@@ -56,7 +56,7 @@ export function normalizeLyric(line: string) {
  * A name with its article, once: the cast step names a place "the empty rooms" as readily as "Blackwood Forest", and "the " in front
  * of the first made every clip say "the the empty rooms" (#821). A name that brings an article keeps its own.
  */
-export const the = (name: string) => (/^(the|a|an)\s/i.test(name) ? name : `the ${name}`)
+export {the}
 export const joinAnd = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join(''))
 
 // how the clip puts a player at an instrument that stands in the place: the spot of the place says only where the
