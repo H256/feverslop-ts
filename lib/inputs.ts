@@ -131,9 +131,9 @@ export function stepUsed(step: StepName, dir: string, data: Project, config: Pro
         // made when the shots are planned: shots planned before the step existed keep the activity they were cut by
         case 'shotActivity':
             return config.alignLyrics && props.size > 0 && (data.shotActivity !== undefined || data.shotMoments === undefined)
-        // a band video's parts with the band on screen (#1414): asked when the shots are planned - shots planned before stay without it
+        // a band video's parts with the band on screen (#1414): asked before the beats (#1428) - beats written before stay without it
         case 'bandParts':
-            return config.alignLyrics && props.size > 0 && (data.bandParts !== undefined || data.shotMoments === undefined)
+            return config.alignLyrics && props.size > 0 && (data.bandParts !== undefined || data.beats === undefined)
         case 'props':
             return config.propPictures && (data.cast?.characters ?? []).some(c => c.prop)
         case 'singing':

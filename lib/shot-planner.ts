@@ -591,7 +591,13 @@ const MIN_LEAD_SEC = 4
  * quietest bar of the song, 1 = the loudest), whose instrument is heard over most of it and whose carries the part in it (a solo). The beats are spread evenly
  * over the song, so stretch n is about where beat n falls - the beats' intensity can follow the music.
  */
-export function musicStretches(music: Pick<MusicMap, 'durationSec' | 'downbeats' | 'barEnergy'>, count: number, players: Player[] = []): string[] {
+export function musicStretches(
+    music: Pick<MusicMap, 'durationSec' | 'downbeats' | 'barEnergy'>,
+    count: number,
+    players: Player[] = [],
+    // the parts of the song the band plays on screen in (#1428): a stretch mostly in one says so, a story stretch names no instrument
+    bandParts?: {sections: {label: string; start: number; end: number}[]; band: Record<string, boolean>},
+): string[] {
     const n = Math.max(1, count)
     return Array.from({length: n}, (_, i) => {
         const start = (i * music.durationSec) / n
@@ -600,15 +606,22 @@ export function musicStretches(music: Pick<MusicMap, 'durationSec' | 'downbeats'
         // a stretch shorter than a bar: the bar it lies in
         const nearest = music.downbeats.findLastIndex(t => t <= start)
         const energy = bars.length ? bars.reduce((sum, e) => sum + e, 0) / bars.length : (music.barEnergy[Math.max(0, nearest)] ?? 0)
-        const heard = players.filter(
+        const inBand = bandParts?.sections.reduce(
+            (sum, sec) => sum + (bandParts.band[sec.label] === false ? 0 : Math.max(0, Math.min(end, sec.end) - Math.max(start, sec.start))),
+            0,
+        )
+        const story = inBand !== undefined && inBand <= (end - start) / 2
+        const shown = story ? [] : players
+        const heard = shown.filter(
             p => p.ranges.reduce((sum, r) => sum + Math.max(0, Math.min(end, r.end) - Math.max(start, r.start)), 0) > (end - start) / 2,
         )
-        const leads = players.flatMap(p =>
+        const leads = shown.flatMap(p =>
             (p.leads ?? [])
                 .filter(r => r.end - r.start >= MIN_LEAD_SEC && r.start < end && r.end > start)
                 .map(r => `${p.name}'s ${p.prop} ${formatTime(Math.max(start, r.start))}-${formatTime(Math.min(end, r.end))}`),
         )
-        return `${formatTime(start)}-${formatTime(end)} loudness ${energy.toFixed(2)}${players.length ? ` · heard: ${heard.length ? heard.map(p => `${p.name}'s ${p.prop}`).join(', ') : 'none of the instruments'}` : ''}${leads.length ? ` · leads: ${leads.join(', ')}` : ''}`
+        const part = inBand === undefined ? '' : story ? ' · story, no instruments' : ' · band on screen'
+        return `${formatTime(start)}-${formatTime(end)} loudness ${energy.toFixed(2)}${part}${shown.length ? ` · heard: ${heard.length ? heard.map(p => `${p.name}'s ${p.prop}`).join(', ') : 'none of the instruments'}` : ''}${leads.length ? ` · leads: ${leads.join(', ')}` : ''}`
     })
 }
 
@@ -657,7 +670,7 @@ ${
         ? `
 The music along the way, in ${stretches.length} equal stretches - beat n falls about where stretch n is:
 ${stretches.join('\n')}
-The story's ups and downs follow the music: a beat's "intensity" is about the loudness where it falls, its climax goes where the music is loudest, and calm moments only where the music is quiet. The story winds down only where the music does - while the music is still loud near the end, the last beats are a last surge, not an aftermath.${stretches.some(s => s.includes(' · heard: ')) ? " Whoever's instrument is heard in a stretch plays it there: nobody lowers, rests, sets down or silences an instrument that is still heard." : ''}${stretches.some(s => s.includes(' · leads: ')) ? ' Where an instrument "leads", it carries the music there - a solo: the beat there is about its player playing it, in the middle of things, never a quiet or still moment of theirs.' : ''}
+The story's ups and downs follow the music: a beat's "intensity" is about the loudness where it falls, its climax goes where the music is loudest, and calm moments only where the music is quiet. The story winds down only where the music does - while the music is still loud near the end, the last beats are a last surge, not an aftermath.${stretches.some(s => s.includes(' · heard: ')) ? " Whoever's instrument is heard in a stretch plays it there: nobody lowers, rests, sets down or silences an instrument that is still heard." : ''}${stretches.some(s => s.includes(' · band on screen')) ? ' In a stretch marked "band on screen" the beat is the band performing, each player at their own place on the stage. In a stretch marked "story, no instruments" the story goes on away from the stage: nobody plays, holds or carries an instrument there.' : ''}${stretches.some(s => s.includes(' · leads: ')) ? ' Where an instrument "leads", it carries the music there - a solo: the beat there is about its player playing it, in the middle of things, never a quiet or still moment of theirs.' : ''}
 `
         : ''
 }

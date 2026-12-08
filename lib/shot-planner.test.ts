@@ -355,6 +355,17 @@ describe('musicStretches - the music along the way for the beats', () => {
         expect(band.input).not.toContain('"performance"')
         expect(JSON.stringify(band.schema)).not.toContain('"performance"')
     })
+    // #1428: the band parts are known before the beats - a story stretch names no instrument, a band stretch says so
+    test('each stretch says whether the band is on screen, a story stretch names no instrument', () => {
+        const players = [{name: 'Kael', prop: 'guitar', ranges: [{start: 0, end: 60}]}]
+        const parts = {sections: [{label: 'Verse', start: 0, end: 30}, {label: 'Chorus', start: 30, end: 60}], band: {Verse: false, Chorus: true}}
+        const stretches = musicStretches(music, 2, players, parts)
+        expect(stretches).toEqual(['0:00-0:30 loudness 0.20 · story, no instruments', "0:30-1:00 loudness 0.80 · band on screen · heard: Kael's guitar"])
+        const args = {durationSec: 60, beatCount: 2, locations: [{id: 'hall', name: 'Hall'}], lyrics: '', story: 'x', performance: ''}
+        const prompt = beatsPrompt({...args, characters: [{id: 'k', name: 'Kael', role: 'guitarist', prop: 'a guitar', propStem: 'guitar'}], stretches}).input
+        expect(prompt).toContain('nobody plays, holds or carries an instrument there')
+        expect(beatsPrompt({...args, characters: [], stretches: musicStretches(music, 2)}).input).not.toContain('band on screen')
+    })
     test('one line per stretch with its time and mean loudness', () => {
         expect(musicStretches(music, 2)).toEqual(['0:00-0:30 loudness 0.20', '0:30-1:00 loudness 0.80'])
     })

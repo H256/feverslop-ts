@@ -48,15 +48,15 @@ export const commandHelp: Record<string, Help> = {
         options: optionRows(planCommand),
         steps: [
             ['Song', 'songStyle, music, stems, instrumentStems, transcript, lyricsTiming, propActivity, shotActivity'],
-            ['Story', 'story, summary, cast, props (propPictures), singing, beats'],
+            ['Story', 'story, summary, cast, props (propPictures), singing, timeline, bandParts (where the band plays on screen), beats'],
             [
                 'Look',
                 'lookBrief, characterLooks, characterDescriptions, characterLookVariants, characterDescriptionVariants, locationLooks, locationDescriptions, locationAnchors, locationLayouts',
             ],
-            ['Cut', 'timeline, mapping'],
+            ['Cut', 'mapping'],
             [
                 'Shot planning',
-                'bandParts (where the band plays on screen), blocking (floor plan per beat), shotMoments (the shots, keeps the blocking), shotViews',
+                'blocking (floor plan per beat), shotMoments (the shots, keeps the blocking), shotViews',
             ],
             ['wan2gp', 'wan2gpPrompts (a short prompt per clip, only with renderEngine wan2gp)'],
         ],
