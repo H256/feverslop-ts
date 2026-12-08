@@ -278,6 +278,14 @@ export const idlePropPoses: Partial<Record<PropStem, Pose[]>> = {
         (prop, hands) => `keeps still at ${the(prop)}, ${hands} quiet on the keys`,
     ],
 }
+// The quiet of a player around their playing in a shot, as a pose: `ready` before an entry or between, `after` the last note -
+// the hands at rest, never "stops playing"
+export function restOf(stem: PropStem, prop: string, hands: string) {
+    if (stem === 'drums') return {ready: `the sticks are raised and still above ${the(prop)}`, after: `the last hit rings out, the sticks rest still above ${the(prop)}`}
+    if (stem === 'piano') return {ready: `the ${hands} rest still on the keys`, after: `the last chord rings out, the ${hands} rest still on the keys`}
+    return {ready: `the ${hands} rest still on the strings of ${the(prop)}`, after: `the last note rings out, the ${hands} rest flat on the strings`}
+}
+
 // How a player plays when the instrument is heard through the whole shot (#1250 comparison, form "F"): one calm, steady motion
 // split by what each hand (and foot) does. The planner's own words ran to "races the fretboard", "arms a blur above the kit" -
 // fast hands the video model draws as constant flailing; this calm form won against them in blind tests on two songs.
@@ -372,11 +380,16 @@ export function buildShotTexts({
                     const when = spans
                         ? spans.map(span => `from ${clipTime(span.start - slot.start)} to ${clipTime(span.end - slot.start)}`).join(' and ')
                         : 'through the whole shot'
+                    // the quiet said as a pose, never as "stops playing": the word "playing" in it was drawn as playing on. Before
+                    // an entry the player waits ready, after the last note they rest (the comparison of band videos, #1250)
+                    const rest = restOf(s.propStem!, s.prop!, s.hands)
+                    const before = spans && spans[0]!.start > start + 0.05
+                    const after = spans && spans[spans.length - 1]!.end < end - 0.05
                     const still = !spans
                         ? ''
                         : spans.length > 1
-                          ? ` - in between and outside these times ${the(s.prop!)} is held still`
-                          : ` - ${spans[0]!.start > start + 0.05 ? 'before and ' : ''}after that ${the(s.prop!)} is held still`
+                          ? ` - between and around these times ${rest.ready}`
+                          : `${before ? ` - before it ${rest.ready}` : ''}${after ? ` - after it ${rest.after}` : ''}`
                     return [
                         plays
                             ? `${named(s)} plays ${the(s.prop!)} ${when}: ${calm ? plays : labels.replace(plays, planTokens)}${still}.`

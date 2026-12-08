@@ -126,7 +126,7 @@ describe('audio tracks of a band', () => {
         expect(c.prompt).not.toContain('strums hard downstrokes')
         expect(c.prompt).toContain('<Subject 3>, Drm, plays the drum kit through the whole shot: a steady groove, split by limb:')
     })
-    test('an instrument heard for part of the shot plays only then - in the clip’s own time, held still after', () => {
+    test('an instrument heard for part of the shot plays only then - in the clip’s own time, at rest after', () => {
         expect(activeSpans({start: 0, end: 4}, [{start: 0, end: 1.3}])).toEqual([{start: 0, end: 1.3}])
         expect(activeSpans({start: 0, end: 4}, [{start: -2, end: 3.9}])).toBeUndefined()
         expect(activeSpans({start: 0, end: 4}, [{start: 5, end: 6}])).toBeUndefined()
@@ -165,9 +165,9 @@ describe('audio tracks of a band', () => {
                 },
             },
         })[0]!
-        expect(c.prompt).toContain('<Subject 2>, Gtr, plays the guitar from 00:00.000 to 00:01.300: strums a last chord - after that the guitar is held still.')
+        expect(c.prompt).toContain('<Subject 2>, Gtr, plays the guitar from 00:00.000 to 00:01.300: strums a last chord - after it the last note rings out, the hands rest flat on the strings.')
     })
-    test('an instrument heard at the start and the end of a shot plays then, and is held still between', () => {
+    test('an instrument heard at the start and the end of a shot plays then, and rests between', () => {
         const c = buildClipRequests({
             slots: [{id: 'slot-001', index: 0, section: 'Bridge', start: 10, end: 14, bars: 2, energy: 0.8, lyrics: []}],
             mapping: [{slotId: 'slot-001', beatId: 'b1'}],
@@ -201,7 +201,7 @@ describe('audio tracks of a band', () => {
             },
         })[0]!
         expect(c.prompt).toContain(
-            'plays the guitar from 00:00.000 to 00:00.500 and from 00:01.000 to 00:01.300: hits a chord - in between and outside these times the guitar is held still.',
+            'plays the guitar from 00:00.000 to 00:00.500 and from 00:01.000 to 00:01.300: hits a chord - between and around these times the hands rest still on the strings of the guitar.',
         )
     })
 
@@ -371,4 +371,13 @@ describe('audio tracks of a band', () => {
         const c = clip(['lead', 'gtr', 'bss', 'drm'], true)
         expect(c.assets.audio.map(a => a.stem)).toEqual(['vocals', 'mix-bass-guitar', 'drums'])
     })
+})
+
+// the quiet around a player's part said as a pose, never as "stops playing" (band-video comparison)
+test('before an entry and after the last note the player is at rest, said as a pose', async () => {
+    const {restOf} = await import('./compose-shots.ts')
+    expect(restOf('drums', 'drum kit', 'hands').ready).toBe('the sticks are raised and still above the drum kit')
+    expect(restOf('guitar', 'guitar', 'paws').after).toBe('the last note rings out, the paws rest flat on the strings')
+    for (const r of [restOf('drums', 'kit', 'hands'), restOf('piano', 'piano', 'hands'), restOf('bass', 'bass', 'hands')])
+        expect(`${r.ready} ${r.after}`).not.toMatch(/stop|play/)
 })
