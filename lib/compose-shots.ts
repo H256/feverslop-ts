@@ -289,6 +289,7 @@ interface ShotTextContext extends Pick<Input, 'clipPrompt' | 'locationAnchors' |
     slot: Slot
     planTokens: boolean
     placeSet: LocationSet | undefined
+    withLayout?: boolean
     framePicture: string | undefined
     vocalsTrack: ClipAudio['vocalsTrack']
     duration: number
@@ -301,6 +302,7 @@ export function buildShotTexts({
     slot,
     planTokens,
     placeSet,
+    withLayout,
     framePicture,
     vocalsTrack,
     duration,
@@ -503,7 +505,10 @@ export function buildShotTexts({
         const behind = locationAnchor
             ? alone
                 ? ` Behind ${shot.focus[0]!.label}, out of focus: ${locationAnchor}; no other person is in the frame.`
-                : ` Behind them: ${locationAnchor}.`
+                : withLayout
+                  ? // with the floor plan of the place in the clip, the anchor in every shot was said twice (shorter prompt)
+                    ''
+                  : ` Behind them: ${locationAnchor}.`
             : alone
               ? ' No other person is in the frame.'
               : ''
