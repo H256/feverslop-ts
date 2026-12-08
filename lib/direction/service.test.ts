@@ -753,3 +753,10 @@ test('a brief in your own words pins the shot, the cast written as {Name}, and s
     expect(readDirection(target).edits[0]!.brief).toBe('{A} waits for {B}, not for ABBA')
     expect(setDirectionEdits(target, {edits: [{id: 'g', scope: {kind: 'global'}, brief: 'everywhere'}]})).rejects.toThrow('one shot')
 })
+test('a project without project.json yet reads as nothing to direct (#1424)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'direction-'))
+    dirs.push(dir)
+    const view = readDirection({dir, kind: 'music', id: 'test'})
+    expect(view.shots).toEqual([])
+    expect(view.rules).toEqual([])
+})
