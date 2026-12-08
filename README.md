@@ -899,7 +899,7 @@ What happens, only when at least one character has a `propStem` **and** the lyri
    staccato chord between rests - stay in their shot. The planner's shots are counted from the same cuts; a beat
    planned before keeps the cuts it was planned with until `--redo=shotMoments`.
 
-4. **Band parts** (`bandParts`, #1414): when the shots are planned, one call says for each part of the song whether
+4. **Band parts** (`bandParts`, #1414, #1428): before the beats are written, one call says for each part of the song whether
    the band performs on screen there (choruses, instrumental, intro, ending) or the story goes on (verses, bridge).
    A shot in a story part has no players for steps 2-3, whatever its stems hold. The shot planning warns when somebody
    plays in more than half of the shots; `bun run beat-choice <id> <beat-id> --performance=band|story|default`

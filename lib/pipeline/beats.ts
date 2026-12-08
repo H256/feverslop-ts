@@ -18,6 +18,7 @@ import {playerStemPowers} from './stem-power.ts'
 import {leadSpans} from '../instrument-parts.ts'
 import {performanceRules} from './singers-choice.ts'
 import {textOf} from '../text.ts'
+import {bandPartsPrompt, readBandParts} from '../band-parts.ts'
 
 // The beats of a music video (index.ts steps 9-10, #841): the story broken into beats along the song, the looks and descriptions of
 // the members of a group, and the song cut into clips. The steps are the project's (project.step): cached, redone by --redo, the
@@ -41,6 +42,43 @@ type BeatsRun = {
 
 export async function planBeats(run: BeatsRun) {
     const {project, config, args, maxClipSec, music, lyrics, lyricSections, lyricsTiming, propActivity, singing, storyBase, cast} = run
+    ////////// CUTTING THE SONG INTO CLIPS
+    // switched alignLyrics on or off since the timeline was built
+    if (project.data.timeline && (project.data.timeline.aligned ?? false) !== Boolean(lyricsTiming)) project.invalidate('timeline')
+    const timeline = await project.step('timeline', '10 · CUTTING THE SONG INTO CLIPS', async () =>
+        buildTimeline(music, lyricSections, maxClipSec, lyricsTiming, config.vocalGap),
+    )
+    log.step(
+        'Clips',
+        `${timeline.slots.length} clips of ${timeline.barsPerSlot} bars (${((timeline.barsPerSlot * 240) / music.bpm).toFixed(1)}s) - max ${timeline.maxClipSec}s`,
+    )
+    if (timeline.aligned) {
+        log.step('Sections', styles.muted('from the lyrics timing (estimate from the audio in brackets)'))
+        timeline.sections.forEach((s, i) => {
+            const estimate = music.sections[i]
+            log.line(
+                `   ${styles.name(s.label.padEnd(12))} ${formatTime(s.start, true)} – ${formatTime(s.end, true)} ${styles.muted(estimate ? `(${formatTime(estimate.start, true)} – ${formatTime(estimate.end, true)})` : '')}`,
+            )
+        })
+        log.step('Sung in clips', `${timeline.slots.filter(s => s.vocals?.length).length} of ${timeline.slots.length}`)
+    }
+    ////////// WHERE THE BAND PLAYS ON SCREEN
+    // decided before the beats (#1428): a beat written without it put the band into a verse and a player off their spot in a chorus
+    const bandParts =
+        // beats written before stay as they are: a new step here would redo them
+        propActivity && cast.characters.some(c => c.propStem) && (project.data.bandParts !== undefined || project.data.beats === undefined)
+            ? await project.step('bandParts', '9 · WHERE THE BAND PLAYS ON SCREEN', async () => {
+                  const parts = readBandParts(await askJson(bandPartsPrompt(timeline.sections, lyrics)), timeline.sections)
+                  log.step(
+                      'Band on screen',
+                      Object.entries(parts)
+                          .map(([part, band]) => `${part} ${band ? 'band' : 'story'}`)
+                          .join(', '),
+                  )
+                  return parts
+              })
+            : undefined
+
     ////////// BREAKING THE STORY INTO BEATS
     // one beat per ~15 s of the song, so that no beat has to be stretched over far more clips than it has story for
     const beatCount = Math.max(6, Math.round(music.durationSec / 15))
@@ -80,7 +118,7 @@ export async function planBeats(run: BeatsRun) {
                     ranges: propActivity![c.propStem]!,
                     ...(leads[c.propStem] ? {leads: leads[c.propStem]} : {}),
                 }))
-                const stretches = musicStretches(music, beatCount, players)
+                const stretches = musicStretches(music, beatCount, players, bandParts && {sections: timeline.sections, band: bandParts})
                 const askBeats = () =>
                     askJson<{beats: Omit<StoryBeat, 'id' | 'order'>[]}>(
                         beatsPrompt({
@@ -182,27 +220,7 @@ export async function planBeats(run: BeatsRun) {
         },
     )
 
-    ////////// CUTTING THE SONG INTO CLIPS
-    // switched alignLyrics on or off since the timeline was built
-    if (project.data.timeline && (project.data.timeline.aligned ?? false) !== Boolean(lyricsTiming)) project.invalidate('timeline')
-    const timeline = await project.step('timeline', '10 · CUTTING THE SONG INTO CLIPS', async () =>
-        buildTimeline(music, lyricSections, maxClipSec, lyricsTiming, config.vocalGap),
-    )
-    log.step(
-        'Clips',
-        `${timeline.slots.length} clips of ${timeline.barsPerSlot} bars (${((timeline.barsPerSlot * 240) / music.bpm).toFixed(1)}s) - max ${timeline.maxClipSec}s`,
-    )
-    if (timeline.aligned) {
-        log.step('Sections', styles.muted('from the lyrics timing (estimate from the audio in brackets)'))
-        timeline.sections.forEach((s, i) => {
-            const estimate = music.sections[i]
-            log.line(
-                `   ${styles.name(s.label.padEnd(12))} ${formatTime(s.start, true)} – ${formatTime(s.end, true)} ${styles.muted(estimate ? `(${formatTime(estimate.start, true)} – ${formatTime(estimate.end, true)})` : '')}`,
-            )
-        })
-        log.step('Sung in clips', `${timeline.slots.filter(s => s.vocals?.length).length} of ${timeline.slots.length}`)
-    }
-    return {beats, timeline}
+    return {beats, timeline, bandParts}
 }
 
 /** Whether the looks of a group before the redo start with the ones asked so far - then the next one was asked from the same input. */

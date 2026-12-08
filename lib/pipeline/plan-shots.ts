@@ -1,5 +1,4 @@
 import {bandShare} from '../beat-choices.ts'
-import {bandPartsPrompt, readBandParts} from '../band-parts.ts'
 import {applyDelivery, chosenDelivery, measure, proposeDelivery, readDelivery, writeDelivery} from '../delivery.ts'
 import {beatSpots, editedShots} from '../delivery-plan.ts'
 import {breakCuts, clipCuts, countShotsPerBeat, propActivityPerBeat, shotsOfClips, singingPerBeat} from '../compose.ts'
@@ -258,20 +257,8 @@ export async function planShots(run: ShotRun) {
             propActivity && cast.characters.some(c => c.propStem)
                 ? await playerStemPowers(project.dir, {...project.data.stems, ...project.data.instrumentStems}, [...STEM_NAMES], music)
                 : undefined
-        // where the band plays on screen (#1414): one call per song, read for each shot by the part its clip lies in
-        const bandParts =
-            propActivity && cast.characters.some(c => c.propStem)
-                ? await project.step('bandParts', '11 · WHERE THE BAND PLAYS ON SCREEN', async () => {
-                      const parts = readBandParts(await askJson(bandPartsPrompt(timeline.sections, lyrics)), timeline.sections)
-                      log.step(
-                          'Band on screen',
-                          Object.entries(parts)
-                              .map(([part, band]) => `${part} ${band ? 'band' : 'story'}`)
-                              .join(', '),
-                      )
-                      return parts
-                  })
-                : undefined
+        // where the band plays on screen (#1414), decided before the beats (#1428)
+        const bandParts = project.data.bandParts
         const beatProps = propActivity ? propActivityPerBeat({...cutsInput, singing, bandParts}, propActivity, stemPowers) : undefined
         const beatSinging = singingPerBeat({...cutsInput, singing, lyricsTiming})
         const shotCounts = countShotsPerBeat(cutsInput)

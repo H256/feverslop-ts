@@ -290,7 +290,7 @@ const dependsOn: Record<StepName, StepName[]> = {
     // the singers get a place on the stage of their own
     locationLayouts: ['locationLooks', 'locationDescriptions', 'cast', 'singing'],
     // the loudness and the instruments heard along the song (musicStretches) shape the story's curve
-    beats: ['story', 'cast', 'singing', 'music', 'lyricsTiming', 'propActivity'],
+    beats: ['story', 'cast', 'singing', 'music', 'lyricsTiming', 'propActivity', 'bandParts'],
     timeline: ['music', 'lyricsTiming'],
     mapping: ['beats', 'timeline'],
     bandParts: ['timeline', 'cast'],
