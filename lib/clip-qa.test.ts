@@ -132,3 +132,14 @@ describe('the best take of a clip (#405)', () => {
         removeHeld(dir)
     })
 })
+
+test('a frame repeated inside a move, three times in a clip, is a stutter - said, not rendered again', async () => {
+    const {isHard} = await import('./clip-qa.ts')
+    const stats: FrameStats[] = Array.from({length: 96}, () => ({mean: 80, peak: 200, diff: 3}))
+    for (const n of [20, 50, 80]) stats[n] = {mean: 80, peak: 200, diff: 0}
+    const found = findProblems(stats, 24)
+    expect(found).toEqual([{kind: 'stutter', at: 20 / 24, seconds: 3 / 24}])
+    expect(isHard(found[0]!)).toBe(false)
+    stats[80] = {mean: 80, peak: 200, diff: 3}
+    expect(findProblems(stats, 24)).toEqual([])
+})
