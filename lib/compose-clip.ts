@@ -55,11 +55,13 @@ export class ClipBuilder {
             lookBrief,
             language,
             singing,
-            propActivity,
+            propActivity: heard,
             stemsAvailable,
             pinStartFrame,
             contextFrames,
         } = input
+        // a story part of a band video (#1414): nobody plays on screen, whatever the stems hold - the shot texts said so only in the plan (#1446)
+        const propActivity = (beat.performance ?? input.bandParts?.[slot.section] !== false) ? heard : undefined
         const location = locations.find(l => l.id === beat.locationId)
 
         const placeLayout = location && locationLayouts?.[location.id]?.layout
