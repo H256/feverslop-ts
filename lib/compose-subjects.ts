@@ -121,7 +121,7 @@ export function buildSubjects({
             playingForm: c.playingForm,
             // a prop that stands in a place (a drum kit) is not in the picture: the picture shows the player standing
             // with what they hold of it - a model given only that drew the player twice, at the kit and standing (#327)
-            stationary: c.propCarried === false && c.prop ? c.prop : undefined,
+            stationary: c.propCarried === false && c.prop ? c.prop.replace(/^(a|an|the) +/i, '') : undefined,
             // the subject of the character's prop picture (config.propPictures), and on that one the subject of its owner
             propLabel: undefined as string | undefined,
             owner: undefined as string | undefined,
