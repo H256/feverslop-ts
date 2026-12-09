@@ -230,6 +230,29 @@ describe('audio tracks of a band', () => {
         expect(c.prompt.match(/is only ever at the/g)).toHaveLength(1)
     })
 
+    test('in a story part of a band video nobody plays on screen, whatever the stems hold (#1446)', () => {
+        const kit: Character = {id: 'drm', name: 'Drm', role: 'drummer', prop: 'drum kit', propStem: 'drums', propCarried: false, propInHand: 'drumsticks'}
+        const request = (bandParts: Record<string, boolean>) =>
+            buildClipRequests({
+                slots: [{id: 'slot-001', index: 0, section: 'Verse', start: 0, end: 4, bars: 2, energy: 0.8, lyrics: []}],
+                mapping: [{slotId: 'slot-001', beatId: 'b1'}],
+                beats: [{...beat, characterIds: ['gtr', 'drm']}],
+                characters: [band[1]!, kit],
+                locations: [{id: 'clearing', name: 'Stage'}],
+                characterDescriptions: {},
+                locationDescriptions: {},
+                lookBrief: '',
+                music: {bpm: 120, durationSec: 4, downbeats: [0, 2], barEnergy: [0.8, 0.8], sections: []},
+                language: 'English',
+                stemsAvailable: true,
+                propActivity: {guitar: [{start: 0, end: 4}], drums: [{start: 0, end: 4}]},
+                shotMoments: {b1: {shots: [{action: 'They talk.', characters: ['gtr', 'drm']}]}},
+                bandParts,
+            })[0]!.prompt
+        expect(request({Verse: true})).toContain('plays the guitar through')
+        expect(request({Verse: false})).not.toContain('plays the guitar through')
+    })
+
     test('the track definitions keep a silent stretch in the middle of a clip - the band does not play through it (#325)', () => {
         // tides slot-025: an a-cappella line of the bridge, the band heard only at the start and the end of the clip
         const c = buildClipRequests({
