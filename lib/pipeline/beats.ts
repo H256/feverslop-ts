@@ -45,7 +45,7 @@ export async function planBeats(run: BeatsRun) {
     ////////// CUTTING THE SONG INTO CLIPS
     // switched alignLyrics on or off since the timeline was built
     if (project.data.timeline && (project.data.timeline.aligned ?? false) !== Boolean(lyricsTiming)) project.invalidate('timeline')
-    const timeline = await project.step('timeline', '10 · CUTTING THE SONG INTO CLIPS', async () =>
+    const timeline = await project.step('timeline', '9 · CUTTING THE SONG INTO CLIPS', async () =>
         buildTimeline(music, lyricSections, maxClipSec, lyricsTiming, config.vocalGap),
     )
     log.step(
@@ -67,7 +67,7 @@ export async function planBeats(run: BeatsRun) {
     const bandParts =
         // beats written before stay as they are: a new step here would redo them
         propActivity && cast.characters.some(c => c.propStem) && (project.data.bandParts !== undefined || project.data.beats === undefined)
-            ? await project.step('bandParts', '9 · WHERE THE BAND PLAYS ON SCREEN', async () => {
+            ? await project.step('bandParts', '9a · WHERE THE BAND PLAYS ON SCREEN', async () => {
                   const parts = readBandParts(await askJson(bandPartsPrompt(timeline.sections, lyrics)), timeline.sections)
                   log.step(
                       'Band on screen',
@@ -89,7 +89,7 @@ export async function planBeats(run: BeatsRun) {
         args.review,
         'beats',
         () =>
-            project.step('beats', '9 · BREAKING THE STORY INTO BEATS', async () => {
+            project.step('beats', '9b · BREAKING THE STORY INTO BEATS', async () => {
                 // what the beats must do so the singers can be lip-synced - the singers are on screen until the last sung word
                 const performance = `${singing ? performanceRules(singing, {cast, lyricSections}) : ''}
     ${
