@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, test} from 'bun:test'
 import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {songFileOf} from './inputs.ts'
+import {ownSongOf, songFileOf} from './inputs.ts'
 
 describe('songFileOf', () => {
     let dir: string
@@ -14,6 +14,16 @@ describe('songFileOf', () => {
         mkdirSync(join(dir, 'input'))
     })
     afterEach(() => removeHeld(dir))
+
+    test('a song put in by hand is the own one, a generated one is not', () => {
+        expect(ownSongOf(dir)).toBeUndefined()
+        writeFileSync(song('song.mp3'), '')
+        expect(ownSongOf(dir)).toBe(song('song.mp3'))
+        writeFileSync(song('song.wav'), '')
+        expect(ownSongOf(dir)).toBe(song('song.wav'))
+        writeFileSync(song('song.wav.json'), '{}')
+        expect(ownSongOf(dir)).toBeUndefined()
+    })
 
     test('song.wav when there is no song yet', () => {
         expect(songFileOf(dir)).toBe(song('song.wav'))

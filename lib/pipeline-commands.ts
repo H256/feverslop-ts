@@ -70,7 +70,7 @@ export const planCommand = {
             'slot-001',
             {
                 shown: 'song,images,videos,final|all',
-                help: 'Also render: the song, the pictures, the clips, the final video. all = images, videos and final - never the song: --render=song makes a new one and is asked for by name',
+                help: 'Also render: the song, the pictures, the clips, the final video. all = images, videos and final - never the song: --render=song makes a new one and is asked for by name; alone, the run stops after it, and a song you put in yourself is kept',
             },
             'With --dry-run: what it would do as JSON - the reasons, the steps made again, the beats planned again, the renders',
         ),
