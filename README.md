@@ -900,7 +900,7 @@ What happens, only when at least one character has a `propStem` **and** the lyri
    planned before keeps the cuts it was planned with until `--redo=shotMoments`.
 
 4. **Band parts** (`bandParts`, #1414, #1428): before the beats are written, one call says for each part of the song whether
-   the band performs on screen there (choruses, instrumental, intro, ending) or the story goes on (verses, bridge).
+   the band performs on screen there (only choruses, solos, instrumental breaks) or the story goes on (everything else, intro and ending too).
    A shot in a story part has no players for steps 2-3, whatever its stems hold. The shot planning warns when somebody
    plays in more than half of the shots; `bun run beat-choice <id> <beat-id> --performance=band|story|default`
    overrides a whole beat (`beat-choices.json`, see [docs/direction.md](docs/direction.md#band-beats-and-story-beats)).

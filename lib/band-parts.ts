@@ -19,7 +19,7 @@ export function bandPartsPrompt(sections: MusicSection[], lyrics: string): AskOp
         reasoning: 'none',
         temperature: 0.2,
         instructions: 'You are a music video director. Answer only with JSON.',
-        input: `A music video of a band alternates between the band performing on screen and a story told in pictures, where nobody plays an instrument. A band on screen all through is monotonous. Say for each part of the song whether the band performs on screen there (true) - the choruses, instrumental parts and solos, as a rule also the intro and the ending - or the story goes on (false) - the verses and as a rule the bridge. The loudness (0 quietest, 1 loudest of the song) and the lyrics may help where a name does not say it.
+        input: `A music video of a band alternates between the band performing on screen and a story told in pictures, where nobody plays an instrument. A band on screen all through is monotonous. Say for each part of the song whether the band performs on screen there (true) - only the choruses, the solos and the instrumental breaks between sung parts - or the story goes on (false) - everything else: the intro, the verses, the pre-chorus, the bridge and the ending. The story carries the video; the band is the lift of the loud parts. The loudness (0 quietest, 1 loudest of the song) and the lyrics may help where a name does not say it.
 
 Parts of the song:
 ${lines.join('\n')}
