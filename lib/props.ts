@@ -13,9 +13,13 @@ export type Prop = {id: string; name: string; description: string}
  * and nothing else is in it: a hand or a place in it would be drawn into every clip that has the prop.
  */
 export function propPicturePrompt(prop: Prop, lookBrief = '') {
-    const style = styleOpening(lookBrief)
+    // only the medium of the look's first sentence: what follows its colon or dash is the world ("...sci-fi: a ninety-floor
+    // tower ... cathedral"), and a cluttered prop picture made H3 borrow another prop's clean one (silicon, 2026-12-08)
+    const opening = styleOpening(lookBrief)
+    const style = opening.split(/\s*(?::|;|\s[—–-]\s)\s*/)[0]!.replace(/[.,\s]+$/, '')
+    const styled = style ? `${style}.` : ''
     const description = withArticle(prop.description.replace(/[.]+$/, ''))
-    const subject = style ? `${style} A reference picture of ${description}` : `A studio product photograph of ${description}`
+    const subject = style ? `${styled} A reference picture of ${description}` : `A studio product photograph of ${description}`
     const backdrop = style ? 'a plain backdrop in that style' : 'a plain seamless neutral grey backdrop, even soft light from every side'
     return `${subject}. The ${prop.name} alone, whole and centred, on ${backdrop}, sharp focus. Nothing else in the picture: no hands, no people, no other objects, no text.`
 }

@@ -118,3 +118,13 @@ test('the picture of a prop whose words have no article gets one (#944)', () => 
     expect(withArticle('her bass')).toBe('her bass')
     expect(withArticle('bass guitar')).toBe('a bass guitar')
 })
+
+test('a prop picture takes the medium of the look, not its world', async () => {
+    const {propPicturePrompt} = await import('./props.ts')
+    const prompt = propPicturePrompt(
+        {id: 'g', name: 'guitar', description: 'a black electric guitar'} as never,
+        'Live action shot on 35mm anamorphic film, gothic horror sci-fi: a ninety-floor tower of copper conduit. Palette: green.',
+    )
+    expect(prompt.startsWith('Live action shot on 35mm anamorphic film, gothic horror sci-fi. A reference picture of a black electric guitar')).toBe(true)
+    expect(prompt).not.toContain('tower')
+})
