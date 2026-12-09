@@ -401,9 +401,13 @@ Without `input/song.wav`, `--render=song` writes it from `input/idea.txt` - or f
    the maximum length: the song is cut off there, whatever is left of the lyrics - a song that is shorter ends by itself.
    Set it high enough for the lyrics, or leave it at `-1`.
 
-Once `input/song.wav` exists, `--render=song` renders it again only when the lyrics or the style changed in this run.
-To get a new song: edit `music-style.txt` or `lyrics.txt` (or delete `lyrics.txt` for new lyrics) and run
-`--render=song` again. Without `idea.txt` and `lyrics.txt`, `song.wav` must be supplied by hand.
+`--render=song` on its own stops after the song, so that you can listen to it; the next run (`bun index.ts <id>`) plans
+from it. With other render targets (`--render=song,images,videos,final`) the run goes on.
+
+A generated `input/song.wav` (it has `song.wav.json` next to it) is rendered again only when the lyrics or the style
+changed. A song you put into `input/` yourself is never replaced. To get a new song: edit `music-style.txt` or
+`lyrics.txt` (or delete `lyrics.txt` for new lyrics) and run `--render=song` again - for a song of your own, move it
+out of `input/` first. Without `idea.txt` and `lyrics.txt`, `song.wav` must be supplied by hand.
 
 ### Style
 

@@ -46,7 +46,7 @@ import {loadSettings} from './lib/settings.ts'
 import {listProjects, projectExists, validProjectId} from './lib/project-setup.ts'
 import * as clack from '@clack/prompts'
 import {pictureProp, propMissing} from './lib/prop-check.ts'
-import {continuityImpact, lostStems, prepareContinuityReplan, projectInputs, songFileOf, readInputFile} from './lib/inputs.ts'
+import {continuityImpact, lostStems, ownSongOf, prepareContinuityReplan, projectInputs, songFileOf, readInputFile} from './lib/inputs.ts'
 import {reviewed} from './lib/review.ts'
 import {stopAfter} from './lib/stages.ts'
 import {castFromLibrary, copyKey, finishCastingTexts} from './lib/casting.ts'
@@ -246,7 +246,11 @@ const generatedSongFile = project.input('song.wav')
 const idea = await readInput('idea.txt')
 const musicStyleInput = await readInput('music-style.txt')
 const lyricsBeforeSong = await readInput('lyrics.txt')
-if (render.has('song')) {
+// the style written for the song in this run
+let songStyleWritten: string | undefined
+const ownSong = render.has('song') ? ownSongOf(project.dir) : undefined
+if (ownSong) log.warn(`${ownSong} is your own song - it is kept. To have one generated, move it out of input/ and run --render=song again`)
+else if (render.has('song')) {
     // lyrics of your own are set to music as they are - an idea is only needed to have the LLM write them
     if (!idea && !lyricsBeforeSong) throw new Error('--render=song needs a song idea in input/idea.txt or lyrics of your own in input/lyrics.txt')
 
@@ -276,6 +280,7 @@ if (render.has('song')) {
         ask(songStylePrompt(songLyrics, musicStyleInput, language, config.singerVoice)),
     )
     log.box('Style', songStyle)
+    songStyleWritten = songStyle
     if (!existsSync(project.input('music-style.txt'))) await Bun.write(project.input('music-style.txt'), songStyle)
 
     // AUDIO - only rendered again if the lyrics or the style actually changed this run, or there is none yet
@@ -340,6 +345,18 @@ if (changedContinuityBeats.length && !fullReplan) {
     log.step('Changed continuity', styles.muted(`replanning the blocking and shots of ${changedContinuityBeats.join(', ')}`))
 }
 await project.syncInputs(trackedInputs)
+// the style was written from these inputs in this run: the sync above took it for the old one and dropped it, and the next
+// --render=song would have rendered the song again
+if (songStyleWritten !== undefined) {
+    project.data.songStyle = songStyleWritten
+    await project.save()
+}
+// the song alone is a run of its own: it is listened to before anything is planned from it
+if (render.size === 1 && render.has('song') && !exportFormats.length) {
+    log.info(`${styles.label('▸ Stopped')} ${styles.muted('after the song - listen to it, the next run plans from it')}`)
+    log.next(`bun index.ts ${projectId}`)
+    process.exit(0)
+}
 // the sections are named after the lyrics tags; a stem file that is gone is separated again - the same rules as the dry run's
 if (sectionsChanged(project.data.music, lyricSections)) project.invalidate('music')
 for (const step of lostStems(project)) project.invalidate(step)

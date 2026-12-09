@@ -28,6 +28,15 @@ export function songFileOf(dir: string) {
     return existsSync(wav) ? wav : existsSync(mp3) ? mp3 : existsSync(flac) ? flac : wav
 }
 
+/**
+ * The song put into input/ by hand, undefined when there is none: --render=song never replaces it. A song it generated has
+ * input/song.wav.json next to it (lib/render/clips.ts).
+ */
+export function ownSongOf(dir: string): string | undefined {
+    const file = songFileOf(dir)
+    return existsSync(file) && !(file.endsWith('.wav') && existsSync(`${file}.json`)) ? file : undefined
+}
+
 /** The look as an input: its id and texts - '' without one. A look that is gone is told apart from none. */
 export async function lookInput(id: string): Promise<string> {
     if (!id) return ''
