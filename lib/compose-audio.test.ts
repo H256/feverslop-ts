@@ -206,7 +206,7 @@ describe('audio tracks of a band', () => {
     })
 
     test('a player of a prop that stands in a place is only ever at it - one person, not also the standing figure of the picture (#327)', () => {
-        const kit: Character = {id: 'drm', name: 'Drm', role: 'drummer', prop: 'drum kit', propStem: 'drums', propCarried: false, propInHand: 'drumsticks'}
+        const kit: Character = {id: 'drm', name: 'Drm', role: 'drummer', prop: 'a drum kit', propStem: 'drums', propCarried: false, propInHand: 'drumsticks'}
         const c = buildClipRequests({
             slots: [{id: 'slot-001', index: 0, section: 'Chorus', start: 0, end: 4, bars: 2, energy: 0.8, lyrics: []}],
             mapping: [{slotId: 'slot-001', beatId: 'b1'}],
