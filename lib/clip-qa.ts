@@ -17,10 +17,11 @@ export type FrameStats = {mean: number; peak: number; diff: number; sharp?: numb
 // content: a fault the vision model saw (lib/clip-content.ts, config contentCheck) - `why` says what
 // smear, still: said, never a reason to render again - the thresholds are not proven. face, silent: the vision model's, of the
 // performer (lib/checks/performer.ts, config performerCheck)
-type FindingKind = 'black' | 'frozen' | 'cut' | 'content' | 'smear' | 'still' | 'face' | 'silent'
+// stutter: said, never a reason to render again - frame interpolation (finalFps) smooths it
+type FindingKind = 'black' | 'frozen' | 'cut' | 'content' | 'smear' | 'still' | 'stutter' | 'face' | 'silent'
 export type Finding = {kind: FindingKind; at: number; seconds: number; why?: string}
 /** The findings worth another render. */
-export const isHard = (f: Finding) => f.kind !== 'cut' && f.kind !== 'smear' && f.kind !== 'still'
+export const isHard = (f: Finding) => f.kind !== 'cut' && f.kind !== 'smear' && f.kind !== 'still' && f.kind !== 'stutter'
 
 /** The thresholds, on 8-bit grey values. Start values from #405, checked against our own clips (see the PR). */
 export const QA = {
@@ -33,6 +34,9 @@ export const QA = {
     // almost still: nowhere frozen, but over the whole clip hardly anything moves
     // 0.7 marked 7 of 62 clips of a dim project, all with slow movement in them: only a clip near the frozen threshold throughout
     still: {diff: 0.3, seconds: 3, mean: 16},
+    // stutter: a frame repeated in the middle of a move - no change to the frame before while the frames around it move; this
+    // often in one clip. Start values, not proven on our clips
+    stutter: {diff: 0.25, moving: 1.5, times: 3, mean: 16},
     // the model does not cut on the frame: a jump this near a cut the plan has is that cut
     planned: 0.6,
 }
@@ -109,7 +113,19 @@ export function findProblems(stats: FrameStats[], fps: number, cuts: number[] = 
         !frozen.length && length >= QA.still.seconds && typical < QA.still.diff && median(stats.map(s => s.mean)) >= QA.still.mean
             ? [{kind: 'still' as const, at: 0, seconds: length}]
             : []
-    return [...black, ...frozen, ...cut, ...smear, ...still].sort((a, b) => a.at - b.at)
+    // a repeated frame inside a move: the picture jerks, then catches up
+    const repeated = stats.flatMap((s, n) =>
+        n > 0 &&
+        n < stats.length - 1 &&
+        s.mean >= QA.stutter.mean &&
+        s.diff < QA.stutter.diff &&
+        stats[n - 1]!.diff >= QA.stutter.moving &&
+        stats[n + 1]!.diff >= QA.stutter.moving
+            ? [n / fps]
+            : [],
+    )
+    const stutter = repeated.length >= QA.stutter.times ? [{kind: 'stutter' as const, at: repeated[0]!, seconds: repeated.length / fps}] : []
+    return [...black, ...frozen, ...cut, ...smear, ...still, ...stutter].sort((a, b) => a.at - b.at)
 }
 
 /** How bad a take is: every finding counts 10, and its length in seconds on top - the better of two takes has the lower score. */
@@ -178,6 +194,8 @@ const describeOne = (f: Finding): string => {
             return `a long smear ${span}`
         case 'still':
             return 'almost still'
+        case 'stutter':
+            return `a stutter from ${f.at.toFixed(1)} s (repeated frames in a move; finalFps smooths them)`
         default:
             return `${f.kind} ${span}`
     }
