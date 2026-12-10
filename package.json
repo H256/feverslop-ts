@@ -13,6 +13,7 @@
         "story": "bun tools/story.ts",
         "cast": "bun tools/cast.ts",
         "look": "bun tools/look.ts",
+        "rests": "bun tools/rests.ts",
         "config": "bun tools/config.ts",
         "casting": "bun tools/casting.ts",
         "direction": "bun tools/direction.ts",
