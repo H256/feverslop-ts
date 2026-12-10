@@ -230,6 +230,16 @@ describe('the cast by hand', () => {
         expect(data.locationLooks).toEqual({deck: 'd', tower: 't'})
         expect(data.locationLayouts).toBeDefined()
         expect(data.lookBrief).toBe('grainy 16 mm')
+    })
+    test('a role played by a library asset keeps its look and description when its name or role changes', () => {
+        const data = lookStage()
+        data.castingCopies = {'character:mara': {library: 'mara-v2', fingerprint: 'f'}}
+        const looks = structuredClone(data.characterLooks)
+        const wanted = change(data)
+        wanted.characters[0] = {...wanted.characters[0]!, name: 'Simon', role: 'a man who plays the guitar'}
+        const result = applyCast('music', data, wanted)
+        expect(result.remade).toEqual([])
+        expect(data.characterLooks).toEqual(looks)
         expect(data.instrumentStems).toBeDefined()
         expect(data.story).toBe('Mara rows out to the lighthouse.')
     })
