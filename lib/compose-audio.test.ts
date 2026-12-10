@@ -128,7 +128,9 @@ describe('audio tracks of a band', () => {
                 drm: {state: 'behind the kit', motion: 'sways', playing: true},
             },
         })
-        expect(c.prompt).toContain('<Subject 2>, Gtr, plays the guitar through the whole shot: short down-strokes near the bridge, the fretting hand holding one position, the head nodding, in time with <Audio 1>.')
+        expect(c.prompt).toContain(
+            '<Subject 2>, Gtr, plays the guitar through the whole shot: short down-strokes near the bridge, the fretting hand holding one position, the head nodding, in time with <Audio 1>.',
+        )
         expect(c.prompt).not.toContain('strums hard downstrokes')
         expect(c.prompt).toContain('<Subject 3>, Drm, plays the drum kit through the whole shot: a steady groove, split by limb:')
     })
@@ -171,7 +173,9 @@ describe('audio tracks of a band', () => {
                 },
             },
         })[0]!
-        expect(c.prompt).toContain('<Subject 2>, Gtr, plays the guitar from 00:00.000 to 00:01.300: strums a last chord - after it the last note rings out, the hands rest flat on the strings.')
+        expect(c.prompt).toContain(
+            '<Subject 2>, Gtr, plays the guitar from 00:00.000 to 00:01.300: strums a last chord - after it the last note rings out, the hands rest flat on the strings.',
+        )
     })
     test('an instrument heard at the start and the end of a shot plays then, and rests between', () => {
         const c = buildClipRequests({

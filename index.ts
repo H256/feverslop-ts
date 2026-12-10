@@ -748,7 +748,6 @@ const {clipSlots, mapping, locationView, directedPlan, shotViews} = await planSh
     music,
     timeline,
     lyricsTiming,
-    lyrics,
     propActivity: shotActivity,
     singing,
     beats,

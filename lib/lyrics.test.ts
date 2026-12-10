@@ -323,7 +323,8 @@ describe('lyrics without spaces (#977)', () => {
 
 describe('withoutNoteLines', () => {
     test('drops the lines that are only a performance note, keeps the sung ones and the sections', () => {
-        const lyrics = '[Chorus]\n(Orchestra plays with maximum energy)\n(Male voice with guttural growls)\nI am Lyra (oh)\n[Bridge]\n(Strings)\n[Low vocals]\nBreak the cycle'
+        const lyrics =
+            '[Chorus]\n(Orchestra plays with maximum energy)\n(Male voice with guttural growls)\nI am Lyra (oh)\n[Bridge]\n(Strings)\n[Low vocals]\nBreak the cycle'
         const plain = withoutNoteLines(lyrics)
         expect(plain).not.toContain('Orchestra')
         expect(plain).toContain('I am Lyra (oh)')

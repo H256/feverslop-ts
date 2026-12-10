@@ -42,9 +42,7 @@ const cut = (ranges: Range[], rest: Range) =>
 
 /** The activity with the pauses cut out of the stems they name. */
 export function withoutRests(activity: PropActivity, rests: PropActivity): PropActivity {
-    return Object.fromEntries(
-        Object.entries(activity).map(([stem, ranges]) => [stem, (rests[stem as PropStem] ?? []).reduce(cut, ranges!)]),
-    ) as PropActivity
+    return Object.fromEntries(Object.entries(activity).map(([stem, ranges]) => [stem, (rests[stem as PropStem] ?? []).reduce(cut, ranges!)])) as PropActivity
 }
 
 export const restsFile = (dir: string) => join(dir, 'input', RESTS_FILE)

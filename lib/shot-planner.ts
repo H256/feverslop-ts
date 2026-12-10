@@ -628,9 +628,7 @@ export function musicStretches(
         )
         const story = inBand !== undefined && inBand <= (end - start) / 2
         const shown = story ? [] : players
-        const heard = shown.filter(
-            p => p.ranges.reduce((sum, r) => sum + Math.max(0, Math.min(end, r.end) - Math.max(start, r.start)), 0) > (end - start) / 2,
-        )
+        const heard = shown.filter(p => p.ranges.reduce((sum, r) => sum + Math.max(0, Math.min(end, r.end) - Math.max(start, r.start)), 0) > (end - start) / 2)
         const leads = shown.flatMap(p =>
             (p.leads ?? [])
                 .filter(r => r.end - r.start >= MIN_LEAD_SEC && r.start < end && r.end > start)

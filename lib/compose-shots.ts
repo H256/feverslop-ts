@@ -281,7 +281,8 @@ export const idlePropPoses: Partial<Record<PropStem, Pose[]>> = {
 // The quiet of a player around their playing in a shot, as a pose: `ready` before an entry or between, `after` the last note -
 // the hands at rest, never "stops playing"
 export function restOf(stem: PropStem, prop: string, hands: string) {
-    if (stem === 'drums') return {ready: `the sticks are raised and still above ${the(prop)}`, after: `the last hit rings out, the sticks rest still above ${the(prop)}`}
+    if (stem === 'drums')
+        return {ready: `the sticks are raised and still above ${the(prop)}`, after: `the last hit rings out, the sticks rest still above ${the(prop)}`}
     if (stem === 'piano') return {ready: `the ${hands} rest still on the keys`, after: `the last chord rings out, the ${hands} rest still on the keys`}
     return {ready: `the ${hands} rest still on the strings of ${the(prop)}`, after: `the last note rings out, the ${hands} rest flat on the strings`}
 }
@@ -380,7 +381,10 @@ export function buildShotTexts({
                     const calm = spans ? undefined : s.playingForm?.trim() || calmPlayingForms[s.propStem!]?.(s.hands)
                     // the calm form keeps time with the player's own track: the steady motion is bound to what is heard
                     const track = calm && tracks?.find(t => t.subjects.some(o => o.id === s.id))?.label
-                    const plays = (calm ? `${calm.replace(/[.\s]+$/, '')}${track ? `, in time with ${track}` : ''}` : people?.[s.id]?.plays)?.replace(/[.\s]+$/, '')
+                    const plays = (calm ? `${calm.replace(/[.\s]+$/, '')}${track ? `, in time with ${track}` : ''}` : people?.[s.id]?.plays)?.replace(
+                        /[.\s]+$/,
+                        '',
+                    )
                     const when = spans
                         ? spans.map(span => `from ${clipTime(span.start - slot.start)} to ${clipTime(span.end - slot.start)}`).join(' and ')
                         : 'through the whole shot'
@@ -508,7 +512,10 @@ export function buildShotTexts({
             // asks; the planner's state then goes, it may name another place: "in their fixed place: at the dais, centre; standing at
             // the left walkway" drew the singer twice (#1421). Who does not play goes where the planner put them - a singer of a band shot sings from her place
             // on the stage too: without an instrument #1422 had taken it from her
-            const ownSpot = !s.stationary && !s.isGroup && (p.playing || (shot.band && shot.singers.includes(s))) ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '') : undefined
+            const ownSpot =
+                !s.stationary && !s.isGroup && (p.playing || (shot.band && shot.singers.includes(s)))
+                    ? placeSet?.spots[s.id]?.replace(/[.\s]+$/, '')
+                    : undefined
             return `${who}, ${ownSpot ? `in their fixed place: ${ownSpot}; ` : ''}${
                 // compact: the movement is told by the shot's action - told again here, the two differed in detail (#824)
                 [ownSpot ? undefined : p.state, far ? undefined : p.frame, clipPrompt === 'compact' && shot.plan.action ? undefined : p.motion]
@@ -558,7 +565,10 @@ export function buildShotTexts({
         // without an entry, a fixed place or a face to show, "in the frame" says nothing, and next to "is in it as well" it named
         // one person twice - the video model drew them twice (aus-draht-wird-haut, slot-023)
         const onlyInRest = (s: (typeof shot.focus)[number]) =>
-            unstaged.includes(s) && !s.companions.length && !shot.singers.includes(s) && !((s.stationary || s.isGroup || shot.seen.includes(s.id)) && placeSet?.spots[s.id])
+            unstaged.includes(s) &&
+            !s.companions.length &&
+            !shot.singers.includes(s) &&
+            !((s.stationary || s.isGroup || shot.seen.includes(s.id)) && placeSet?.spots[s.id])
         const framedList =
             crowd && onStage.length
                 ? [

@@ -656,7 +656,9 @@ ${filmableRules}`,
                             states: {
                                 type: 'object',
                                 properties: Object.fromEntries(
-                                    characters.filter(c => looksHere(c).length).map(c => [c.name, {type: 'string', enum: ['normal', ...looksHere(c).map(s => s.name)]}]),
+                                    characters
+                                        .filter(c => looksHere(c).length)
+                                        .map(c => [c.name, {type: 'string', enum: ['normal', ...looksHere(c).map(s => s.name)]}]),
                                 ),
                                 additionalProperties: false,
                             },

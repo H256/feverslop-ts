@@ -70,9 +70,7 @@ describe('prop pictures in a clip request (#944)', () => {
         expect(c.prompt).toContain(
             'In the shot: <Subject 4>, the electric guitar of <Subject 3>, exactly as in <Picture 4> - the same object in every frame, never turned into anything else <Subject 3> carries.',
         )
-        expect(c.prompt).toMatch(
-            /<Subject 4> \(appears in \[Shot 1\]\): fully_preserved\./,
-        )
+        expect(c.prompt).toMatch(/<Subject 4> \(appears in \[Shot 1\]\): fully_preserved\./)
         expect(checkPrompt(c)).toEqual([])
     })
 

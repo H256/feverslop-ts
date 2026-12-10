@@ -107,7 +107,14 @@ describe('a story beat', () => {
 describe('band shots in a band part', () => {
     const long = [{id: 'slot-001', index: 0, section: 'Chorus', start: 0, end: 9.6, bars: 5, energy: 0.3, lyrics: []}]
     const beats = [{...beat, moments: ['Gtr plays.']}]
-    const onBeat = {...base, slots: long, mapping: [{slotId: 'slot-001', beatId: 'b1'}], beats, music: {...music, downbeats: [0, 1.92, 3.84, 5.76, 7.68]}, propActivity: {guitar: [{start: 0, end: 20}]}}
+    const onBeat = {
+        ...base,
+        slots: long,
+        mapping: [{slotId: 'slot-001', beatId: 'b1'}],
+        beats,
+        music: {...music, downbeats: [0, 1.92, 3.84, 5.76, 7.68]},
+        propActivity: {guitar: [{start: 0, end: 20}]},
+    }
     test('are cut to about 4 s, whatever the moments of the beat', () => {
         // one moment: merged into one shot (#1290) - a band shot is an event of the music, not a moment of the story
         expect(clipCuts(onBeat).get('slot-001')).toHaveLength(1)
