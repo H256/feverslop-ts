@@ -65,6 +65,12 @@ describe('audio tracks of a band', () => {
         expect(c.prompt).toContain('mixed into one track')
         expect(c.prompt).toContain('its guitar drives the instrument motion of <Subject 3>, its bass drives the instrument motion of <Subject 4>')
     })
+    test('a singer no shot shows is heard off camera: no lips to move, no picture of her (#1450)', () => {
+        const off = clip(['lead', 'gtr'], true, {action: 'Gtr plays.', characters: ['gtr']})
+        expect(off.prompt).not.toContain('lip movements')
+        expect(off.prompt).not.toContain('Lead')
+        expect(clip(['lead', 'gtr'], true).prompt).toContain('lip movements')
+    })
     test('a long held note gets one held mouth shape, short words none', () => {
         const c = buildClipRequests({
             slots: [
