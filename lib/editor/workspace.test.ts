@@ -567,7 +567,8 @@ describe('a run', () => {
         expect(JSON.parse(readFileSync(join(entry, 'asset.json'), 'utf8')).description).toBe('long dark hair')
         expect(readFileSync(join(entry, 'picture.png'), 'utf8')).toBe('original picture')
         expect(readFileSync(join(entry, 'sheet', 'anchor.png'), 'utf8')).toBe('original anchor')
-    })
+        // the first project lock of a process reads its start time with a PowerShell - up to 5 s on a loaded Windows machine (#1455)
+    }, 30_000)
     test('a run that cannot run at all is refused, and what it was given goes', () => {
         const runs = new RunControl(join(root, 'fake'))
         const project = target('run-queue-refused')

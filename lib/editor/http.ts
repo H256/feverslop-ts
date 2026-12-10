@@ -108,11 +108,8 @@ export function runEvents(runs: RunControl, target: EditorTarget, request: Reque
                     const {lines, next} = runs.lines(target, after)
                     after = next
                     if (lines.length) send('lines', {lines: lines.map(stripColors), next}, next)
+                    // the state first, the events after it: whatever a run said before it ended is read with it
                     const current = runs.current(target)
-                    if ((current?.running ?? false) !== wasRunning) {
-                        wasRunning = current?.running ?? false
-                        send('state', current ?? null)
-                    }
                     const {file, events} = runs.events(target)
                     if (file !== eventsFile) {
                         // another run (or the first look): its events from the start, even none - the page drops what it had
@@ -122,6 +119,11 @@ export function runEvents(runs: RunControl, target: EditorTarget, request: Reque
                     } else if (events.length > eventsSent) {
                         send('events', {events: events.slice(eventsSent), from: eventsSent, next: events.length} satisfies RunEvents)
                         eventsSent = events.length
+                    }
+                    // sent after the events: a run that failed has said why by the time the page hears it ended - its toast carries it (#1387)
+                    if ((current?.running ?? false) !== wasRunning) {
+                        wasRunning = current?.running ?? false
+                        send('state', current ?? null)
                     }
                     if (said) controller.enqueue(new TextEncoder().encode(said))
                 } catch {
