@@ -223,7 +223,12 @@ describe('the set in a clip', () => {
                 slots: [{...base.slots[0]!, vocals: [{line: 0, text: 'la la', start: 0.2, end: 3.5, words: []}]}],
                 singing: {singers: ['maren'], lines: [{line: 0, text: 'la la', singers: ['maren']}]},
                 characterDescriptions: {...base.characterDescriptions, maren: 'A singer.'},
-                locationLayouts: {hall: {...base.locationLayouts!.hall!, set: {...base.locationLayouts!.hall!.set!, spots: {...base.locationLayouts!.hall!.set!.spots, maren: 'Centre.'}}}},
+                locationLayouts: {
+                    hall: {
+                        ...base.locationLayouts!.hall!,
+                        set: {...base.locationLayouts!.hall!.set!, spots: {...base.locationLayouts!.hall!.set!.spots, maren: 'Centre.'}},
+                    },
+                },
                 shotMoments: {
                     b1: {
                         shots: [

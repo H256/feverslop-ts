@@ -39,7 +39,6 @@ type ShotRun = {
     music: MusicMap
     timeline: Timeline
     lyricsTiming: LyricsTiming | undefined
-    lyrics: string
     propActivity: Partial<Record<PropStem, {start: number; end: number}[]>> | undefined
     singing: Singing | undefined
     beats: StoryBeat[]
@@ -62,7 +61,6 @@ export async function planShots(run: ShotRun) {
         music,
         timeline,
         lyricsTiming,
-        lyrics,
         propActivity,
         singing,
         beats,
@@ -159,7 +157,16 @@ export async function planShots(run: ShotRun) {
                 delivery,
                 order: beats.map(b => b.id),
                 plans,
-                spots: beatSpots({slots: clipSlots, mapping, beats, characters: cast.characters, music, propActivity, shotMoments: project.data.shotMoments, bandParts: project.data.bandParts}),
+                spots: beatSpots({
+                    slots: clipSlots,
+                    mapping,
+                    beats,
+                    characters: cast.characters,
+                    music,
+                    propActivity,
+                    shotMoments: project.data.shotMoments,
+                    bandParts: project.data.bandParts,
+                }),
                 characters: cast.characters,
                 record,
                 mine: editedShots(project.data.shotMoments, plans),

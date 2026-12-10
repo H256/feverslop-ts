@@ -12,7 +12,9 @@ test('a ghosted shot gets one size wider and a slow push-in, by the song time of
         {id: 'ghost-reframe-beat-01:shot1', scope: {kind: 'shot', id: 'beat-01:shot1'}, size: 'medium', camera: REFRAME_CAMERA},
     ])
     // a wide shot cannot go wider: the camera alone changes
-    expect(ghostReframes([ghost(4)], 10, shots, [])).toEqual([{id: 'ghost-reframe-beat-01:shot2', scope: {kind: 'shot', id: 'beat-01:shot2'}, camera: REFRAME_CAMERA}])
+    expect(ghostReframes([ghost(4)], 10, shots, [])).toEqual([
+        {id: 'ghost-reframe-beat-01:shot2', scope: {kind: 'shot', id: 'beat-01:shot2'}, camera: REFRAME_CAMERA},
+    ])
 })
 
 test('once per shot, other findings and times outside the shots are left alone', () => {

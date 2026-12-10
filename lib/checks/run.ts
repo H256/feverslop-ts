@@ -63,7 +63,9 @@ export async function checkClips(
         const stamp = videoStamp(project.dir, clip.id)
         if (stamp === undefined) continue
         // what the vision model saw before is not lost by measuring again
-        const before = clipFindings(project.dir, clip.id, record).filter(f => f.kind === 'content' || f.kind === 'face' || f.kind === 'ghost' || f.kind === 'silent')
+        const before = clipFindings(project.dir, clip.id, record).filter(
+            f => f.kind === 'content' || f.kind === 'face' || f.kind === 'ghost' || f.kind === 'silent',
+        )
         const seen = record.clips[clip.id]?.video === stamp && record.clips[clip.id]?.vision
         try {
             const cuts = clip.shots.map(s => s.at).filter(at => at > 0)

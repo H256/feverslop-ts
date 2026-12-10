@@ -211,7 +211,10 @@ export function buildPromptText({
         `[reference generation${framePicture ? ' + keyframe completion' : ''} + audio reuse${performing ? ' + audio reference' : ''}] The target video is ${seconds.startsWith('8') || seconds.startsWith('11') ? 'an' : 'a'} ${seconds}-second music-video clip${locationSubject ? ` set in ${locationSubject.label}` : ''}${castSubjects.length ? ` with ${joinAnd(castSubjects.map(s => s.label))}` : ''}: ${sceneClauseFull}${vocalsTrack ? ` ${voices} ${singerSubjects.length > 1 ? 'sing' : 'sings'} the lyrics on screen, lip-synced to the vocals of ${vocalsTrack.label}.` : ''} It is cut in ${shots.length} shot${shots.length > 1 ? 's' : ''} on the downbeats of ${anchorTrack ? anchorTrack.label : 'the music'}.`,
         '',
         'retention_analysis:',
-        ...subjects.map(s => `${s.label} (appears in ${appearsIn(s.label)}): fully_preserved${s.kind !== 'location' && s.kind !== 'prop' && s.stationary ? ` - ${s.name} is only at the ${s.stationary}` : ''}.`),
+        ...subjects.map(
+            s =>
+                `${s.label} (appears in ${appearsIn(s.label)}): fully_preserved${s.kind !== 'location' && s.kind !== 'prop' && s.stationary ? ` - ${s.name} is only at the ${s.stationary}` : ''}.`,
+        ),
         'Each person keeps facial identity, build, hair and costume, each object its shape, colors and material, the place its layout and lighting; the grey backdrops and sheet layouts of the pictures are discarded, and expression follows the action.',
         ...(framePicture
             ? [

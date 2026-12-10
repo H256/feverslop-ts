@@ -212,14 +212,15 @@ function cutsOfClips({slots, mapping, beats, characters, music, propActivity, sh
         const cutAt = scene.map((slot, k) => (slot.micro ? onBars[k]! : shotCuts(slot, count(slot, k), music.downbeats, breaks)))
         // no more shots than the beat has moments (#1290): the cuts that would repeat one are merged into longer shots - not for the
         // band, whose shots are each one event of the music, not a moment of the story
-        const withBreaks = beat.moments?.length && !scene.some(band)
-            ? mergeShots(
-                  cutAt,
-                  scene.map(slot => slot.end - slot.start),
-                  beat.moments.length,
-                  scene.map(slot => (slot.micro ? [] : breakChanges(slot, music.downbeats, breaks))),
-              )
-            : cutAt
+        const withBreaks =
+            beat.moments?.length && !scene.some(band)
+                ? mergeShots(
+                      cutAt,
+                      scene.map(slot => slot.end - slot.start),
+                      beat.moments.length,
+                      scene.map(slot => (slot.micro ? [] : breakChanges(slot, music.downbeats, breaks))),
+                  )
+                : cutAt
         const plan = shotMoments?.[beat.id] ? asBeatShots(shotMoments[beat.id]!) : undefined
         // a shot merged into the one before it: its cut goes, the shot before runs on (lib/shot-merge.ts) - a clip's first cut stays
         const merged = unmerged ? [] : (plan?.merged ?? [])

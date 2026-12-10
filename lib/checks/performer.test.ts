@@ -11,7 +11,9 @@ test('a face doubled in two frames of a shot marks the take, one frame alone doe
     const dir = mkdtempSync(join(tmpdir(), 'ghost-'))
     const video = join(dir, 'clip.mp4')
     await runProcess(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=64x64:d=4', '-pix_fmt', 'yuv420p', video], {errorMessage: e => e})
-    await runProcess(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=64x64', '-frames:v', '1', join(dir, 'lyra.png')], {errorMessage: e => e})
+    await runProcess(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=64x64', '-frames:v', '1', join(dir, 'lyra.png')], {
+        errorMessage: e => e,
+    })
     const clip = {
         duration: 4,
         shots: [{at: 0, subjects: ['<Subject 1>']}],

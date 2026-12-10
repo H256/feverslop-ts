@@ -60,11 +60,13 @@ export function sungLines(lyricSections: LyricSection[]): SungLine[] {
  * them as things to show and invents an orchestra. The song generator still gets them - they are written for it.
  */
 export function withoutNoteLines(lyrics: string): string {
-    return lyrics
-        .split('\n')
-        // a blank line, not none: it still ends a run of tags, so the sections stay the ones the song was analysed with
-        .map(line => (line.trim() && !line.replace(/\([^)]*\)/g, '').trim() ? '' : line))
-        .join('\n')
+    return (
+        lyrics
+            .split('\n')
+            // a blank line, not none: it still ends a run of tags, so the sections stay the ones the song was analysed with
+            .map(line => (line.trim() && !line.replace(/\([^)]*\)/g, '').trim() ? '' : line))
+            .join('\n')
+    )
 }
 
 // "Dragon's," -> "dragons", "Über" -> "uber"

@@ -58,7 +58,9 @@ const RETRY_MS = 3000
 
 /** The words of a failed run's toast (#1387): why it failed and what to do, as the run said it - else the generic line. */
 export const failedRunText = (generic: string, failure?: RunSaid['failure']) =>
-  failure ? [`${generic.replace(/ - see the log$/, '')}: ${failure.message}`, failure.advice && `What to do: ${failure.advice}`].filter(Boolean).join(' ') : generic
+  failure
+    ? [`${generic.replace(/ - see the log$/, '')}: ${failure.message}`, failure.advice && `What to do: ${failure.advice}`].filter(Boolean).join(' ')
+    : generic
 export const failedRun = (run: RunInfo) => !run.running && run.code !== undefined && run.code !== 0
 export const runStateText = (run: RunInfo) =>
   run.running ? (run.source === 'terminal' ? 'Running in the terminal' : 'Running') : failedRun(run) ? `Failed (${run.code})` : 'Finished'
