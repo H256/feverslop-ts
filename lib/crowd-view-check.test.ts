@@ -5,7 +5,7 @@ import type {ShotPlan} from './project.ts'
 
 // tides-261115 slot-040: "from the nave floor among the audience" - the crowd drawn on the stage around the band
 const characters = [
-    {id: 'kael', name: 'Kael', prop: 'guitar'},
+    {id: 'kael', name: 'Kael', prop: 'guitar', propStem: 'guitar' as const},
     {id: 'maren', name: 'Maren'},
     {id: 'crowd', name: 'The audience', isGroup: true},
 ]
@@ -23,6 +23,11 @@ describe('crowdViewCases', () => {
         ])
         expect(crowdViewCases(shots, characters, undefined)).toEqual([])
         expect(crowdViewCases(shots, characters, {stage: 'x', spots: {}})).toEqual([])
+    })
+    // gefangen-261210: no band, the empress's "prop" is her throne
+    test('no instrument of the song in the cast, no band: a prop alone does not count', () => {
+        const empress = [{id: 'kael', name: 'Valeriana', prop: 'throne of solid gold'}, characters[2]!]
+        expect(crowdViewCases(shots, empress, set)).toEqual([])
     })
 })
 

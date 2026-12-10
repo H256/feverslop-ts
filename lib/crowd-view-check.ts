@@ -9,13 +9,16 @@ import type {Issue} from './shot-plan.ts'
 
 type CrowdViewCase = {shot: number; crowd: string; band: string[]; view: string}
 
-/** Every shot that shows a crowd with a fixed place in the set together with somebody who plays, with its camera words. */
+/**
+ * Every shot that shows a crowd with a fixed place in the set together with somebody who plays, with its camera words. None
+ * without an instrument of the song (propStem) in the cast: there is no band then, and a prop is a throne or a sword.
+ */
 export function crowdViewCases(
     shots: ShotPlan[],
-    characters: Pick<Character, 'id' | 'name' | 'isGroup' | 'prop'>[],
+    characters: Pick<Character, 'id' | 'name' | 'isGroup' | 'prop' | 'propStem'>[],
     set: LocationSet | undefined,
 ): CrowdViewCase[] {
-    if (!set) return []
+    if (!set || !characters.some(c => c.propStem)) return []
     return shots.flatMap((shot, j) => {
         const ids = shot.characters ?? []
         const crowd = characters.find(c => c.isGroup && ids.includes(c.id) && set.spots[c.id])
