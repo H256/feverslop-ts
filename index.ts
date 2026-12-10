@@ -36,7 +36,7 @@ import {groupMemberId, pictureAsset} from './lib/compose.ts'
 import {takeOwnDescription} from './lib/own-picture.ts'
 import {type PictureJob, Renderer} from './lib/render.ts'
 import {languageName, loadProjectConfig} from './lib/config.ts'
-import {sungLines} from './lib/lyrics.ts'
+import {sungLines, withoutNoteLines} from './lib/lyrics.ts'
 import {archiveFiles, versionStamp} from './lib/archive.ts'
 import {clipRequestsDir, clipRequestsIn} from './lib/previous-output.ts'
 import {writeGallery} from './lib/gallery.ts'
@@ -301,7 +301,7 @@ else if (render.has('song')) {
 const songFile = songFileOf(project.dir)
 
 // re-read: the song block above may have just written lyrics.txt/music-style.txt for the first time
-const lyrics = await readInput('lyrics.txt')
+const lyrics = withoutNoteLines(await readInput('lyrics.txt'))
 const storyIdea = await readInput('story-idea.txt')
 // the look chosen (#1277, config.json "look") with the free text of input/style.txt on top
 const look = await lookOf(config.look)
