@@ -278,6 +278,15 @@ const DEFINITIONS: Definition[] = [
         note: "The model that reads pictures looks at each rendered clip: a face that is not the character's, a mouth shut while its line is sung. With retries set, such a clip is rendered again and the better take kept. Calls per shot and sung line.",
     },
     {
+        key: 'ghostReframe',
+        label: 'Reframe a ghosted shot',
+        group: 'Seed and retries',
+        control: 'select',
+        for: 'music',
+        choices: () => yesNo,
+        note: 'When the best take of a clip still shows a doubled or see-through face (Check the performer), its shot gets a direct edit: one size wider, the camera pushing in slowly. The next run renders it so; Undo in the shot panel takes it back.',
+    },
+    {
         key: 'delivery',
         label: 'Delivery',
         group: 'Delivery and look',

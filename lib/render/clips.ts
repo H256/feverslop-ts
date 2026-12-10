@@ -1,3 +1,5 @@
+import {ghostReframes} from '../ghost-reframe.ts'
+import {readDirection, setDirectionEdits} from '../direction/service.ts'
 import {renameHeld} from '../previous-output.ts'
 import {existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {basename, dirname, extname, join, relative} from 'node:path'
@@ -436,7 +438,7 @@ export async function checkTakes(
     id: string,
     file: string,
     seed: number,
-    clip: {frames: number; duration?: number; shots: {at: number}[]; assets?: unknown},
+    clip: {frames: number; duration?: number; start?: number; shots: {at: number}[]; assets?: unknown},
     again: (seed: number) => Promise<number>,
 ): Promise<number> {
     const target = join(r.projectDir, file)
@@ -473,12 +475,32 @@ export async function checkTakes(
         log.warn(
             `${file} has ${describeFindings(hard(findings))}${r.config.qaRetries ? ' - kept as the best take' : ' - "qaRetries": 1 in config.json renders such a clip again with another seed'}`,
         )
+    if (r.config.ghostReframe && clip.start !== undefined && findings.some(f => f.kind === 'ghost')) await reframeGhosts(r, file, clip.start, findings)
     const jumps = findings.filter(f => f.kind === 'cut')
     if (jumps.length) log.line(styles.muted(`        · ${id}: ${describeFindings(jumps)} where the plan has no cut - look at it if it matters`))
     const soft = findings.filter(f => !isHard(f) && f.kind !== 'cut')
     if (soft.length) log.line(styles.muted(`        · ${id}: ${describeFindings(soft)} - only marked`))
     writeFileSync(target.replace(/\.mp4$/, '.checks.json'), JSON.stringify({version: 1, seed, findings}, null, 2))
     return seed
+}
+
+/**
+ * A ghost double the retakes did not get rid of (#1461, config ghostReframe): its shot gets a direct edit, as made by hand - one size
+ * wider, the camera pushing in slowly. Saved only; the next run plans it in and renders the clip of it again.
+ */
+async function reframeGhosts(r: Renderer, file: string, clipStart: number, findings: Finding[]) {
+    const t = {id: r.projectId, dir: r.projectDir, kind: 'music' as const}
+    try {
+        const view = readDirection(t)
+        const added = ghostReframes(findings, clipStart, view.shots, view.edits)
+        if (!added.length) return
+        await setDirectionEdits(t, {edits: [...view.edits, ...added]})
+        log.warn(
+            `${file}: the face stays doubled - ${added.map(e => (e.scope as {id: string}).id).join(', ')} framed ${added.some(e => e.size) ? 'wider, ' : ''}the camera pushing in slowly (a direct edit, Undo in the shot panel). Render it so: bun index.ts ${r.projectId} --render=videos --refresh=videos`,
+        )
+    } catch (e) {
+        log.warn(`${file}: the ghosted shot could not be reframed - ${(e as Error).message}`)
+    }
 }
 
 /**

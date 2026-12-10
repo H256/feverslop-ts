@@ -65,6 +65,9 @@ export type RenderConfig = {
     // the character's, a mouth shut while its line is sung. A fault is rendered again like a black stretch, with qaRetries - of two
     // takes the one with fewer faults wins, then the face closer to the picture. Off by default: calls per shot and sung line
     performerCheck: boolean
+    // a shot whose best take is still a ghost double (#1461; performerCheck finds it, #1199) gets a direct edit by the code: one
+    // size wider and a slow push-in instead of a held camera - the next run renders it so. Off by default: a new seed may do
+    ghostReframe: boolean
     // the frame rate of a second final video, <id>-<fps>fps.mp4 next to the 24 fps one: the clips get more frames by
     // frame interpolation (lib/interpolate.ts, a ComfyUI job per clip). 24 (default) = off
     finalFps: number
@@ -162,6 +165,7 @@ export const defaults: Omit<ProjectConfig, 'alignLyrics'> = {
     qaRetries: 0,
     contentCheck: false,
     performerCheck: false,
+    ghostReframe: false,
     finalFps: 24,
     interpolationModel: 'rife_v4.26_heavy.safetensors',
     finish: false,
@@ -347,7 +351,7 @@ export async function loadProjectConfig(projectDir: string): Promise<ProjectConf
     if (qaWrong) fail(qaWrong)
     const qaNote = qaRetriesNote(config.qaRetries)
     if (qaNote) log.warn(`${file}: ${qaNote}`)
-    for (const key of ['contentCheck', 'performerCheck'] as const)
+    for (const key of ['contentCheck', 'performerCheck', 'ghostReframe'] as const)
         if (typeof config[key] !== 'boolean') fail(`${key} must be true or false, got ${JSON.stringify(config[key])}`)
     if (typeof config.look !== 'string' || (config.look && !/^[a-z0-9][a-z0-9-]{0,40}$/.test(config.look)))
         fail(`look must be the id of a look or "", got ${JSON.stringify(config.look)}`)

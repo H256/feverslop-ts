@@ -573,7 +573,7 @@ export class Renderer implements Disposable {
         id: string,
         file: string,
         seed: number,
-        clip: {frames: number; duration?: number; shots: {at: number}[]; assets?: unknown},
+        clip: {frames: number; duration?: number; start?: number; shots: {at: number}[]; assets?: unknown},
         again: (seed: number) => Promise<number>,
     ): Promise<number> {
         return clipsWork.checkTakes(this, id, file, seed, clip, again)
