@@ -68,17 +68,6 @@ export function buildSubjects({
     propActivity,
     props,
 }: SubjectContext) {
-    // performance mode: the parts of lines sung in this clip, each with its singer(s) - split where a singer changes within a line
-    const lineOf = new Map(singing?.lines.map(l => [l.line, l]))
-    const performed =
-        singing && slot.vocals
-            ? slot.vocals
-                  .flatMap(v => splitBySinger(v, slot.start, lineOf.get(v.line), lyricsTiming, singing.singers))
-                  .map(({singers, ...v}) => ({...v, singerIds: singers.filter(id => characters.some(c => c.id === id))}))
-                  .filter(v => v.singerIds.length)
-            : []
-    // the singers are always on screen, first, in the order they sing - even if the beat forgot them
-    const singerIds = [...new Set(performed.flatMap(v => v.singerIds))]
     // a clip has only the people of its own shots as references - a piece of a fight clip as any other: fewer pictures,
     // nobody to strike by mistake. The whole cast of the beat gave a clip of a band's drummer and singer all four players
     // and their instruments: the singer came out at the drum kit. A plan whose shots don't say who they show (from before
@@ -88,6 +77,21 @@ export function buildSubjects({
             ? new Set(flatShotMoments.flatMap(s => s.characters ?? []))
             : undefined
     const shotIds = inShots && (slot.micro || inShots.size > 0) ? inShots : undefined
+    // a singer no shot of the clip shows is heard off camera (#1450): given lips to move, the video model put her face on
+    // whoever was in the picture - the guitarist sang with her face and hair
+    // shortcut: per clip, not per shot - a singer seen in one shot still has lips to move over the others
+    const onScreen = (id: string) => !shotIds || shotIds.size === 0 || shotIds.has(id)
+    // performance mode: the parts of lines sung in this clip, each with its singer(s) - split where a singer changes within a line
+    const lineOf = new Map(singing?.lines.map(l => [l.line, l]))
+    const performed =
+        singing && slot.vocals
+            ? slot.vocals
+                  .flatMap(v => splitBySinger(v, slot.start, lineOf.get(v.line), lyricsTiming, singing.singers))
+                  .map(({singers, ...v}) => ({...v, singerIds: singers.filter(id => characters.some(c => c.id === id) && onScreen(id))}))
+                  .filter(v => v.singerIds.length)
+            : []
+    // the singers are always on screen, first, in the order they sing - even if the beat forgot them
+    const singerIds = [...new Set(performed.flatMap(v => v.singerIds))]
     // a shot plan can stage a character the beat's own list forgot: named in the prompt without a picture, the video
     // model invents one - so whoever a shot shows is in the cast, with the picture made for them
     const plannedIds = flatShotMoments?.flatMap(s => s.characters ?? []) ?? []
