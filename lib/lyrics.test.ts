@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
-import {slotVocals, alignLyrics, keepTogether, lyricsProblems, refineSections, tightenStarts} from './lyrics.ts'
+import {slotVocals, alignLyrics, keepTogether, lyricsProblems, refineSections, tightenStarts, withoutNoteLines} from './lyrics.ts'
+import {parseLyricSections} from './music.ts'
 import type {LyricSection, LyricsTiming, MusicMap} from './project.ts'
 
 // 120 bpm: a bar every 2 s
@@ -317,5 +318,15 @@ describe('lyrics without spaces (#977)', () => {
         expect(splitWords('Black stone walls')).toEqual(['Black', 'stone', 'walls'])
         expect(splitWords('hello 世界')).toEqual(['hello', '世界'])
         expect(sungLines([{label: 'Verse', lines: ['夜空に輝く星']}])[0]!.words.length).toBe(4)
+    })
+})
+
+describe('withoutNoteLines', () => {
+    test('drops the lines that are only a performance note, keeps the sung ones and the sections', () => {
+        const lyrics = '[Chorus]\n(Orchestra plays with maximum energy)\n(Male voice with guttural growls)\nI am Lyra (oh)\n[Bridge]\n(Strings)\n[Low vocals]\nBreak the cycle'
+        const plain = withoutNoteLines(lyrics)
+        expect(plain).not.toContain('Orchestra')
+        expect(plain).toContain('I am Lyra (oh)')
+        expect(parseLyricSections(plain).map(s => s.label)).toEqual(parseLyricSections(lyrics).map(s => s.label))
     })
 })
