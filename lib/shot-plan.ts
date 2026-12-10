@@ -237,6 +237,16 @@ function crowdedShot(
  * shortcut: a fixed close / medium / wide turn - upgrade to the song's loudness (quiet holds close, loud goes wide) if the cuts feel mechanical
  */
 export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, opens: number[] = []): {size: (typeof SIZES)[number]; ids: string[]} | undefined {
+    const turn = turnCast(j, singers, props, opens)
+    if (!turn) return undefined
+    const {focus, band, ...cast} = turn
+    // a shot that goes on the clip of the one before is never its size: two medium shots in one clip, the same place and
+    // two players alike, and the video model morphed one into the other - the guitarist kept the bass (#1452)
+    if (j === 0 || opens.includes(j + 1) || shotCast(j - 1, singers, props, opens)?.size !== cast.size) return cast
+    return cast.size === 'wide' ? {size: 'medium', ids: focus} : {size: 'wide', ids: band}
+}
+
+function turnCast(j: number, singers?: ShotSingers, props?: ShotProps, opens: number[] = []) {
     const sing = sungBy(singers, j)
     const heard = (props ?? []).filter(p => p.activePerShot[j])
     const players = heard.map(p => p.characterId).filter(id => !sing.includes(id))
@@ -249,17 +259,17 @@ export function shotCast(j: number, singers?: ShotSingers, props?: ShotProps, op
     // a clip opens on the place: wide or medium, never closer (the planner's opensClip rule) - medium, or nearly every shot was wide
     // a medium shot is about one player (#1411): with all of them sharp, everyone played at once and off the beat
     const focus = [...sing, ...turned.slice(0, 1)].slice(0, SHOT_ROOM.medium!)
-    if (opens.includes(j + 1)) return j % 2 ? {size: 'wide', ids: band} : {size: 'medium', ids: focus}
+    if (opens.includes(j + 1)) return {...(j % 2 ? {size: 'wide' as const, ids: band} : {size: 'medium' as const, ids: focus}), focus, band}
     const lead = heard.find(p => p.howPerShot?.[j]?.leads)
-    if (lead && !sing.length) return {size: 'close', ids: [lead.characterId]}
+    if (lead && !sing.length) return {size: 'close' as const, ids: [lead.characterId], focus, band}
     const turn = j % 3
     if (turn === 0) {
         const close = sing.length ? sing.slice(0, SHOT_ROOM.close!) : turned.slice(0, 1)
         // every other close turn of one person is an extreme close-up - without it they were gone (14 of 118 shots on main, 1 here)
-        return {size: close.length === 1 && j % 6 === 0 ? 'extreme' : 'close', ids: close}
+        return {size: close.length === 1 && j % 6 === 0 ? ('extreme' as const) : ('close' as const), ids: close, focus, band}
     }
-    if (turn === 1) return {size: 'medium', ids: focus}
-    return {size: 'wide', ids: band}
+    if (turn === 1) return {size: 'medium' as const, ids: focus, focus, band}
+    return {size: 'wide' as const, ids: band, focus, band}
 }
 
 /** What makes a shot the same clip as another: the same action, size and people - empty for a shot without an action. */

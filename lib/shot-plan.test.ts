@@ -262,6 +262,18 @@ describe('readBeatPlan - checks that ask again and checks that only note', () =>
         // a story video: singers but nobody plays an instrument - the model decides
         expect(shotCast(0, singers, [])).toBeUndefined()
     })
+    test('shotCast: a shot going on the clip of the one before is never its size (#1452)', () => {
+        const props = ['bea', 'cora'].map(id => ({characterId: id, prop: 'guitar', activePerShot: Array(8).fill(true)}))
+        // shot 1 opens a medium clip, shot 2 is the medium turn: it goes wide
+        expect(shotCast(0, undefined, props, [1])!.size).toBe('medium')
+        expect(shotCast(1, undefined, props, [1])).toEqual({size: 'wide', ids: ['bea', 'cora']})
+        // over a cut the size may repeat: each clip is rendered on its own
+        expect(shotCast(1, undefined, props, [1, 2])!.size).toBe('wide')
+        expect(shotCast(2, undefined, props, [1, 3])!.size).toBe('medium')
+        for (const opens of [[1], [1, 3], [1, 4, 7], [1, 2, 5]])
+            for (let j = 1; j < 8; j++)
+                if (!opens.includes(j + 1)) expect(shotCast(j, undefined, props, opens)!.size).not.toBe(shotCast(j - 1, undefined, props, opens)!.size)
+    })
     test('the reader holds the shot to shotCast: whoever else the planner put in it leaves', () => {
         const props = [{characterId: 'bea', prop: 'drum', activePerShot: [true]}]
         const people = {Anna: {state: 'sings'}, Bea: {state: 'drums'}, Cora: {state: 'waits'}}
