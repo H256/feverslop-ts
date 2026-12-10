@@ -1,6 +1,6 @@
 import {computed, ref, type Ref} from 'vue'
 import {BRIEF_RULE, type BriefAsk, briefInstruction} from '../../../../shared/brief'
-import type {DirectionChange, DirectionEdit, DirectionRule, DirectionShot, DirectionSize} from '../../../../shared/direction'
+import type {DirectionChange, DirectionEdit, DirectionRule, DirectionShot, DirectionSize, InstrumentRest} from '../../../../shared/direction'
 import {usePending} from '../../composables/usePending'
 import {useResource} from '../../composables/useResource'
 import {useRunDock} from '../../services/run'
@@ -47,6 +47,12 @@ export function useShotDirection(shotId: Ref<string | undefined>) {
     await changeGuarded(job, () => (done = true))
     return done
   }
+  const rests = computed<InstrumentRest[]>(() => view.value?.rests ?? [])
+  const saveRests = (next: InstrumentRest[]) =>
+    work(async () => {
+      await api.saveRests(next)
+      toasts.show('Saved in input/rests.txt. The next plan run plans the shots again with it.')
+    })
   // people brought in with nothing to do yet: a proposal writes them in, with or without an instruction
   const writeIns = computed(() => issues.value.filter(i => i.mentions).length)
   /** An instruction for the shot saved - and, to propose, the language model asked in the same step. */
@@ -131,6 +137,15 @@ export function useShotDirection(shotId: Ref<string | undefined>) {
     drop,
     bringIn: (ids: string[], words: string) => people({add: ids, ...(words ? {words} : {})}),
     takeOut: (ids: string[]) => people({remove: ids}),
+    rests,
+    /** the player's instrument pauses for the whole shot (#1406): input/rests.txt, planned in by the next run */
+    rest: (id: string) => {
+      const stem = view.value?.characters.find(c => c.id === id)?.propStem
+      const {start, end} = shot.value ?? {}
+      if (!stem || start === undefined || end === undefined) return Promise.resolve(false)
+      return saveRests([...rests.value, {stem, start, end}])
+    },
+    unrest: (r: InstrumentRest) => saveRests(rests.value.filter(o => o !== r)),
   }
 }
 export type ShotDirection = ReturnType<typeof useShotDirection>

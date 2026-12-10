@@ -1,3 +1,4 @@
+import {readRests} from '../rests.ts'
 import {briefTokens, rewriteBrief} from '../../shared/brief.ts'
 import {createHash, randomUUID} from 'node:crypto'
 import {existsSync, readFileSync} from 'node:fs'
@@ -460,8 +461,9 @@ export function readDirection(t: DirectionTarget): DirectionView {
         edits: s.edits ?? [],
         editIssues,
         shots: shots(t, planned),
-        characters: cast?.characters.map(c => ({id: c.id, name: c.name})) ?? [],
+        characters: cast?.characters.map(c => ({id: c.id, name: c.name, ...('propStem' in c && c.propStem ? {propStem: c.propStem} : {})})) ?? [],
         groups: (shapeOf(t).raw(d) ?? []).map(g => ({id: g.id, label: shapeOf(t).label(g)})),
+        ...(t.kind === 'music' ? {rests: readRests(t.dir)} : {}),
         unresolved: unresolved(t, d, s),
         inPlan: reviewed(s)
             .filter(r => inPlan(t, d, s, r))

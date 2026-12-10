@@ -4,7 +4,7 @@ import AppIcon from '../../components/AppIcon.vue'
 import {computed, reactive, ref} from 'vue'
 import type {DirectionEdit, DirectionSize} from '../../../../shared/direction'
 import ResourceState from '../../components/ResourceState.vue'
-import {withNames} from '../../lib/format'
+import {clock, withNames} from '../../lib/format'
 import ShotInstructions from './ShotInstructions.vue'
 import ShotPeople from './ShotPeople.vue'
 import type {ShotDirection} from './useShotDirection'
@@ -86,10 +86,20 @@ const framing = computed(() => [d.data.framing, d.data.camera].filter(Boolean).m
           :face="face"
           :take-out="d.takeOut"
           :bring-in="d.bringIn"
+          :rest="d.rest"
           @instruct="instructions?.focusFor($event)"
           @card="$emit('card', $event)"
         />
         <p v-if="d.data.rest && plain(d.data.rest) !== 'none'" class="muted rest">Others: {{ plain(d.data.rest) }}</p>
+
+        <section v-if="d.rests.length" class="list">
+          <h3>Instrument pauses set by hand</h3>
+          <p class="muted">In input/rests.txt - the next plan run plans the shots again with them.</p>
+          <div v-for="(r, n) in d.rests" :key="n" class="row">
+            <span>{{ r.stem }} {{ clock(r.start) }}–{{ clock(r.end) }}</span
+            ><button class="btn mini" :disabled="d.blocked" @click="d.unrest(r)"><AppIcon name="undo" />Remove</button>
+          </div>
+        </section>
 
         <section v-if="d.edits.length || d.issues.length" class="list">
           <h3>Direct edits</h3>

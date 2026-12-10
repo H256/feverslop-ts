@@ -87,7 +87,11 @@ export type DirectionView = {
     characters: {
         id: string
         name: string
+        /** the layer of the song their instrument is heard in - a pause of it can be set by hand (#1406) */
+        propStem?: string
     }[]
+    /** the instrument pauses set by hand (input/rests.txt, #1406) */
+    rests?: InstrumentRest[]
     groups: {
         id: string
         label: string
@@ -132,3 +136,6 @@ export const SHOT_FIELDS = {
 } as const satisfies Record<string, string>
 /** The word for a field of a shot; a field the table does not know keeps its key. */
 export const shotField = (key: string): string => (SHOT_FIELDS as Record<string, string>)[key] ?? key
+
+/** A pause of an instrument set by hand (#1406): its layer of the song and the time in the song, in seconds. */
+export type InstrumentRest = {stem: string; start: number; end: number}

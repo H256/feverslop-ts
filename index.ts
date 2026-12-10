@@ -31,6 +31,7 @@ import {directionNotTaken} from './lib/direction/service.ts'
 import {readMake, writeMake} from './lib/route.ts'
 import {lockProject} from './lib/lock.ts'
 import {beginRun} from './lib/run-record-view.ts'
+import {parseRests, RESTS_FILE, withoutRests} from './lib/rests.ts'
 import {projectLyricSections, separateInstrumentStems, stemActivity, stemFramePower} from './lib/music.ts'
 import {groupMemberId, pictureAsset} from './lib/compose.ts'
 import {takeOwnDescription} from './lib/own-picture.ts'
@@ -733,7 +734,8 @@ const shotActivity =
               })
               const result: NonNullable<typeof project.data.shotActivity> = {}
               for (const [stemName, activity] of measured) result[stemName] = await activity
-              return result
+              // the pauses set by hand (#1406) are cut out here: the shots and the clips read this, the story beats do not
+              return withoutRests(result, parseRests(await readInput(RESTS_FILE)))
           })
         : propActivity
 

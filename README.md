@@ -269,6 +269,7 @@ projects/<project-id>/
     music-style.txt   optional - musical direction for --render=song, e.g. genre/instruments/mood
     story-idea.txt    optional - the story to tell, see Story idea and music style below
     style.txt         optional - the film's style, e.g. "dark gothic oil painting, heavy chiaroscuro"
+    rests.txt         optional - instrument pauses the stems miss, one per line: "bass 1:20-1:45" (also from the shot panel)
   config.json         settings: singers, lyrics language, rendering (see config.json)
   stems/              the song's stems (vocals, drums, bass, other) - only when lyrics are aligned
   assets/             reference pictures, rendered or your own - never overwritten;
@@ -330,6 +331,7 @@ built on it (and everything built on those):
 | `lyrics.txt`                  | `story`, `transcript`, `singing`, `songStyle` |
 | `story-idea.txt`              | `story`                             |
 | `style.txt`                   | `lookBrief`                         |
+| `rests.txt`                   | `shotActivity`                      |
 | `singers` in `config.json`    | `singing` (and so `beats`)          |
 | `singerVoice`                 | `story` (and everything after it), `songStyle` |
 | `lyricsLanguage`              | `transcript`                        |
