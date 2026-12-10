@@ -138,4 +138,5 @@ export const SHOT_FIELDS = {
 export const shotField = (key: string): string => (SHOT_FIELDS as Record<string, string>)[key] ?? key
 
 /** A pause of an instrument set by hand (#1406): its layer of the song and the time in the song, in seconds. */
-export type InstrumentRest = {stem: string; start: number; end: number}
+/** a pause of an instrument set by hand (#1406), or with `solo` its solo (#1256) */
+export type InstrumentRest = {stem: string; start: number; end: number; solo?: boolean}
