@@ -450,6 +450,20 @@ end: The orcs | driven back to the water`
 })
 
 describe('the face of a person (#822)', () => {
+    test('a soloist is seen: the code drops "face: hidden" for whoever leads the shot (#1256)', () => {
+        const parsed = parseShotLines(
+            [
+                'SHOT 1',
+                'action: {Cael} plays his solo at the edge of the stage',
+                'characters: Cael',
+                'person: Cael | state: at the edge of the stage | frame: head bowed, hair over the face | motion: headbangs | playing: one tight pick stroke | singing: no | face: hidden',
+            ].join('\n'),
+        )
+        const props = [{characterId: 'cael', prop: 'guitar', activePerShot: [true], howPerShot: [{articulation: 'sustained' as const, leads: true}]}]
+        const r = readBeatPlan(parsed, beat, [cael, maren], 1, undefined, props)!
+        expect(r.plan.shots[0]!.people?.cael?.faceHidden).toBeUndefined()
+        expect(r.notes.join(' ')).toContain('leads - the face is seen')
+    })
     test('"face: hidden" on a person line is read, "face: seen" and no word leave nothing', () => {
         const parsed = parseShotLines(
             [
