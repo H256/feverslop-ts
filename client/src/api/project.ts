@@ -41,7 +41,7 @@ import type {
   CastLayersResult,
 } from '../../../shared/workspace'
 import {errorOfAnswer, getJson, postForm, postJson} from './http'
-import type {DirectionEdit, DirectionRule, DirectionView} from '../../../shared/direction'
+import type {DirectionEdit, DirectionRule, DirectionView, InstrumentRest} from '../../../shared/direction'
 import type {TimingRefinement, RefinementLanguage, ConfirmedPassage, AppliedRefinement} from '../../../shared/timing-refinement'
 
 const id = (value: string) => encodeURIComponent(value)
@@ -161,6 +161,7 @@ export function projectApi(root: string) {
     saveStory: (text: string) => post<StoryResult>('book', {text}),
     saveStoryBrief: (text: string) => post<{text: string}>('book/brief', {text}),
     saveLook: (change: LookChange) => post<LookResult>('look', change),
+    saveRests: (rests: InstrumentRest[]) => post<{rests: InstrumentRest[]; changed: boolean}>('rests', {rests}),
     saveStyle: (style: string) => post<{style: string; changed: boolean}>('look/style', {style}),
     previewConfig: (change: ConfigChange) => post<ConfigImpact>('config', {change, dryRun: true}),
     saveConfig: (change: ConfigChange) => post<ConfigResult>('config', {change}),

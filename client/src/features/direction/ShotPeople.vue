@@ -18,6 +18,8 @@ const props = defineProps<{
   face?: (id: string) => string | undefined
   takeOut: (ids: string[]) => Promise<unknown>
   bringIn: (ids: string[], words: string) => Promise<unknown>
+  /** marks the player's instrument as pausing for the whole shot (#1406) */
+  rest?: (id: string) => Promise<unknown>
 }>()
 defineEmits<{instruct: [string]; card: [string]}>()
 
@@ -73,6 +75,17 @@ const into = async () => {
       </button>
       <button type="button" class="who" :title="`The card of ${name(id)}`" @click="$emit('card', id)">{{ name(id) }}</button>
       <span v-for="flag in flags(id)" :key="flag" class="chip">{{ flag }}</span>
+      <!-- the stems said "plays" where the instrument rests (#1406): the pause set by hand, planned in by the next run -->
+      <button
+        v-if="rest && flags(id).includes('plays') && view.characters.find(c => c.id === id)?.propStem && shot.start !== undefined"
+        type="button"
+        class="btn mini"
+        :disabled="blocked"
+        :title="`The instrument of ${name(id)} pauses for this whole shot - saved in input/rests.txt, the next plan run plans the shots again`"
+        @click="rest(id)"
+      >
+        Does not play here
+      </button>
       <div class="spacer" />
       <button class="btn" :disabled="blocked" @click="$emit('instruct', id)">Instruction for {{ name(id) }}</button>
       <label

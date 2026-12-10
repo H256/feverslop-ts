@@ -49,6 +49,7 @@ import {type ConfigChange, previewConfig, readConfig, writeConfig} from './proje
 import {picturesFile, readReferences} from './references.ts'
 import type {RunAction, RunControl} from './runs.ts'
 import {urlsOfChoice} from './servers.ts'
+import {writeRests} from './rests.ts'
 import {readSinging, type SingingChange, writeSinging} from './singing.ts'
 import {readLipsync} from './lipsync.ts'
 import {readTiming, type TimingChange, writeTiming} from './timing.ts'
@@ -542,6 +543,8 @@ export const PROJECT_ROUTES: readonly Route[] = [
         changes: [saveOwnLook],
         handle: async c => json(await saveProjectLook(c.target, (await c.body<{name?: unknown}>()).name)),
     },
+    // instrument pauses set by hand (#1406): input/rests.txt, planned in by the next run
+    {method: 'POST', path: 'rests', changes: [writeRests], handle: async c => json(await writeRests(c.target, (await c.body<{rests?: unknown}>()).rests))},
     {method: 'POST', path: 'look/style', changes: [writeStyle], handle: async c => json(await writeStyle(c.target, (await c.body<{style?: unknown}>()).style))},
     // what a change would do, asked before it is made - or the change itself
     {

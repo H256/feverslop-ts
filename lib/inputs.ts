@@ -8,6 +8,7 @@ import {MAX_CLIP_SEC, maxClipFor} from './frames.ts'
 import {isContinuous} from './compose.ts'
 import {splitFightSlots} from './music.ts'
 import {initCastInput} from './init-cast.ts'
+import {RESTS_FILE} from './rests.ts'
 
 // The inputs of a project whose change redoes steps - the files in input/ and the settings of config.json that steps are
 // built on, each with the steps it redoes. One place for index.ts (which redoes them) and bun run status (which only says so).
@@ -57,6 +58,8 @@ export async function projectInputs(dir: string, config: ProjectConfig): Promise
         // the people and places set at init (#1252): the story is told around them
         'cast.json': {value: initCastInput(dir), steps: ['story'], assumed: ''},
         'style.txt': {value: await readInput(dir, 'style.txt'), steps: ['lookBrief'], assumed: ''},
+        // instrument pauses set by hand (#1406): the shots are planned again, the story beats stay
+        [RESTS_FILE]: {value: await readInput(dir, RESTS_FILE), steps: ['shotActivity'], assumed: ''},
         // the chosen look (#1277): its style and rules. A change of it by `bun run look <id> --look=` writes the look of the whole
         // anew and keeps what was planned; changed by hand in config.json, the plan is made again from the look
         look: {value: await lookInput(config.look), steps: ['lookBrief'], assumed: ''},
