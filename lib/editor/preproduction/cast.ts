@@ -235,8 +235,11 @@ export function applyCast(kind: EditorKind, data: Data, change: CastChange): Cas
     const changedIn = <T extends {id: string}>(was: T[], now: T[]) =>
         now.filter(m => JSON.stringify(m) !== JSON.stringify(was.find(w => w.id === m.id))).map(m => m.id)
     const oldCast = (before as Project).cast!
-    const changedCharacters = changedIn(oldCast.characters, next.characters as Character[])
-    const changedLocations = changedIn(oldCast.locations, next.locations as Location[])
+    // a role played by a library asset keeps the library's look and description, whatever its name or role says now: written
+    // again, the run asked the language model for them - a blond man in a mustard sweater over the picture of the emo guitarist
+    const ownLooks = (ids: string[], kind: 'character' | 'location') => ids.filter(id => !(data as Project).castingCopies?.[`${kind}:${id}`])
+    const changedCharacters = ownLooks(changedIn(oldCast.characters, next.characters as Character[]), 'character')
+    const changedLocations = ownLooks(changedIn(oldCast.locations, next.locations as Location[]), 'location')
     const elementSteps = builtOnCast.filter(step => isElementStep(kind, step))
     const dropped = builtOnCast.filter(step => !isElementStep(kind, step))
     drop(data, dropped)
