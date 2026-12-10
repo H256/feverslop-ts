@@ -224,6 +224,16 @@ test('what the events of a run say: its step, warnings, failure - only of the ru
   expect(said).toEqual({step: '3 · Beats', warnings: ['a beat without a place'], failure: {message: 'EPERM', advice: 'Close the program that holds it.'}})
 })
 
+// #1387: the toast of a failed run says why, so its Copy has the words to act on - the generic line where the run said none
+test('the toast of a failed run carries its failure and what to do', async () => {
+  const {failedRunText} = await import('../../src/services/run')
+  expect(failedRunText('The run failed - see the log', {message: 'no clip planned', advice: 'Plan the shots first.'})).toBe(
+    'The run failed: no clip planned What to do: Plan the shots first.',
+  )
+  expect(failedRunText('The run failed - see the log', {message: 'EPERM'})).toBe('The run failed: EPERM')
+  expect(failedRunText('The run failed - see the log')).toBe('The run failed - see the log')
+})
+
 // #829: how far a render of clips is comes from the run's job events, not from files polled
 test('the progress of a render, from its job events', async () => {
   const {jobProgress} = await import('../../src/services/run')

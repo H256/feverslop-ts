@@ -67,7 +67,8 @@ test('direction rules can be saved/read through the same API in music and film w
         expect((await request(kind, '/take', {})).status).toBe(400)
         expect((await request(kind, '/restore', {version: '../../other'})).status).toBe(400)
     }
-})
+    // the first project lock of a process reads its start time with a PowerShell - up to 5 s on a loaded Windows machine (#1455)
+}, 30_000)
 
 test('workspace direction writes respect the CLI project lock', async () => {
     const release = lockProject(join(root, 'projects', 'demo'), 'test')

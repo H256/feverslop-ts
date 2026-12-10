@@ -56,6 +56,9 @@ const LOST_AFTER_MS = 2000
 /** When the browser gave up on the events (an answer that is no stream), they are asked again after this. */
 const RETRY_MS = 3000
 
+/** The words of a failed run's toast (#1387): why it failed and what to do, as the run said it - else the generic line. */
+export const failedRunText = (generic: string, failure?: RunSaid['failure']) =>
+  failure ? [`${generic.replace(/ - see the log$/, '')}: ${failure.message}`, failure.advice && `What to do: ${failure.advice}`].filter(Boolean).join(' ') : generic
 export const failedRun = (run: RunInfo) => !run.running && run.code !== undefined && run.code !== 0
 export const runStateText = (run: RunInfo) =>
   run.running ? (run.source === 'terminal' ? 'Running in the terminal' : 'Running') : failedRun(run) ? `Failed (${run.code})` : 'Finished'
@@ -185,8 +188,9 @@ export function createRunDock(toasts: Toasts) {
       if (state?.running) wasRunning = true
       else if (wasRunning) {
         wasRunning = false
-        const said = scope.value?.said ?? {done: 'The run is done', failed: 'The run failed - see the log'}
-        toasts.show(!state ? 'The run has ended' : state.code ? said.failed : said.done, !!state?.code)
+        const words = scope.value?.said ?? {done: 'The run is done', failed: 'The run failed - see the log'}
+        // why it failed, in the toast and so in its Copy (#1387) - the events came in before the end of the run
+        toasts.show(!state ? 'The run has ended' : state.code ? failedRunText(words.failed, said.value.failure) : words.done, !!state?.code)
         if (state?.code) logOpen.value = true
         const asked = action
         action = undefined
