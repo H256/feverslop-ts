@@ -370,6 +370,7 @@ describe('musicStretches - the music along the way for the beats', () => {
         const args = {durationSec: 60, beatCount: 2, locations: [{id: 'hall', name: 'Hall'}], lyrics: '', story: 'x', performance: ''}
         const prompt = beatsPrompt({...args, characters: [{id: 'k', name: 'Kael', role: 'guitarist', prop: 'a guitar', propStem: 'guitar'}], stretches}).input
         expect(prompt).toContain('nobody plays, holds or carries an instrument there')
+        expect(prompt).toContain('whoever sings there is part of it')
         expect(beatsPrompt({...args, characters: [], stretches: musicStretches(music, 2)}).input).not.toContain('band on screen')
     })
     test('one line per stretch with its time and mean loudness', () => {
@@ -535,9 +536,7 @@ describe('the rules a beat needs (#825)', () => {
     // tides-261115: in the guitar solo Kael stood with his head bowed, "a slow, gentle pull across the strings", Sera in front
     test('a shot where somebody leads is about them, their whole body playing the part', () => {
         // in the way of the song's genre, not of a rock guitar only
-        expect(planInstructions).toContain(
-            'A shot where somebody leads is about them: they are in it, in front and sharp, the face seen ("face: seen")',
-        )
+        expect(planInstructions).toContain('A shot where somebody leads is about them: they are in it, in front and sharp, the face seen ("face: seen")')
         // #1256: a headbang hid Kael's face, his last shot pointed the guitar neck at the floor
         expect(planInstructions).toContain('the instrument in playing position to the last frame')
         expect(planInstructions).toContain("and their whole body plays the part the way a player of this song's genre and of this instrument does in a solo")
