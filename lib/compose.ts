@@ -1,4 +1,5 @@
 import type {MixStem} from './compose-assets.ts'
+import {soloOf} from './rests.ts'
 import {ClipBuilder} from './compose-clip.ts'
 import {legacyNames, splitSentences, spread} from './compose-text.ts'
 import {activeSpans, avoidWords, isActive} from './compose-timing.ts'
@@ -311,7 +312,7 @@ const QUIET_DB = -15
 export type StemPower = {power: number[]; hopSec: number; loudDb: number}
 
 export function propActivityPerBeat(
-    input: CutsInput & Partial<Pick<Input, 'singing'>> & {bandParts?: Record<string, boolean>},
+    input: CutsInput & Partial<Pick<Input, 'singing'>> & {bandParts?: Record<string, boolean>; solos?: PropActivity},
     activity: PropActivity,
     stems?: Record<string, StemPower>,
 ): Record<string, ShotProps> {
@@ -352,7 +353,8 @@ export function propActivityPerBeat(
                                   .filter(([name]) => playerStems.has(name))
                                   .map(([name, s]) => [name, howStemPlays(s.power, s.hopSec, s.loudDb, w.start, w.end).relDb]),
                           )
-                          const leads = leadOf(rel) === c.propStem
+                          // a solo set by hand (#1256) has the last word: a guitar loud all along never stands out of the mix
+                          const leads = (soloOf(input.solos, w) ?? leadOf(rel)) === c.propStem
                           return {articulation: mine.articulation, ...(leads ? {leads} : {}), ...(mine.relDb < QUIET_DB ? {quiet: true} : {})}
                       })
                     : undefined

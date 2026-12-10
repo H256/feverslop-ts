@@ -145,6 +145,13 @@ export function useShotDirection(shotId: Ref<string | undefined>) {
       if (!stem || start === undefined || end === undefined) return Promise.resolve(false)
       return saveRests([...rests.value, {stem, start, end}])
     },
+    /** the player's solo over the whole shot (#1256): they lead in it, the next run plans the shots so */
+    solo: (id: string) => {
+      const stem = view.value?.characters.find(c => c.id === id)?.propStem
+      const {start, end} = shot.value ?? {}
+      if (!stem || start === undefined || end === undefined) return Promise.resolve(false)
+      return saveRests([...rests.value, {stem, start, end, solo: true}])
+    },
     unrest: (r: InstrumentRest) => saveRests(rests.value.filter(o => o !== r)),
   }
 }

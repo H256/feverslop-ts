@@ -20,6 +20,7 @@ const props = defineProps<{
   bringIn: (ids: string[], words: string) => Promise<unknown>
   /** marks the player's instrument as pausing for the whole shot (#1406) */
   rest?: (id: string) => Promise<unknown>
+  solo?: (id: string) => Promise<unknown>
 }>()
 defineEmits<{instruct: [string]; card: [string]}>()
 
@@ -85,6 +86,17 @@ const into = async () => {
         @click="rest(id)"
       >
         Does not play here
+      </button>
+      <!-- the stems miss a solo in a mix where the instrument is loud all along (#1256): the solo set by hand -->
+      <button
+        v-if="solo && flags(id).includes('plays') && view.characters.find(c => c.id === id)?.propStem && shot.start !== undefined"
+        type="button"
+        class="btn mini"
+        :disabled="blocked"
+        :title="`${name(id)} plays a solo in this whole shot and the shot is about them - saved in input/rests.txt, the next plan run plans the shots again`"
+        @click="solo(id)"
+      >
+        Solo here
       </button>
       <div class="spacer" />
       <button class="btn" :disabled="blocked" @click="$emit('instruct', id)">Instruction for {{ name(id) }}</button>
