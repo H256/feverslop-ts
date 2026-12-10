@@ -9,7 +9,7 @@ import {removeHeld} from '../previous-output.ts'
 import {runProcess} from '../process.ts'
 
 // The performer of a rendered clip, seen by the vision model (#1272, config performerCheck): is the face the one of the
-// character's picture, and does a mouth move while its owner's line is sung. A few frames each, the median counts. A shot with
+// character's picture, is it drawn whole (not a ghost double, #1199), and does a mouth move while its owner's line is sung. A few frames each, the median counts. A shot with
 // one character only is judged for the face - which of two faces is whose is not guessed; a face too small to tell is not judged.
 
 type Ask = (options: AskOptions) => Promise<Record<string, unknown>>
@@ -25,13 +25,14 @@ export function facePrompt(images: string[]): AskOptions {
         input: `The first picture is the reference picture of a character. The second is a frame of a video in which this character is the only one of the cast.
 face: "clear" when the character's face is in the frame, large and sharp enough to compare, "small" when it is too small, turned away or blurred to tell, "none" when no face is seen.
 same: only for a clear face, from 0 (surely another person) to 10 (surely the same person) - by the shape of the face and its features, not by clothes, light or painting style.
-Answer only with JSON: {"face": "clear", "same": 8}`,
+double: true when a face in the frame is broken the way a video blend breaks it - features doubled (two pairs of eyes, two mouths), two faces sliding over each other, or the background showing through the face; false for a face drawn whole, also when it is small or turned away.
+Answer only with JSON: {"face": "clear", "same": 8, "double": false}`,
         images,
         schema: {
             type: 'object',
             additionalProperties: false,
-            required: ['face', 'same'],
-            properties: {face: {type: 'string', enum: ['clear', 'small', 'none']}, same: {type: 'number'}},
+            required: ['face', 'same', 'double'],
+            properties: {face: {type: 'string', enum: ['clear', 'small', 'none']}, same: {type: 'number'}, double: {type: 'boolean'}},
         },
         instructions: 'You compare faces in generated video frames. Answer only with the JSON.',
     }
@@ -114,10 +115,21 @@ export async function performerFaults(video: string, projectDir: string, clip: C
         for (const shot of faces) {
             const anchor = reference(shot.picture.file)
             const scores: number[] = []
+            const doubled: number[] = []
             for (const at of shot.at) {
                 const answer = await ask(facePrompt(await visionUrls([anchor, await frame(at)])))
                 if (answer.face === 'clear' && typeof answer.same === 'number') scores.push(Math.min(10, Math.max(0, answer.same)))
+                if (answer.face !== 'none' && answer.double === true) doubled.push(at)
             }
+            // a ghost double (#1199): H3 blends frames into two faces over each other, most in still close shots of one person - seen
+            // in two of the frames, not one: a single frame in the middle of a turn may look doubled and is not
+            if (doubled.length >= 2)
+                found.push({
+                    kind: 'ghost',
+                    at: doubled[0]!,
+                    seconds: doubled.at(-1)! - doubled[0]!,
+                    why: `${shot.picture.name} in shot ${shot.shot}, at ${doubled.map(t => `${t.toFixed(1)} s`).join(', ')}`,
+                })
             // one clear frame is no verdict
             if (scores.length < 2 || median(scores) >= SAME_FACE) continue
             found.push({
