@@ -76,6 +76,11 @@ const commands: Record<string, CommandSpec> = {
         description: 'Print the look of the whole and of every character and place, change texts, or have single ones written anew.',
         json: true,
     },
+    rests: {
+        args: '<project-id> [--json | --add=<stem>:<from>-<to> | --remove=<n>]',
+        description: 'Print, add or remove the instrument pauses set by hand (input/rests.txt): the next plan run plans the shots with them.',
+        json: true,
+    },
     config: {
         args: '<project-id> [--film] [--json] [--set=<setting>=<value>]... [--unset=<setting>]...',
         description:

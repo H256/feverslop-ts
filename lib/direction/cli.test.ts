@@ -31,4 +31,4 @@ test('CLI JSON includes review state and round-trips rules; orphan flags fail', 
     expect((await run(`--set=${exported}`, '--json')).code).toBe(0)
     expect((await run('--text=Lost instruction')).code).not.toBe(0)
     expect((await run('--scope=shot:missing')).code).not.toBe(0)
-}, 30_000) // five processes, each starting bun: past the 5 s default on a busy Windows machine
+})

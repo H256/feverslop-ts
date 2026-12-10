@@ -75,8 +75,7 @@ test('verbatim rules select character intersection, preview never mutates plan; 
     await dropDirection(target)
     expect(readDirection(target).proposal).toBeUndefined()
     await restoreDirection(target, v)
-    // several project writes with locks: over 5 s on Windows while renders and the language model load the machine (#1406)
-}, 30_000)
+})
 test('a rewrite starts the model from the draft and keeps the saved action as the comparison', async () => {
     const {target} = fixture()
     const shot = readDirection(target).shots[0]!

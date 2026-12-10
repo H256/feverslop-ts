@@ -18,5 +18,4 @@ test('the workspace writes the pauses as lines of input/rests.txt, checked as th
     await expect(writeRests(target, [{stem: 'kazoo', start: 1, end: 2}])).rejects.toThrow('rests.txt line 1')
     expect((await writeRests(target, [])).rests).toEqual([])
     expect(readRests(dir)).toEqual([])
-    // four writes under the project lock: about 5 s on Windows, like the other lock tests
-}, 30_000)
+})
