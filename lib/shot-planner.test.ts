@@ -536,8 +536,11 @@ describe('the rules a beat needs (#825)', () => {
     test('a shot where somebody leads is about them, their whole body playing the part', () => {
         // in the way of the song's genre, not of a rock guitar only
         expect(planInstructions).toContain(
-            "A shot where somebody leads is about them: they are in it, in front and sharp, and their whole body plays the part the way a player of this song's genre and of this instrument does in a solo",
+            'A shot where somebody leads is about them: they are in it, in front and sharp, the face seen ("face: seen")',
         )
+        // #1256: a headbang hid Kael's face, his last shot pointed the guitar neck at the floor
+        expect(planInstructions).toContain('the instrument in playing position to the last frame')
+        expect(planInstructions).toContain("and their whole body plays the part the way a player of this song's genre and of this instrument does in a solo")
     })
     test('with everything needed the rules are the whole set', () => {
         expect(planInstructionsFor(ALL_NEEDS)).toBe(planInstructions)

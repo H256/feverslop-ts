@@ -368,6 +368,13 @@ export function readBeatPlan(
             for (const id of Object.keys(people)) if (!want.includes(id)) delete people[id]
             ids.splice(0, ids.length, ...want)
         }
+        // a soloist is seen (#1256): their face and body carry the shot - a headbang the beat wrote had Kael's face behind his hair
+        const soloist = props?.find(p => p.howPerShot?.[j]?.leads)?.characterId
+        if (soloist && people[soloist]?.faceHidden) {
+            const {faceHidden: _, ...rest} = people[soloist]!
+            people[soloist] = rest
+            notes.push(`shot ${j + 1}: ${nameOfId(characters, soloist)} leads - the face is seen`)
+        }
         const trimmed = trimForeground(people, action, characters, sungBy(singers, j))
         if (trimmed.dropped.length) {
             people = trimmed.people
