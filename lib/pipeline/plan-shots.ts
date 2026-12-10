@@ -1,3 +1,4 @@
+import {parseSolos, restsText} from '../rests.ts'
 import {bandShare} from '../beat-choices.ts'
 import {applyDelivery, chosenDelivery, measure, proposeDelivery, readDelivery, writeDelivery} from '../delivery.ts'
 import {beatSpots, editedShots} from '../delivery-plan.ts'
@@ -267,7 +268,7 @@ export async function planShots(run: ShotRun) {
                 : undefined
         // where the band plays on screen (#1414), decided before the beats (#1428)
         const bandParts = project.data.bandParts
-        const beatProps = propActivity ? propActivityPerBeat({...cutsInput, singing, bandParts}, propActivity, stemPowers) : undefined
+        const beatProps = propActivity ? propActivityPerBeat({...cutsInput, singing, bandParts, solos: parseSolos(restsText(project.dir))}, propActivity, stemPowers) : undefined
         const beatSinging = singingPerBeat({...cutsInput, singing, lyricsTiming})
         const shotCounts = countShotsPerBeat(cutsInput)
         // a band on screen all through is monotonous (#1414): counted, never asked again - the user decides (bun run beat-choice)

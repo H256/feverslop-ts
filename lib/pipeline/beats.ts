@@ -1,3 +1,4 @@
+import {parseSolos, restsText, withSolos} from '../rests.ts'
 import {computeMemberCounts} from '../compose.ts'
 import {formatTime} from '../frames.ts'
 import {ask, askJson, llmMap} from '../llm.ts'
@@ -111,7 +112,9 @@ export async function planBeats(run: BeatsRun) {
                           music,
                       )
                     : {}
-                const leads = Object.keys(powers).length > 1 ? leadSpans(powers, music.downbeats, music.durationSec) : {}
+                const found = Object.keys(powers).length > 1 ? leadSpans(powers, music.downbeats, music.durationSec) : {}
+                // a solo set by hand (#1256) wins over what the stems found there
+                const leads = withSolos(found, parseSolos(restsText(project.dir)))
                 const players = playing.map(c => ({
                     name: c.name,
                     prop: c.prop,

@@ -270,6 +270,7 @@ projects/<project-id>/
     story-idea.txt    optional - the story to tell, see Story idea and music style below
     style.txt         optional - the film's style, e.g. "dark gothic oil painting, heavy chiaroscuro"
     rests.txt         optional - instrument pauses the stems miss, one per line: "bass 1:20-1:45" (also from the shot panel)
+                      and solos they miss, ending in "solo": "guitar 3:41-3:55 solo" - its player leads in those shots
   config.json         settings: singers, lyrics language, rendering (see config.json)
   stems/              the song's stems (vocals, drums, bass, other) - only when lyrics are aligned
   assets/             reference pictures, rendered or your own - never overwritten;
