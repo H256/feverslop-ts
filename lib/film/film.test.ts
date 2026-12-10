@@ -1202,7 +1202,10 @@ describe('shot planning prompt rules', () => {
     test('a shot can only give a character one of their own looks', async () => {
         const {coveragePrompt} = await import('./prompts.ts')
         const [a, b] = cast.characters
-        const characters = [{...a!, states: [{id: 'muddy', name: 'muddy', change: 'covered in mud', from: 1}]}, {...b!, states: []}]
+        const characters = [
+            {...a!, states: [{id: 'muddy', name: 'muddy', change: 'covered in mud', from: 1}]},
+            {...b!, states: []},
+        ]
         const {schema} = coveragePrompt(screenplay.scenes[0]!, cast.locations[0]!, characters, 'en', 'Look.', undefined, 6, [], undefined, undefined, 1)
         const states = (schema as any).properties.shots.items.properties.states
         expect(states.additionalProperties).toBe(false)
