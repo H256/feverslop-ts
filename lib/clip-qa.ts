@@ -18,7 +18,7 @@ export type FrameStats = {mean: number; peak: number; diff: number; sharp?: numb
 // smear, still: said, never a reason to render again - the thresholds are not proven. face, silent: the vision model's, of the
 // performer (lib/checks/performer.ts, config performerCheck)
 // stutter: said, never a reason to render again - frame interpolation (finalFps) smooths it
-type FindingKind = 'black' | 'frozen' | 'cut' | 'content' | 'smear' | 'still' | 'stutter' | 'face' | 'silent'
+type FindingKind = 'black' | 'frozen' | 'cut' | 'content' | 'smear' | 'still' | 'stutter' | 'face' | 'ghost' | 'silent'
 export type Finding = {kind: FindingKind; at: number; seconds: number; why?: string}
 /** The findings worth another render. */
 export const isHard = (f: Finding) => f.kind !== 'cut' && f.kind !== 'smear' && f.kind !== 'still' && f.kind !== 'stutter'
@@ -188,6 +188,8 @@ const describeOne = (f: Finding): string => {
             return `a fault: ${f.why}`
         case 'face':
             return `a face that is not the character's: ${f.why}`
+        case 'ghost':
+            return `a doubled or see-through face: ${f.why}`
         case 'silent':
             return `not singing: ${f.why}`
         case 'smear':
