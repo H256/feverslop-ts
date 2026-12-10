@@ -585,10 +585,15 @@ export function buildTimeline(music: MusicMap, lyricSections: LyricSection[], ma
  * Dynamic programming over contiguous runs, minimizing:
  * - intensity of the beat vs energy of the music
  * - run lengths deviating from the beat's share of the screen time (weight)
+ * - a slot far from the stretch of the song the beat was written for (#1256)
  */
 // how hard a beat's run of clips is pulled towards its share of the screen time - the energy match alone would give a
 // whole low-energy-cost stretch of the song to one beat and a single clip to its neighbour
 const RUN_LENGTH_WEIGHT = 2
+// how hard a beat is held near the equal stretch it was written against (beat n ~ stretch n, musicStretches): the energy
+// match alone let the beats drift by up to a clip and more, so a beat told about a solo lands before it (#1256). Per slot,
+// by its distance outside the stretch in stretch lengths - inside the stretch it costs nothing
+const STRETCH_WEIGHT = 3
 
 export function mapBeatsToSlots(beats: StoryBeat[], slots: Slot[]): Assignment[] {
     const B = beats.length
@@ -597,12 +602,19 @@ export function mapBeatsToSlots(beats: StoryBeat[], slots: Slot[]): Assignment[]
 
     const totalWeight = beats.reduce((sum, b) => sum + b.weight, 0)
     const target = beats.map(b => (b.weight / totalWeight) * S)
-    const slotCost = (beat: StoryBeat, slot: Slot) => Math.abs(beat.intensity - slot.energy) + (beat.kind === 'hit' && slot.energy < 0.5 ? 0.5 : 0)
+    const from = slots[0]!.start
+    const stretch = (slots.at(-1)!.end - from) / B
+    const away = (b: number, slot: Slot) => {
+        const mid = (slot.start + slot.end) / 2 - from
+        return Math.max(0, b * stretch - mid, mid - (b + 1) * stretch) / stretch
+    }
+    const slotCost = (beat: StoryBeat, slot: Slot, b: number) =>
+        Math.abs(beat.intensity - slot.energy) + (beat.kind === 'hit' && slot.energy < 0.5 ? 0.5 : 0) + STRETCH_WEIGHT * away(b, slot)
 
     // prefix[b][i] = cost of slots 0..i-1 all assigned to beat b
-    const prefix = beats.map(beat => {
+    const prefix = beats.map((beat, b) => {
         const sums = [0]
-        for (const slot of slots) sums.push(sums.at(-1)! + slotCost(beat, slot))
+        for (const slot of slots) sums.push(sums.at(-1)! + slotCost(beat, slot, b))
         return sums
     })
     const runCost = (b: number, from: number, to: number) =>
