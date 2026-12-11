@@ -86,4 +86,17 @@ describe('group members together in one shot (#9)', () => {
         expect(c.prompt).toContain('keep the style and colors of their clothing from the picture, each with a face, hair and build of their own')
         expect(clip(3, [{...orcs, alike: true}]).prompt).toContain('keep their build, skin, face, costume and colors from the picture')
     })
+    // gefangen-261210: eight courtiers asked of five pictures came out with the same faces twice
+    test('a handful of a group is never more than its member pictures, a crowd keeps its number', () => {
+        expect(clip(8, [orcs]).prompt).toContain('a group of 5 different individuals')
+        expect(clip(8, [orcs]).prompt).toContain('there are 5 of them in all, never more')
+        expect(clip(20, [orcs]).prompt).toContain('there are 20 of them in all')
+    })
+    // gefangen-261210: the beat did not number the chefs its shots showed, and they came out as a row of ten of one picture
+    test('a group has the number another beat gives it where a beat says none', () => {
+        const input = clipInput(3, [orcs])
+        const bare = {...input.beats[0]!, id: 'b2', order: 2, groupSize: undefined}
+        const c = buildClipRequests({...input, beats: [input.beats[0]!, bare], mapping: [{slotId: 'slot-001', beatId: 'b2'}]})[0]!
+        expect(c.prompt).toContain('a group of 3 different individuals')
+    })
 })

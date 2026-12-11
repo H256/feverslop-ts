@@ -566,3 +566,13 @@ test('varyRepeatedShots: a shot still the same as another becomes the same actio
     expect(plan.shots.map(s => s.size)).toEqual(['close', 'medium', 'wide', 'wide', 'wide'])
     expect(plan.shots[2]!.framing).toBe('wide shot')
 })
+
+// gefangen-261210, slot-001: a clip planned to open on a close-up still starts on the picture of the place
+describe('a shot that opens a clip', () => {
+    const answer = {shots: [{action: '{Cael} lies still', characters: ['Cael'], size: 'extreme'}, {action: '{Cael} stares', characters: ['Cael'], size: 'close'}]}
+    test('closer than medium is asked again, a later shot is not', () => {
+        expect(readBeatPlan(answer, beat, [cael], 2, undefined, undefined, [1])!.problems).toEqual([
+            'shot 1: it opens a clip, so it is a wide or medium shot with the place behind the people ("size: wide" or "size: medium")',
+        ])
+    })
+})

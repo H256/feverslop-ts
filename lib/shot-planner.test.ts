@@ -279,7 +279,7 @@ describe('the music of a beat in the planner prompt', () => {
         expect(instructions).toContain('never takes its speed from a hand or an instrument')
     })
 
-    test('the shots that open a clip are marked for a beat with players, and the rule about them is told (#1024)', () => {
+    test('the shots that open a clip are marked and the rule about them is told, with or without players (#1024)', () => {
         const band: PlanContext = {
             ...context,
             characters: [...context.characters, {id: 'kai', name: 'Kai', role: 'guitarist', prop: 'guitar', propStem: 'guitar'}],
@@ -292,10 +292,12 @@ describe('the music of a beat in the planner prompt', () => {
         const {input, instructions} = planPrompt(band, [{...beat, characterIds: ['runa', 'kai']}], undefined, undefined, [], call)
         expect(input).toContain('"opensClip":[1,3]')
         expect(instructions).toContain('A beat may list "opensClip"')
-        // without a player in the beat the mark and the rule are left out, whatever the clips are
+        expect(instructions).toContain('never has a player come into the frame')
+        // without a player the mark and the rule stay, only the part about instruments goes
         const noPlayers = planPrompt({...band, beatProps: undefined}, [beat], undefined, undefined, [], call)
-        expect(noPlayers.input).not.toContain('opensClip')
-        expect(noPlayers.instructions).not.toContain('A beat may list "opensClip"')
+        expect(noPlayers.input).toContain('"opensClip":[1,3]')
+        expect(noPlayers.instructions).toContain('A beat may list "opensClip"')
+        expect(noPlayers.instructions).not.toContain('never has a player come into the frame')
     })
 
     test('how an instrument is heard in a shot is said after the name: through, single hits with silence between, quiet, who leads (#1024)', () => {
