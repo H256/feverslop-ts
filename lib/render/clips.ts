@@ -368,7 +368,8 @@ export async function savePreviewRecord(r: Renderer, clip: {id: string; frames: 
                 workflow: r.config.videoWorkflow,
                 seed,
                 ...(request ? {fingerprint: request} : {}),
-                ...r.config.preview,
+                // not its steps: a workflow without a turbo LoRA or a distilled model keeps its own (h3-ref2video-2pass: 20)
+                scale: r.config.preview.scale,
                 ...(clip.startsFrom ? {approximate: true, startsFrom: clip.startsFrom} : {}),
                 frames: clip.frames,
                 renderedFrames: rendered.frames,
