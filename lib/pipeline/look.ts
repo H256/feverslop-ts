@@ -280,6 +280,8 @@ export async function planLook(run: LookRun) {
 export function performersOf(characters: Character[], locationId: string, singers: string[] = []): Performer[] {
     // a throne is no instrument: without one of the song (propStem) nobody "plays" it and it asks for no stage
     const standing = (c: Character) => !!c.propStem && c.propCarried === false && !!c.prop && (!c.propPlace || c.propPlace === locationId)
+    // no instrument of the song, no band: a singer and a crowd are no concert and ask for no stage
+    if (!characters.some(c => c.propStem)) return []
     return characters
         .filter(c => c.propStem || standing(c) || c.isGroup || singers.includes(c.id))
         .map(c => ({

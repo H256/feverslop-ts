@@ -26,6 +26,13 @@ describe('the set of a place', () => {
         expect(performersOf(band, 'forest').find(p => p.name === 'Vex')).toEqual({name: 'Vex', role: 'drummer'})
         expect(performersOf([{id: 'a', name: 'Ann', role: 'a girl'}], 'hall')).toEqual([])
         expect(performersOf([{id: 'a', name: 'Ann', role: 'an empress', prop: 'throne', propCarried: false}], 'hall')).toEqual([])
+        // gefangen-261210: a singer and courtiers, no instrument - no band, nobody asks for a stage
+        const court = [band[0]!, band[3]!]
+        expect(performersOf(court, 'hall', ['maren'])).toEqual([])
+        // a project planned with a stage all the same is told without it
+        const layouts = {hall: {layout: 'A long hall.', views: [], set: {stage: 'The dais.', spots: {crowd: 'Before the dais.'}}}}
+        expect(placeOf('hall', [{id: 'hall', name: 'Hall'}], {}, layouts, court)).not.toHaveProperty('set')
+        expect(placeOf('hall', [{id: 'hall', name: 'Hall'}], {}, layouts, band)).toHaveProperty('set')
         // a singer has a place on the stage too - slot-033: Maren and Sera were both "in the centre of the stage"
         expect(performersOf(band, 'hall', ['maren'])[0]).toEqual({name: 'Maren', role: 'the singer', sings: true})
     })

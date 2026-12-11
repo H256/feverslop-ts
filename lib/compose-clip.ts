@@ -5,7 +5,7 @@ import {buildShots, buildShotTexts, type ShotSequence} from './compose-shots.ts'
 import {buildSubjects} from './compose-subjects.ts'
 import type {ClipRequest, Input} from './compose.ts'
 import {CONTEXT_SETTLE, formatTimestamp, FPS, frameAt, round} from './frames.ts'
-import {type ShotPlan, type Slot, type StoryBeat} from './project.ts'
+import {bandSet, type ShotPlan, type Slot, type StoryBeat} from './project.ts'
 
 // Builds MiniMax H3 full-reference (ref2v) requests deterministically from the project data.
 // Format: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md
@@ -65,7 +65,7 @@ export class ClipBuilder {
         const location = locations.find(l => l.id === beat.locationId)
 
         const placeLayout = location && locationLayouts?.[location.id]?.layout
-        const placeSet = location ? locationLayouts?.[location.id]?.set : undefined
+        const placeSet = bandSet(characters, location ? locationLayouts?.[location.id]?.set : undefined)
 
         const clipSubjects = buildSubjects({
             slot,

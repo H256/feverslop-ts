@@ -48,6 +48,12 @@ export type Location = {id: string; name: string}
  * (propPictures) has no spot for it in the picture: without one in words, every beat put the kit and the audience elsewhere.
  */
 export type LocationSet = {stage: string; spots: Record<string, string>}
+/**
+ * The set of a place, where there is a band at all: somebody of the cast has an instrument of the song (propStem). Without one
+ * a singer and a crowd are no concert - gefangen-261210: courtiers "facing the band", the empress "small on the stage" far
+ * behind them, a stage on the dining table. A project planned with such a set is composed without it.
+ */
+export const bandSet = (characters: {propStem?: string}[], set: LocationSet | undefined) => (characters.some(c => c.propStem) ? set : undefined)
 export type LocationLayout = {layout: string; views: string[]; set?: LocationSet}
 
 /**

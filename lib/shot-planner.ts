@@ -1,3 +1,4 @@
+import {bandSet} from './project.ts'
 import type {Assignment, BeatShots, Blocking, Character, Location, LocationLayout, MusicMap, Slot, StoryBeat} from './project.ts'
 import {FACT_KINDS, handsOf} from './project.ts'
 import {type BeatSinging, isContinuous} from './compose.ts'
@@ -319,10 +320,10 @@ export function placeOf(
     locations: Location[],
     descriptions: Record<string, string>,
     layouts: Record<string, LocationLayout> | undefined,
-    cast: Pick<Character, 'id' | 'name'>[],
+    cast: Pick<Character, 'id' | 'name' | 'propStem'>[],
 ) {
     const layout = layouts?.[id]
-    const set = layout?.set
+    const set = bandSet(cast, layout?.set)
     return {
         name: locations.find(l => l.id === id)?.name ?? id,
         description: descriptions[id] ?? '',
