@@ -278,7 +278,8 @@ export async function planLook(run: LookRun) {
  * whose instrument stands there (a drum kit), and a crowd. A story without a band or a crowd has nobody - the layout is as before.
  */
 export function performersOf(characters: Character[], locationId: string, singers: string[] = []): Performer[] {
-    const standing = (c: Character) => c.propCarried === false && !!c.prop && (!c.propPlace || c.propPlace === locationId)
+    // a throne is no instrument: without one of the song (propStem) nobody "plays" it and it asks for no stage
+    const standing = (c: Character) => !!c.propStem && c.propCarried === false && !!c.prop && (!c.propPlace || c.propPlace === locationId)
     return characters
         .filter(c => c.propStem || standing(c) || c.isGroup || singers.includes(c.id))
         .map(c => ({

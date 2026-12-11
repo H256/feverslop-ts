@@ -46,6 +46,9 @@ const about = computed(() => (props.role.kind === 'character' ? props.role.role 
         >
       </div>
       <div class="muted about" :title="about">{{ about }}</div>
+      <div v-if="role.prop" data-prop>
+        <span class="muted">Prop:</span> {{ role.prop }}<span v-if="role.propPlace" class="muted"> · stands in {{ role.propPlace }}</span>
+      </div>
       <div class="muted">{{ plural(role.clips.length, 'clip') }}<template v-if="!role.picture"> · no picture yet</template></div>
       <CalloutBox v-if="out" kind="warn" as="div">{{
         project.kind === 'film' ? 'Out of the screenplay told anew.' : 'Out of the cast when saved.'

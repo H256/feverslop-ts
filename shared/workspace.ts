@@ -524,6 +524,8 @@ export type CastingRole = {
     id: string
     name: string
     role?: string
+    prop?: string // a character of a music video: what they carry or play
+    propPlace?: string // the name of the place where the prop stands - none: carried
     entry?: string // what casting.json says; none: it runs as "project:"
     libraryId?: string
     copied: boolean // the library asset is in the project already
