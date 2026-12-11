@@ -240,6 +240,29 @@ describe('audio tracks of a band', () => {
         expect(c.prompt.match(/is only ever at the/g)).toHaveLength(1)
     })
 
+    // gefangen-261210: the empress's "prop" is her throne
+    test('a standing prop ties its player to it only as an instrument of the song, and only where it stands', () => {
+        const prompt = (c: Partial<Character>) =>
+            buildClipRequests({
+                slots: [{id: 'slot-001', index: 0, section: 'Intro', start: 0, end: 4, bars: 2, energy: 0.2, lyrics: []}],
+                mapping: [{slotId: 'slot-001', beatId: 'b1'}],
+                beats: [{...beat, characterIds: ['vex']}],
+                characters: [{id: 'vex', name: 'Vex', role: 'empress', prop: 'throne', propCarried: false, ...c}],
+                locations: [{id: 'clearing', name: 'Bedroom'}],
+                characterDescriptions: {},
+                locationDescriptions: {},
+                lookBrief: '',
+                music: {bpm: 120, durationSec: 4, downbeats: [0, 2], barEnergy: [0.2, 0.2], sections: []},
+                language: 'English',
+                stemsAvailable: true,
+                shotMoments: {b1: {shots: [{action: 'Vex wakes.', characters: ['vex']}]}},
+            })[0]!.prompt
+        expect(prompt({})).not.toContain('is only ever at the')
+        expect(prompt({propPlace: 'clearing'})).not.toContain('is only ever at the')
+        expect(prompt({propStem: 'drums', propPlace: 'throne-room'})).not.toContain('is only ever at the')
+        expect(prompt({propStem: 'drums', propPlace: 'clearing'})).toContain('is only ever at the throne')
+    })
+
     test('in a story part of a band video nobody plays on screen, whatever the stems hold (#1446)', () => {
         const kit: Character = {id: 'drm', name: 'Drm', role: 'drummer', prop: 'drum kit', propStem: 'drums', propCarried: false, propInHand: 'drumsticks'}
         const request = (bandParts: Record<string, boolean>) =>

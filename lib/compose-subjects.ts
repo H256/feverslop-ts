@@ -123,9 +123,14 @@ export function buildSubjects({
             alike: c.alike,
             hands: handsOf(c),
             playingForm: c.playingForm,
-            // a prop that stands in a place (a drum kit) is not in the picture: the picture shows the player standing
-            // with what they hold of it - a model given only that drew the player twice, at the kit and standing (#327)
-            stationary: c.propCarried === false && c.prop ? c.prop.replace(/^(a|an|the) +/i, '') : undefined,
+            // an instrument that stands in a place (a drum kit) is not in the picture: the picture shows the player standing
+            // with what they hold of it - a model given only that drew the player twice, at the kit and standing (#327).
+            // Only an instrument of the song, and only where it stands: an empress's throne tied her to it in every place,
+            // and she was drawn on it and a second time where the shot had her (gefangen-261210)
+            stationary:
+                c.propStem && c.propCarried === false && c.prop && (!c.propPlace || c.propPlace === location?.id)
+                    ? c.prop.replace(/^(a|an|the) +/i, '')
+                    : undefined,
             // the subject of the character's prop picture (config.propPictures), and on that one the subject of its owner
             propLabel: undefined as string | undefined,
             owner: undefined as string | undefined,

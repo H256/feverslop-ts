@@ -25,6 +25,7 @@ describe('the set of a place', () => {
         // the kit stands in the hall, not in the forest - and is not in the drummer's hands there (zz-stille-261118)
         expect(performersOf(band, 'forest').find(p => p.name === 'Vex')).toEqual({name: 'Vex', role: 'drummer'})
         expect(performersOf([{id: 'a', name: 'Ann', role: 'a girl'}], 'hall')).toEqual([])
+        expect(performersOf([{id: 'a', name: 'Ann', role: 'an empress', prop: 'throne', propCarried: false}], 'hall')).toEqual([])
         // a singer has a place on the stage too - slot-033: Maren and Sera were both "in the centre of the stage"
         expect(performersOf(band, 'hall', ['maren'])[0]).toEqual({name: 'Maren', role: 'the singer', sings: true})
     })

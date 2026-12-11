@@ -115,7 +115,7 @@ const look: LookView = {
 const cast: CastView = {characters: [{id: 'ann', name: 'Ann', role: 'singer'}], locations: [{id: 'bar', name: 'Bar'}], canAdd: true, builtOn: [], remakes: []}
 const casting: CastingView = {
   roles: [
-    {kind: 'character', id: 'ann', name: 'Ann', copied: false, clips: ['clip-1'], errors: [], warnings: []},
+    {kind: 'character', id: 'ann', name: 'Ann', prop: 'lantern', copied: false, clips: ['clip-1'], errors: [], warnings: []},
     {kind: 'location', id: 'bar', name: 'Bar', copied: false, clips: ['clip-1'], errors: [], warnings: []},
   ],
   errors: [],

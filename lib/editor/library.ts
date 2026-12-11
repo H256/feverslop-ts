@@ -125,7 +125,8 @@ export async function readCasting(target: EditorTarget, clips: {id: string; pict
     const copies = data.castingCopies
     const resolved = resolveCasting(file, cast, (kind, libraryId, id) => hasCastingCopy(copies, kind, id, libraryId) || options[kind].includes(libraryId))
     const about = (lines: string[], id: string) => lines.filter(line => line.includes(`"${id}"`))
-    const role = (kind: AssetKind, member: {id: string; name: string; role?: string}): CastingRole => {
+    const role = (kind: AssetKind, member: {id: string; name: string; role?: string; prop?: string; propPlace?: string}): CastingRole => {
+        const stands = cast.locations.find(l => l.id === member.propPlace)?.name
         const entry = (kind === 'character' ? file.characters : file.locations)?.[member.id]
         const libraryId = entry?.startsWith('library:') ? entry.slice('library:'.length) : undefined
         const picture = assetPaths(kind, member.id).picture
@@ -134,6 +135,8 @@ export async function readCasting(target: EditorTarget, clips: {id: string; pict
             id: member.id,
             name: member.name,
             role: member.role,
+            ...(member.prop ? {prop: member.prop} : {}),
+            ...(member.prop && stands ? {propPlace: stands} : {}),
             entry,
             libraryId,
             copied: !!libraryId && hasCastingCopy(copies, kind, member.id, libraryId),
