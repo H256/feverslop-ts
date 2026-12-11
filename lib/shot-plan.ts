@@ -400,6 +400,9 @@ export function readBeatPlan(
         // beat costs no second answer (#1262) - a shot without a size is asked again
         const shotSize = forced?.size ?? SIZES.find(s => s === text(e.size).toLowerCase())
         const holds = shotSize === 'wide' ? Number.MAX_SAFE_INTEGER : shotSize ? SHOT_ROOM[shotSize]! : 0
+        // a clip starts on the picture of the place: told in the rules, and a close opening is asked again
+        if (opens?.includes(j + 1) && (shotSize === 'close' || shotSize === 'extreme'))
+            problem(j, `shot ${j + 1}: it opens a clip, so it is a wide or medium shot with the place behind the people ("size: wide" or "size: medium")`)
         if (strangers.length && !forced && ids.length + strangers.length <= holds) {
             ids.push(...strangers.map(c => c.id))
             notes.push(`shot ${j + 1}: the text names ${strangers.map(c => c.name).join(', ')} - put in the shot's characters`)

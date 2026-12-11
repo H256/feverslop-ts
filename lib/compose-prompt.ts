@@ -227,7 +227,7 @@ export function buildPromptText({
         'detailed_description:',
         styleOpening(lookBrief),
         ...(locationSubject
-            ? [`The place stays as it is in ${locationSubject.label}: its features and props keep their place and shape, unless the action below changes them.`]
+            ? [`The place stays as it is in ${locationSubject.label}: its features and props keep their place and shape, unless the action below changes them. Each of them is there once: whoever sits on, lies in or holds one of them uses that very one, where it stands.`]
             : []),
         // a reference picture is identity only - without this a shot can come out as the pictures lined up on their own grey backdrop
         ...(locationSubject && castSubjects.length

@@ -428,7 +428,11 @@ export function singingPerBeat(input: CutsInput & Pick<Input, 'singing' | 'lyric
 
 export function buildClipRequests(input: Input): ClipRequest[] {
     const {slots, mapping, beats, characters, shotMoments} = input
-    const beatById = new Map(beats.map(b => [b.id, b]))
+    // a group numbered in one beat has that number where another says none - its shots can show it there too (the planner put the
+    // chefs at a table their beat did not list, and they came out as a row of ten of one picture, gefangen-261210)
+    const numbered: Record<string, number> = {}
+    for (const b of beats) for (const [id, n] of Object.entries(b.groupSize ?? {})) numbered[id] = Math.max(numbered[id] ?? 0, n)
+    const beatById = new Map(beats.map(b => [b.id, {...b, groupSize: {...numbered, ...b.groupSize}}]))
     // Who a text is about: the beats and the shot plans write every character as {Name} (lib/refs.ts) and are read by their
     // tokens. Beats and plans from before the tokens (no "tokens" mark) name characters in plain words - only for those the
     // names are still looked for in the text, until the project plans them again (--redo=beats)

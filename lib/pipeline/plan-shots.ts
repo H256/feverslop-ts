@@ -275,8 +275,14 @@ export async function planShots(run: ShotRun) {
         const share = bandShare(beatProps, shotCounts)
         if (share !== undefined && share > BAND_SHARE_WARN)
             log.warn(`the band plays on screen in ${Math.round(share * 100)} % of the shots - mark story beats with: bun run beat-choice ${project.id}`)
-        // the first shot of each clip of a beat
-        const clipOpens = Object.fromEntries([...shotsOfClips(cutsInput)].map(([beatId, clips]) => [beatId, clips.flatMap(c => c.shots.slice(0, 1))]))
+        // the first shot of each clip of a beat. Not for a fight cut into bars without a band: every piece of it is a clip of its
+        // own, and its close-ups are the point
+        const isMicro = (beatId: string) => clipSlots.some(sl => sl.micro && mapping[sl.index]?.beatId === beatId)
+        const clipOpens = Object.fromEntries(
+            [...shotsOfClips(cutsInput)]
+                .filter(([beatId]) => beatProps?.[beatId]?.length || !isMicro(beatId))
+                .map(([beatId, clips]) => [beatId, clips.flatMap(c => c.shots.slice(0, 1))]),
+        )
         const planContext: PlanContext = {
             characters: cast.characters,
             locations: cast.locations,

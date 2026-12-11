@@ -143,7 +143,10 @@ export function buildSubjects({
             s.kind === 'location' ? (locationDescriptions[s.id] ?? '') : (characterDescriptionVariants?.[s.id]?.[variant] ?? characterDescriptions[s.id] ?? '')
         // how many of a group the beat shows together (Beat.groupSize) - stated in the subject definition so the
         // video model does not pick the number itself (it drew six of "the other five")
-        const count = s.kind === 'character' && s.isGroup ? beat.groupSize?.[s.id] : undefined
+        // A group of a handful is never more than its member pictures: eight asked of five came out with the same faces twice. A
+        // number far above them is a crowd, and stays one (tides-261115: a crowd of 20)
+        const asked = s.kind === 'character' && s.isGroup ? beat.groupSize?.[s.id] : undefined
+        const count = asked !== undefined && members > 1 && asked <= 2 * members ? Math.min(asked, members) : asked
         return {
             ...s,
             label: `<Subject ${n + 1}>`,
